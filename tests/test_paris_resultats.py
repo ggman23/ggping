@@ -285,3 +285,12 @@ def test_v2_lit_les_donnees_de_paris_dans_les_pages_a_selecteur():
     assert v2.donnees_de_la_page(html) == {"x": 1} and v2.donnees_de_la_page(html, "paris") == {"x": 2}
     assert v2.donnees_de_la_page(html, "jeunes") is None
     assert v2.SOURCES_CHAMP["rencontres_paris"] == ("rencontres.html", "paris")
+
+
+def test_date_des_parties_quand_la_rencontre_est_deplacee():
+    """28/11 : rencontres jeunes prévues vendredi 20 h 30 dans l'API, jouées samedi à 14 h : la date des parties l'emporte."""
+    from ttvaires.resultats import date_des_parties
+    feuille = {"games": [{"date": "2026-11-28T14:00:00+01:00"}] * 9 + [{"date": "2026-11-28T00:00:00+01:00"}]}
+    assert date_des_parties(feuille) == ("2026-11-28", "14:00")
+    assert date_des_parties({"games": [{"date": "2026-11-28T00:00:00+01:00"}]}) == ("2026-11-28", None)
+    assert date_des_parties({"games": [{}]}) is None and date_des_parties({}) is None

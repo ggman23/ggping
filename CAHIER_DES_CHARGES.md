@@ -869,3 +869,6 @@ Pas d'onglet dans l'application pour l'instant.
   frères ont le même nom » → plus jamais le nom seul ; un nom trop long est coupé avant l'initiale. « Pourquoi le
   second frère n'apparaît pas ? » → licence loisir dans la liste du club (pingpocket, 15/11) et aucune partie cette
   phase : les licences loisir n'apparaissent qu'une fois qu'elles ont joué (comme deux autres jeunes).
+- Jeunes J1 (28/11) : « les rencontres ont eu lieu aujourd'hui 28/11 à 14 h » ; l'API les date du vendredi 27/11 à
+  20 h 30 (créneau prévu). La date des parties de la feuille l'emporte quand elle diffère (journal à la mise à jour
+  suivante pour savoir si l'API la donne). Licences des deux jeunes passées en compétition le 28/11 (pingpocket).

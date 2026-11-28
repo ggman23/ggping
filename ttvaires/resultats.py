@@ -168,6 +168,11 @@ def recuperer_rencontres(client, numero_club="08770250", aujourdhui=None, champi
         d = club["details"].get(r["id"])
         if d:
             rencontre.update(feuille_de_match(d, nous, eux, groupes=championnat == "paris"))
+            jouee = date_des_parties(d)
+            if jouee and jouee[0] != rencontre["date"]:  # rencontre avancée ou reculée (28/11 : jeunes prévus vendredi 20 h 30, joués samedi)
+                print(f"  {CHAMPIONNATS_COURTS.get(championnat, championnat)} J{rencontre['journee']} {rencontre['equipe']} : prévue le "
+                      f"{rencontre['date'][8:10]}/{rencontre['date'][5:7]}, parties du {jouee[0][8:10]}/{jouee[0][5:7]}", flush=True)
+                rencontre.update(date_prevue=rencontre["date"], heure_prevue=rencontre["heure"], date=jouee[0], heure=jouee[1])
             if championnat == "paris":
                 print(f"  Paris J{rencontre['journee']} {rencontre['equipe']} : {structure_feuille(d)}", flush=True)
         rencontres.append(rencontre)
@@ -180,6 +185,20 @@ def recuperer_rencontres(client, numero_club="08770250", aujourdhui=None, champi
         "rencontres": rencontres,
         "verification": bilan_club(club["rencontres"], club["etats"], aujourdhui.isoformat(), numero_club, "CVTT VAIRES"),
     }
+
+
+CHAMPIONNATS_COURTS = {"france": "France", "paris": "Paris", "jeunes": "jeunes"}
+
+
+def date_des_parties(d):
+    """(jour, heure ou None) où les parties de la feuille ont été jouées, d'après leur date (la plus fréquente) ; None si
+    les parties n'en ont pas. L'API garde la date prévue de la rencontre même quand elle est jouée un autre jour."""
+    dates = Counter((g.get("date") or "")[:16] for g in d.get("games") or [] if (g.get("date") or "")[:10])
+    if not dates:
+        return None
+    quand = dates.most_common(1)[0][0]
+    heure = quand[11:16] if len(quand) >= 16 and quand[11:16] != "00:00" else None
+    return quand[:10], heure
 
 
 def groupes_des_parties(d, nous, eux):

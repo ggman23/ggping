@@ -728,6 +728,10 @@ des données).
   tous les championnats) est le classement virtuel du club, toutes compétitions (le même que la page Classement
   virtuel, faite maintenant en premier) ; « Total » = points gagnés dans ce championnat depuis la J1. Avant le
   28/11, « Points J5 » valait points officiels + total du seul championnat : pas le vrai classement virtuel.
+- **Rencontre déplacée** (28/11) : l'API garde la date prévue d'une rencontre (jeunes J1 : vendredi 27/11 à 20 h 30,
+  créneau du club) même quand elle est jouée un autre jour (samedi 28/11 à 14 h). Quand les parties de la feuille
+  portent une autre date, elle l'emporte (`resultats.date_des_parties` ; date prévue gardée dans `date_prevue`) et le
+  journal l'écrit (« jeunes J1 VAIRES CVTT 1 : prévue le 27/11, parties du 28/11 »).
 - **/paris/ et /jeunes/** : scores de chaque rencontre et classement de la poule lus dans l'API
   (`paris.avec_resultats` : équipe reconnue par son numéro, rencontre par sa journée ; noms de la page gardés).
 - **Classements des poules** : les poules de Paris et des jeunes, comme celles du championnat de France
