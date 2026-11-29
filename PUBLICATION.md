@@ -776,6 +776,13 @@ des données).
   championnats, en top 15 (top 10 ou 5 seulement si la place manque ; `recap._emplacements_paris_jeunes`). Une équipe jeune
   sans feuille garde sa place (« Pas encore saisi »). Si Paris et les jeunes ne sont pas à la même journée : « Paris J2 · Jeunes J1 ». Le récapitulatif
   des jeunes seul (`jeunes_recap_J<n>.png`) n'est plus fait quand l'image de Paris existe.
+- **Affiche « TOP CLUB »** (29/11, `top_club.png`, rubrique Joueurs du club, avec les images du classement virtuel) :
+  le classement virtuel en une affiche A4 portrait à imprimer en couleur et à afficher dans la salle, sur le modèle
+  fourni par le club : titre entre deux lauriers et deux raquettes, ruban « Classement au JJ/MM/AAAA », podium or,
+  argent, bronze, puis tous les autres joueurs numérotés en trois colonnes (« je suis le 35e joueur du club »), les
+  femmes en rose, les hommes en bleu. Mêmes valeurs et même ordre que le classement virtuel (911,25 s'écrit 911,3) ;
+  un nom très long passe en police plus petite, puis « P. NOM ». Faite à chaque mise à jour du classement virtuel
+  (`ttvaires/top_club.py`, dessinée avec les polices de l'outil, sans image extérieure).
 - **Arrondi des images** (28/11) : 911,25 s'écrit 911,3, comme la FFTT et les pages (arrondi au-dessus à la moitié ;
   le format de Python arrondissait au pair : 911,2 sur l'image du classement virtuel, 911,3 sur la page).
 - **Catégorie d'âge dans les images** (28/11) : quand le nom et la catégorie (« M2 », « V45 », « (L) ») ne tenaient pas

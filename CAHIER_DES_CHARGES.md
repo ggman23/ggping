@@ -872,3 +872,7 @@ Pas d'onglet dans l'application pour l'instant.
 - Jeunes J1 (28/11) : « les rencontres ont eu lieu aujourd'hui 28/11 à 14 h » ; l'API les date du vendredi 27/11 à
   20 h 30 (créneau prévu). La date des parties de la feuille l'emporte quand elle diffère (journal à la mise à jour
   suivante pour savoir si l'API la donne). Licences des deux jeunes passées en compétition le 28/11 (pingpocket).
+- Affiche « TOP CLUB » (29/11) : « dans la rubrique joueurs, une image comme celle en pièce jointe : le classement
+  virtuel avec seulement le nom des joueurs et leurs points virtuels, femmes en rose, hommes en bleu, un numéro de
+  position ; absolument les bonnes valeurs ; joli, le même design : imprimée en couleur et accrochée dans la salle
+  chaque semaine » → top_club.png (A4 portrait), faite avec le classement virtuel à chaque mise à jour.
