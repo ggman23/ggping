@@ -880,3 +880,6 @@ Pas d'onglet dans l'application pour l'instant.
   D (logo du club), puis variantes logo, décor peint ; choix final : l'image de la salle fournie par le club en fond de
   tout le haut, « TOP CLUB », lauriers et logos dessus, podium sur la salle (« l'image peut-elle faire tout le haut de
   l'affiche ? »). L'image reste privée : import/fond_top_club.png sur le PC, envoyée chiffrée (pas dans le dépôt public).
+- Affiche « TOP CLUB » (30/11) : « remonte le podium vers TOP CLUB, un peu de transparence pour voir l'image, et en
+  dessous le tableau bien visible » → podium sous le ruban, barres transparentes à 75-85 %, image ramenée à 455 points de
+  haut, liste à partir de 405 avec des lignes et des noms plus grands (prénom entier autant que possible).

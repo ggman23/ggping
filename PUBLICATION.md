@@ -786,8 +786,8 @@ des données).
   Depuis le 30/11 (choix du club parmi plusieurs maquettes) : en haut, l'**image de la salle** choisie par le club
   (`import/fond_top_club.png` sur le PC, envoyée chiffrée avec les autres fichiers du dossier import ; elle n'est pas
   dans le dépôt, public), « TOP CLUB » entre deux lauriers, le **logo du club** dans chaque
-  coin, le ruban de la date, puis le podium (barres brillantes, médailles à laurier) posé sur la salle ; la liste en
-  dessous. La page `gabarit_top_club.html` (polices, images et données intégrées) est photographiée par le navigateur
+  coin, le ruban de la date, puis le podium juste dessous (barres un peu transparentes : la salle se voit à travers) ;
+  la liste commence tôt pour être bien lisible une fois imprimée (lignes de 30 points environ, noms jusqu'à 17,5). La page `gabarit_top_club.html` (polices, images et données intégrées) est photographiée par le navigateur
   sans fenêtre (Chrome sur GitHub ; Edge ou Chrome sur le PC), en A4 double résolution (1654 x 2340), en 5 secondes
   environ. Sans navigateur ou sans image de la salle, la première version (dessinée avec Pillow) est faite à la place ;
   le journal dit laquelle. **Mettre ou changer l'image** : `fond_top_club.png` (ou `.jpg`) dans le dossier `import` du
