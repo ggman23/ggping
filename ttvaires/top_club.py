@@ -361,9 +361,11 @@ def navigateur():
 
 
 def _du_dossier_import(dossier_import, nom):
+    """import/<nom>.png (ou .jpg...) ; aussi « <nom>.png.png » (Windows qui cache les extensions) ou « <nom> (1).jpg »."""
     if dossier_import and Path(dossier_import).is_dir():
         for f in sorted(Path(dossier_import).iterdir()):
-            if f.is_file() and f.stem.lower() == nom and f.suffix.lower() in TYPES:
+            debut = f.name.lower().split(".")[0].split(" (")[0].strip()
+            if f.is_file() and debut == nom and f.suffix.lower() in TYPES:
                 return f
     return None
 
@@ -438,6 +440,9 @@ def image_top_club(donnees, dossier_import, dossier):
     else:
         print("  affiche Top club : " + ("navigateur introuvable" if not programme else "pas d'image de la salle (import/fond_top_club.png)")
               + ", version simple", flush=True)
+        if programme and dossier_import and Path(dossier_import).is_dir():  # pour comprendre (noms de fichiers seulement)
+            fonds = [f.name for f in Path(dossier_import).iterdir() if f.name.lower().startswith("fond")]
+            print(f"    fichiers « fond... » du dossier import : {', '.join(fonds) or 'aucun'}", flush=True)
     return _image_pillow(joueurs, jour, club, chemin, titre)
 
 

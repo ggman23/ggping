@@ -109,6 +109,8 @@ def paquet(racine=RACINE):
                 if f.is_file() and garder(f):
                     _ajouter(tar, f, f"{dossier}/{f.name}")
                     nb += 1
+                    if dossier == "import" and f.name.lower().startswith("fond_"):
+                        print(f"  image de l'affiche Top club envoyée : {f.name}", flush=True)
     return tampon.getvalue(), nb
 
 

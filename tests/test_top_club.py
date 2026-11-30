@@ -80,3 +80,16 @@ def test_affiche_par_le_chemin_de_la_mise_a_jour(tmp_path, monkeypatch):
     d = {"club": {"nom": "CVTT VAIRES"}, "genere_le": "2026-11-29T10:00", "joueurs": [_joueur("Paul", "MOREAU", "M", 1000)]}
     [chemin] = m.faire_images("image_top_club", d, None, dossier=tmp_path)
     assert m._titres_images[str(chemin)].startswith("Top club · ")
+
+
+def test_nom_de_l_image_tolerant(tmp_path):
+    """« fond_top_club.png.png » (Windows qui cache les extensions) ou « fond_top_club (1).jpg » sont reconnus."""
+    for nom in ("fond_top_club.png.png", "Fond_Top_Club (1).jpg"):
+        d = tmp_path / nom.replace(".", "_")
+        d.mkdir()
+        Image.new("RGB", (10, 10)).save(d / nom, "PNG")
+        assert top_club.fond_de_l_affiche(d) == d / nom
+    autre = tmp_path / "autre"
+    autre.mkdir()
+    Image.new("RGB", (10, 10)).save(autre / "fond_top_club_ancien.png")
+    assert top_club.fond_de_l_affiche(autre) is None
