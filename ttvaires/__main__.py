@@ -250,7 +250,7 @@ def page_virtuel(client, club, ctx):
     donnees_des_fiches = fiches.donnees_fiches(donnees, progression)
     page_fiches = generer_html(donnees_des_fiches, ctx.sortie / "fiches_vaires.html", GABARIT_FICHES)
     print(f"Fiches des joueurs : {fiches.resume(donnees_des_fiches)}", flush=True)
-    return [html, page_progression, page_fiches, *faire_images("image_top_club", donnees, dossier=ctx.images),
+    return [html, page_progression, page_fiches, *faire_images("image_top_club", donnees, IMPORT, dossier=ctx.images),
             *faire_images("images_virtuel", donnees, dossier=ctx.images),
             *faire_images("images_progression", progression, dossier=ctx.images)], resume
 

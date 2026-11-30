@@ -782,7 +782,17 @@ des données).
   argent, bronze, puis tous les autres joueurs numérotés en trois colonnes (« je suis le 35e joueur du club »), les
   femmes en rose, les hommes en bleu. Mêmes valeurs et même ordre que le classement virtuel (911,25 s'écrit 911,3) ;
   un nom très long passe en police plus petite, puis « P. NOM ». Faite à chaque mise à jour du classement virtuel
-  (`ttvaires/top_club.py`, dessinée avec les polices de l'outil, sans image extérieure).
+  (`ttvaires/top_club.py`).
+  Depuis le 30/11 (choix du club parmi plusieurs maquettes) : en haut, l'**image de la salle** choisie par le club
+  (`import/fond_top_club.png` sur le PC, envoyée chiffrée avec les autres fichiers du dossier import ; elle n'est pas
+  dans le dépôt, public), « TOP CLUB » entre deux lauriers, le **logo du club** dans chaque
+  coin, le ruban de la date, puis le podium (barres brillantes, médailles à laurier) posé sur la salle ; la liste en
+  dessous. La page `gabarit_top_club.html` (polices, images et données intégrées) est photographiée par le navigateur
+  sans fenêtre (Chrome sur GitHub ; Edge ou Chrome sur le PC), en A4 double résolution (1654 x 2340), en 5 secondes
+  environ. Sans navigateur ou sans image de la salle, la première version (dessinée avec Pillow) est faite à la place ;
+  le journal dit laquelle. **Mettre ou changer l'image** : `fond_top_club.png` (ou `.jpg`) dans le dossier `import` du
+  PC, puis l'option 5 de `lancer.bat` (préfixe `fond_` envoyé par `synchro` depuis le 30/11 : version de l'outil du
+  30/11 au moins sur le PC) ; `import/logo_club.png` remplace de même le logo fourni.
 - **Arrondi des images** (28/11) : 911,25 s'écrit 911,3, comme la FFTT et les pages (arrondi au-dessus à la moitié ;
   le format de Python arrondissait au pair : 911,2 sur l'image du classement virtuel, 911,3 sur la page).
 - **Catégorie d'âge dans les images** (28/11) : quand le nom et la catégorie (« M2 », « V45 », « (L) ») ne tenaient pas

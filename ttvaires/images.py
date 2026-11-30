@@ -736,10 +736,10 @@ def image_recap(donnees, dossier_import, dossier, prefixe="", jeunes=None):
     return dessiner(donnees, dossier_import, dossier, prefixe, jeunes=jeunes)
 
 
-def image_top_club(donnees, dossier):
+def image_top_club(donnees, dossier_import, dossier):
     """Affiche « TOP CLUB » du classement virtuel, à imprimer (voir top_club.py)."""
     from .top_club import image_top_club as dessiner
-    return dessiner(donnees, dossier)
+    return dessiner(donnees, dossier_import, dossier)
 
 
 def image_programme(donnees, dossier, aujourdhui=None):

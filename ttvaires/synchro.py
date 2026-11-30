@@ -51,10 +51,11 @@ class ErreurSynchro(Exception):
 # ---------------------------------------------------------------------------
 
 def _fichier_import(fichier):
-    """Listes de licenciés enregistrées, et pour le récapitulatif de la journée : surnoms, photos, logos."""
+    """Listes de licenciés enregistrées, et pour le récapitulatif de la journée : surnoms, photos, logos ; image de fond
+    de l'affiche Top club (fond_top_club.png ou .jpg)."""
     nom, extension = fichier.name.lower(), fichier.suffix.lower()
     return (extension in EXTENSIONS_IMPORT or nom == "surnoms.txt"
-            or (extension in EXTENSIONS_IMAGES and nom.startswith(("photo_", "logo_"))))
+            or (extension in EXTENSIONS_IMAGES and nom.startswith(("photo_", "logo_", "fond_"))))
 
 
 def _image_reduite(fichier):

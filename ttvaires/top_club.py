@@ -9,12 +9,24 @@ affichée dans la salle chaque semaine.
 Les valeurs sont celles du classement virtuel (virtuel.recuperer_virtuel), dans son ordre : mêmes points,
 même arrondi (911,25 s'écrit 911,3). Les joueurs sans points virtuels n'y sont pas.
 
-Tout est dessiné ici (Pillow), sans image extérieure : polices fournies avec l'outil (Lilita One pour le
-titre, Liberation Sans pour les noms). Dessin en double résolution, réduit à la fin (bords lisses).
+Deux façons de la faire (30/11) :
+- avec le navigateur (Chrome, Chromium ou Edge, sans fenêtre) : gabarit_top_club.html, photographié en double
+  résolution ; en haut, l'image de la salle choisie par le club (import/fond_top_club.png ou .jpg, envoyée chiffrée
+  par le PC : elle n'est pas dans le dépôt, public), « TOP CLUB » entre deux lauriers, le logo du club dans
+  chaque coin, le podium sur la salle, la liste en dessous. Sur GitHub, Chrome est déjà installé ; sur le PC,
+  Edge ou Chrome sert s'il est là ;
+- sinon (pas de navigateur ou pas d'image de la salle), dessinée ici avec Pillow : la première version, en secours.
+Polices fournies avec l'outil (Lilita One pour le titre, Liberation Sans pour les noms).
 """
 
+import base64
+import json
 import math
+import os
 import random
+import shutil
+import subprocess
+import tempfile
 from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
@@ -332,7 +344,79 @@ def _bas(img, texte):
 # Affiche
 # ---------------------------------------------------------------------------
 
-def image_top_club(donnees, dossier):
+GABARIT = Path(__file__).with_name("gabarit_top_club.html")
+LOGO_FOURNI = Path(__file__).with_name("logo_club.png")
+TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
+NAVIGATEURS = [r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe", r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+               r"C:\Program Files\Google\Chrome\Application\chrome.exe", r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+               "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"]
+PIED = "points virtuels (estimation, toutes compétitions) · la situation mensuelle de la FFTT reste la seule officielle"
+
+
+def navigateur():
+    """Chrome, Chromium ou Edge (variable CHROME pour en imposer un), ou None."""
+    noms = [os.environ.get("CHROME")] + [shutil.which(n) for n in ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser",
+                                                                    "chrome", "msedge")] + NAVIGATEURS
+    return next((n for n in noms if n and Path(n).is_file()), None)
+
+
+def _du_dossier_import(dossier_import, nom):
+    if dossier_import and Path(dossier_import).is_dir():
+        for f in sorted(Path(dossier_import).iterdir()):
+            if f.is_file() and f.stem.lower() == nom and f.suffix.lower() in TYPES:
+                return f
+    return None
+
+
+def fond_de_l_affiche(dossier_import=None):
+    """Image de la salle en haut de l'affiche : import/fond_top_club.* (envoyée chiffrée par le PC), ou None."""
+    return _du_dossier_import(dossier_import, "fond_top_club")
+
+
+def _data_uri(chemin):
+    return f"data:{TYPES.get(Path(chemin).suffix.lower(), 'application/octet-stream')};base64," + \
+        base64.b64encode(Path(chemin).read_bytes()).decode("ascii")
+
+
+def page_html(joueurs, jour, club, fond, logo):
+    """La page de l'affiche, autonome (polices, images et données intégrées). joueurs : déjà triés."""
+    ligne = lambda j: [nom_affiche(j), valeur(j["virtuels"]), j.get("sexe") == "F"]
+    donnees = {"date": jour, "podium": [ligne(j) for j in joueurs[:3]], "joueurs": [ligne(j) for j in joueurs[3:]], "debut": 4,
+               "pied": f"{club} · {PIED}"}
+    return (GABARIT.read_text(encoding="utf-8")
+            .replace("__POLICE_TITRE__", "data:font/ttf;base64," + base64.b64encode((POLICES / TITRE).read_bytes()).decode("ascii"))
+            .replace("__POLICE_GRAS__", "data:font/ttf;base64," + base64.b64encode((POLICES / GRAS).read_bytes()).decode("ascii"))
+            .replace("__FOND__", _data_uri(fond)).replace("__LOGO__", _data_uri(logo))
+            .replace("__DONNEES__", json.dumps(donnees, ensure_ascii=False).replace("</", "<\\/")))
+
+
+def photographier(html, chemin, programme):
+    """Page photographiée par le navigateur sans fenêtre, en A4 double résolution (1654 x 2340). True si réussi."""
+    with tempfile.TemporaryDirectory() as tmp:
+        page, capture = Path(tmp) / "top_club.html", Path(tmp) / "capture.png"
+        page.write_text(html, encoding="utf-8")
+        # (pas de --user-data-dir : le mode sans fenêtre prend déjà un profil temporaire, et l'option le bloquait)
+        commande = [programme, "--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=2",
+                    "--window-size=827,1170",
+                    "--virtual-time-budget=10000", f"--screenshot={capture}", page.as_uri()]
+        try:
+            # sorties vers DEVNULL : les processus annexes du navigateur (crashpad...) gardent sinon les tubes ouverts
+            subprocess.run(commande, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
+        except (OSError, subprocess.SubprocessError) as e:
+            print(f"  ! affiche Top club : navigateur en erreur ({type(e).__name__})", flush=True)
+            return False
+        if not capture.exists():
+            return False
+        with Image.open(capture) as im:
+            im = im.convert("RGB")
+            if im.size != (L, H + 1) and im.size != (L, H):
+                im = im.resize((L, round(L * 1170 / 827)), Image.LANCZOS)
+            Path(chemin).parent.mkdir(parents=True, exist_ok=True)
+            im.save(chemin, optimize=True)
+        return True
+
+
+def image_top_club(donnees, dossier_import, dossier):
     """Écrit top_club.png (affiche du classement virtuel). Renvoie [(chemin, titre)] (rien sans joueur classé)."""
     joueurs = [j for j in donnees.get("joueurs") or [] if j.get("virtuels") is not None]
     if not joueurs:
@@ -340,6 +424,24 @@ def image_top_club(donnees, dossier):
     joueurs.sort(key=lambda j: -j["virtuels"])  # le classement virtuel est déjà dans cet ordre (stable)
     quand = donnees.get("date_reference") or donnees.get("genere_le") or datetime.now().isoformat()
     jour = f"{quand[8:10]}/{quand[5:7]}/{quand[:4]}"
+    club = (donnees.get("club") or {}).get("nom") or "CVTT VAIRES"
+    chemin = Path(dossier) / "top_club.png"
+    titre = f"Top club · classement au {jour} (affiche à imprimer)"
+    programme, fond = navigateur(), fond_de_l_affiche(dossier_import)
+    logo = _du_dossier_import(dossier_import, "logo_club") or LOGO_FOURNI
+    if programme and fond:
+        if photographier(page_html(joueurs, jour, club, fond, logo), chemin, programme):
+            print(f"  affiche Top club : avec l'image de la salle (dossier import), {len(joueurs)} joueurs", flush=True)
+            return [(chemin, titre)]
+        print("  ! affiche Top club : le navigateur n'a pas fait l'image, version simple", flush=True)
+    else:
+        print("  affiche Top club : " + ("navigateur introuvable" if not programme else "pas d'image de la salle (import/fond_top_club.png)")
+              + ", version simple", flush=True)
+    return _image_pillow(joueurs, jour, club, chemin, titre)
+
+
+def _image_pillow(joueurs, jour, club, chemin, titre):
+    """La première version de l'affiche, dessinée avec Pillow (secours, sans navigateur)."""
     img = Image.new("RGBA", (L * F, H * F))
     _fond(img)
     _filet(img, 470, 790)
@@ -357,9 +459,7 @@ def image_top_club(donnees, dossier):
         if k < len(joueurs):
             _podium(img, 470 + k * 128, k + 1, joueurs[k], metal, couleurs)
     _colonnes(img, joueurs[3:], 4, 860, H - 130)
-    club = (donnees.get("club") or {}).get("nom") or "CVTT VAIRES"
-    _bas(img, f"{club} · points virtuels (estimation, toutes compétitions) · la situation mensuelle de la FFTT reste la seule officielle")
-    chemin = Path(dossier) / "top_club.png"
+    _bas(img, f"{club} · {PIED}")
     chemin.parent.mkdir(parents=True, exist_ok=True)
     img.convert("RGB").resize((L, H), Image.LANCZOS).save(chemin, optimize=True)
-    return [(chemin, f"Top club · classement au {jour} (affiche à imprimer)")]
+    return [(chemin, titre)]

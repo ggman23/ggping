@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<title>Top club</title>
+<!-- Affiche « TOP CLUB » (top_club.py) : page photographiée par le navigateur (Chrome, Chromium ou Edge, sans fenêtre),
+     A4 portrait (827 x 1170 points, image en double résolution). Tout est intégré : polices, fond, logo, données. -->
+<style>
+@font-face { font-family: Lilita; src: url("__POLICE_TITRE__"); }
+@font-face { font-family: Lib; font-weight: 700; src: url("__POLICE_GRAS__"); }
+* { box-sizing: border-box; margin: 0; }
+html, body { width: 827px; height: 1170px; overflow: hidden; background: #071c52; font-family: Lib, sans-serif; }
+.poster { position: relative; width: 827px; height: 1170px; overflow: hidden; background: linear-gradient(#071c52, #061642 40%, #04102f); }
+.haut { position: absolute; left: 0; top: 0; width: 827px; height: 640px; }
+.fond { position: absolute; inset: 0; background: url("__FOND__") center bottom / cover no-repeat; }
+.fond::after { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(rgba(4,16,52,.8) 0%, rgba(4,16,52,.35) 20%, rgba(4,16,52,0) 32%, rgba(4,16,52,0) 56%, rgba(4,16,52,.25) 70%,
+              rgba(7,28,82,.85) 88%, #071c52 100%); }
+svg.calque { position: absolute; left: 0; top: 0; width: 827px; height: 640px; overflow: visible; }
+.titre { position: absolute; top: 16px; width: 100%; text-align: center; font: 90px/1 Lilita; letter-spacing: 1px; transform: skewX(-8deg);
+  background: linear-gradient(#ffffff 0%, #ffffff 45%, #c9dcff 60%, #f1f6ff 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+  -webkit-text-stroke: 2px #0b2a7a; filter: drop-shadow(0 1px 0 #6d8fd8) drop-shadow(0 2px 0 #4d6fbf) drop-shadow(0 3px 0 #2c4f9f)
+  drop-shadow(0 4px 0 #173a86) drop-shadow(0 10px 14px #000); }
+.ruban { position: absolute; left: 50%; top: 120px; transform: translateX(-50%); line-height: 46px; color: #fff; font: italic 700 25px/46px Lib;
+  white-space: nowrap; text-shadow: 0 2px 3px #0008; }
+.logo { position: absolute; top: 20px; width: 106px; height: 106px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 5px #fff, 0 8px 18px #000c; }
+.barre { position: absolute; left: 150px; width: 527px; height: 52px; border-radius: 26px; display: flex; align-items: center;
+  box-shadow: 0 0 0 3px #fff, 0 0 18px 4px #9cc4ff90, 0 8px 14px #000a, inset 0 -6px 10px #00000030; }
+.barre .nom { position: absolute; left: 62px; right: 160px; font: italic 700 28px Lib; letter-spacing: .3px; color: #0b1f55; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.barre .nom.femme { color: #a0105a; }
+.barre .reflet { position: absolute; inset: 3px 18px auto 50px; height: 20px; border-radius: 14px; background: linear-gradient(#ffffffc0, #ffffff10); }
+.barre .eclat { position: absolute; top: 0; bottom: 0; left: 58%; width: 40px; background: linear-gradient(100deg, transparent, #ffffff90, transparent); transform: skewX(-25deg); }
+.or { background: linear-gradient(#fff2a8, #f5c838 38%, #d79a12 70%, #f6cf55); }
+.argent { background: linear-gradient(#ffffff, #dde3ea 38%, #a7b1be 72%, #e3e8ee); }
+.bronze { background: linear-gradient(#ffd4a8, #f09a48 38%, #c06420 72%, #f2a65e); }
+.pastille { position: absolute; right: 12px; height: 36px; min-width: 122px; padding: 0 16px; border-radius: 19px; display: flex; align-items: center;
+  justify-content: center; color: #fff; font: italic 700 23px Lib; }
+.bleue { background: linear-gradient(#3d78ee, #0d2f99); box-shadow: inset 0 2px 1px #ffffff70, inset 0 -3px 4px #00000040, 0 2px 4px #0006; }
+.rose { background: linear-gradient(#f45ca2, #b0145e); box-shadow: inset 0 2px 1px #ffffff70, inset 0 -3px 4px #00000040, 0 2px 4px #0006; }
+.liste { position: absolute; left: 14px; right: 14px; display: flex; gap: 10px; z-index: 1; }
+.colonne { flex: 1 1 0; min-width: 0; background: #fff; border-radius: 10px; padding: 8px 7px; box-shadow: 0 0 0 2px #b8cff5, 0 0 14px #7fb0ff99; }
+.ligne { display: flex; align-items: center; padding: 0 4px; font-weight: 700; color: #0b1f55; }
+.ligne.femme { background: #ffd6ea; color: #a0105a; }
+.ligne + .ligne { border-top: 1px solid #dde4ef; }
+.ligne .rang { width: 30px; text-align: right; margin-right: 7px; }
+.ligne .n { flex: 1; min-width: 0; margin-right: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ligne .v { min-width: 58px; display: inline-flex; align-items: center; justify-content: center; color: #fff; padding: 0 8px; }
+.pied { position: absolute; left: 0; right: 0; bottom: 30px; text-align: center; font: 700 10.5px Lib; color: #c8d6f5; }
+.vague { position: absolute; left: 0; bottom: 0; }
+</style>
+<body>
+<div class="poster" id="poster">
+  <div class="haut">
+    <div class="fond"></div>
+    <svg class="calque" id="decor"></svg>
+    <div class="titre">TOP CLUB</div>
+    <div class="ruban">Classement au <span id="date"></span></div>
+    <img class="logo" src="__LOGO__" style="left:8px" alt="">
+    <img class="logo" src="__LOGO__" style="left:713px" alt="">
+    <div id="barres"></div>
+    <svg class="calque" id="medailles"></svg>
+  </div>
+  <div class="pied" id="pied"></div>
+  <svg class="vague" width="827" height="28" viewBox="0 0 827 28" preserveAspectRatio="none">
+    <path d="M0 10 Q 300 -4 827 14 L827 28 L0 28z" fill="#d62f3b"/><path d="M0 16 Q 320 4 827 19 L827 28 L0 28z" fill="#fff"/>
+    <path d="M0 21 Q 340 11 827 23 L827 28 L0 28z" fill="#1f4fbf"/></svg>
+</div>
+<script>
+const D = __DONNEES__;
+const NS = "http://www.w3.org/2000/svg";
+let _id = 0;
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function defs(svg, html) { const d = document.createElementNS(NS, "defs"); d.innerHTML = html; svg.appendChild(d); }
+function el(parent, tag, attrs) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; }
+
+// Branche de laurier dorée en arc de cercle : sens -1 « ( », 1 « ) »
+function laurier(svg, cx, cy, r, sens, taille = 1, a0 = 250, a1 = 110) {
+  const id = "or" + (_id++);
+  defs(svg, `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".45" stop-color="#f2c544"/><stop offset="1" stop-color="#a8740c"/></linearGradient>`);
+  const g = el(svg, "g", { filter: "url(#ombre)" });
+  const n = 11, pts = [];
+  for (let k = 0; k <= n; k++) {
+    const a = (sens < 0 ? a0 + (a1 - a0) * k / n : (180 - a0) + ((180 - a1) - (180 - a0)) * k / n) * Math.PI / 180;
+    pts.push([cx + r * Math.cos(a), cy - r * Math.sin(a)]);
+  }
+  el(g, "path", { d: "M" + pts.map((p) => p.join(",")).join(" L"), stroke: "#9a6a0a", "stroke-width": 3 * taille, fill: "none", "stroke-linecap": "round" });
+  const feuille = (x, y, ang, dist) => {
+    const L = 15 * taille, fx = x + Math.cos(ang * Math.PI / 180) * dist, fy = y + Math.sin(ang * Math.PI / 180) * dist;
+    el(g, "ellipse", { cx: fx, cy: fy, rx: L, ry: 6 * taille, transform: `rotate(${ang} ${fx} ${fy})`, fill: `url(#${id})`, stroke: "#8a5c06", "stroke-width": .6 });
+  };
+  for (let k = 0; k < n; k++) {
+    const [x, y] = pts[k], [x2, y2] = pts[k + 1], dir = Math.atan2(y2 - y, x2 - x) * 180 / Math.PI;
+    for (const c of [-1, 1]) feuille(x, y, dir + c * 40, 15 * taille);
+  }
+  const [x, y] = pts[n], [xp, yp] = pts[n - 1];
+  feuille(x, y, Math.atan2(y - yp, x - xp) * 180 / Math.PI, 12 * taille);
+}
+
+// Médaille : disque de métal, couronne de laurier, chiffre en relief, ruban tricolore
+function medaille(svg, x, y, rang, r = 30) {
+  const m = { 1: ["#fff4b8", "#f3c53a", "#a06a06", "#6b4300"], 2: ["#ffffff", "#cfd6df", "#7d8796", "#3e4652"], 3: ["#ffd3a6", "#e08a3c", "#97480f", "#5e2a05"] }[rang];
+  const id = "m" + (_id++);
+  defs(svg, `<radialGradient id="${id}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="${m[0]}"/><stop offset=".55" stop-color="${m[1]}"/><stop offset="1" stop-color="${m[2]}"/></radialGradient>`);
+  const g = el(svg, "g", { filter: "url(#ombre)" });
+  [["#1f4fbf", -11], ["#ffffff", 0], ["#d62f3b", 11]].forEach(([c, dx]) =>
+    el(g, "path", { d: `M${x + dx - 6} ${y + r * .6} l12 0 l-2 ${r * .95} l-4 -5 l-4 5z`, fill: c, stroke: "#0002" }));
+  el(g, "circle", { cx: x, cy: y, r, fill: `url(#${id})`, stroke: m[3], "stroke-width": 2 });
+  el(g, "circle", { cx: x, cy: y, r: r * .8, fill: "none", stroke: "#fff", "stroke-opacity": .55, "stroke-width": 1.5 });
+  laurier(g, x, y + 2, r * .74, -1, .3, 240, 130); laurier(g, x, y + 2, r * .74, 1, .3, 240, 130);
+  const t = el(g, "text", { x, y: y + r * .4, "text-anchor": "middle", "font-family": "Lilita", "font-size": r * 1.2, fill: m[3], stroke: "#fffbe8",
+    "stroke-width": 2.2, "paint-order": "stroke" });
+  t.textContent = rang;
+}
+
+const OMBRE = '<filter id="ombre" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="2" dy="5" stdDeviation="4" flood-color="#000" flood-opacity=".6"/></filter>';
+
+// En-tête : ruban rouge aux bouts repliés, lauriers de part et d'autre du titre
+document.getElementById("date").textContent = D.date;
+const decor = document.getElementById("decor");
+defs(decor, OMBRE + '<linearGradient id="rouge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0414a"/><stop offset="1" stop-color="#a60f1c"/></linearGradient>');
+el(decor, "path", { d: "M215 132 l-30 0 l14 19 l-14 19 l42 0z M612 132 l30 0 l-14 19 l14 19 l-42 0z", fill: "#7d0712", filter: "url(#ombre)" });
+el(decor, "path", { d: "M230 120 L597 120 L590 166 L237 166z", fill: "url(#rouge)", filter: "url(#ombre)" });
+el(decor, "path", { d: "M232 124 L595 124", stroke: "#ff8a8a", "stroke-width": 2 });
+laurier(decor, 208, 86, 50, -1, 1); laurier(decor, 618, 86, 50, 1, 1);
+
+// Podium : les trois premiers
+const METAUX = ["or", "argent", "bronze"];
+document.getElementById("barres").innerHTML = D.podium.map(([n, v, f], i) =>
+  `<div class="barre ${METAUX[i]}" style="top:${374 + i * 60}px"><div class="reflet"></div><div class="eclat"></div>
+   <span class="nom${f ? " femme" : ""}">${esc(n)}</span><span class="pastille ${f ? "rose" : "bleue"}">${esc(v)}</span></div>`).join("");
+const medailles = document.getElementById("medailles");
+defs(medailles, OMBRE.replace('dy="5" stdDeviation="4"', 'dy="4" stdDeviation="3"'));
+D.podium.forEach((_, i) => medaille(medailles, 160, 374 + i * 60 + 26, i + 1, 29));
+
+// Les autres joueurs, numérotés, en trois colonnes ; femmes en rose
+const HAUT = 572, BAS = 1170 - 58, js = D.joueurs, par = Math.max(1, Math.ceil(js.length / 3));
+const pas = Math.min(34, (BAS - HAUT - 16) / par), taille = Math.min(14.5, pas * .58);
+const liste = document.createElement("div");
+liste.className = "liste"; liste.style.top = HAUT + "px";
+for (let c = 0; c < 3; c++) {
+  const groupe = js.slice(c * par, (c + 1) * par);
+  if (!groupe.length) continue;
+  liste.insertAdjacentHTML("beforeend", `<div class="colonne">${groupe.map(([n, v, f], k) =>
+    `<div class="ligne${f ? " femme" : ""}" style="height:${pas}px; font-size:${taille}px"><span class="rang">${D.debut + c * par + k}.</span>
+     <span class="n">${esc(n)}</span><span class="v ${f ? "rose" : "bleue"}" style="height:${pas * .72}px; border-radius:${pas}px; font-size:${taille * .93}px">${esc(v)}</span></div>`).join("")}</div>`);
+}
+document.getElementById("poster").appendChild(liste);
+document.getElementById("pied").textContent = D.pied;
+
+// Noms trop longs : police plus petite, puis « P. NOM » (le prénom réduit à son initiale)
+function ajuster(n, mini) {
+  const large = () => { const r = document.createRange(); r.selectNodeContents(n); return r.getBoundingClientRect().width > n.clientWidth - 1; };
+  let t = parseFloat(getComputedStyle(n).fontSize);
+  while (large() && t > mini) { t -= 0.25; n.style.fontSize = t + "px"; }
+  if (large()) n.textContent = n.textContent.replace(/^(\S)\S*\s/, "$1. ");
+}
+document.fonts.ready.then(() => {
+  document.querySelectorAll(".barre .nom").forEach((n) => ajuster(n, 18));
+  document.querySelectorAll(".ligne .n").forEach((n) => ajuster(n, taille * .76));
+  document.title = "prêt";
+});
+</script>
+</body>
+</html>

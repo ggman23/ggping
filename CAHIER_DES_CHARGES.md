@@ -876,3 +876,7 @@ Pas d'onglet dans l'application pour l'instant.
   virtuel avec seulement le nom des joueurs et leurs points virtuels, femmes en rose, hommes en bleu, un numéro de
   position ; absolument les bonnes valeurs ; joli, le même design : imprimée en couleur et accrochée dans la salle
   chaque semaine » → top_club.png (A4 portrait), faite avec le classement virtuel à chaque mise à jour.
+- Affiche « TOP CLUB », haut plus joli (29-30/11) : maquettes A (actuelle améliorée), B (table vue de dessus), C (podium),
+  D (logo du club), puis variantes logo, décor peint ; choix final : l'image de la salle fournie par le club en fond de
+  tout le haut, « TOP CLUB », lauriers et logos dessus, podium sur la salle (« l'image peut-elle faire tout le haut de
+  l'affiche ? »). L'image reste privée : import/fond_top_club.png sur le PC, envoyée chiffrée (pas dans le dépôt public).
