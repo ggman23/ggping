@@ -392,7 +392,8 @@ def page_html(joueurs, jour, club, fond, logo):
 
 def photographier(html, chemin, programme):
     """Page photographiée par le navigateur sans fenêtre, en A4 double résolution (1654 x 2340). True si réussi."""
-    with tempfile.TemporaryDirectory() as tmp:
+    print("  affiche Top club : image faite par le navigateur (quelques secondes)...", flush=True)
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:  # Windows : fichier encore ouvert par le navigateur
         page, capture = Path(tmp) / "top_club.html", Path(tmp) / "capture.png"
         page.write_text(html, encoding="utf-8")
         # (pas de --user-data-dir : le mode sans fenêtre prend déjà un profil temporaire, et l'option le bloquait)
@@ -401,7 +402,7 @@ def photographier(html, chemin, programme):
                     "--virtual-time-budget=10000", f"--screenshot={capture}", page.as_uri()]
         try:
             # sorties vers DEVNULL : les processus annexes du navigateur (crashpad...) gardent sinon les tubes ouverts
-            subprocess.run(commande, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
+            subprocess.run(commande, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=90)
         except (OSError, subprocess.SubprocessError) as e:
             print(f"  ! affiche Top club : navigateur en erreur ({type(e).__name__})", flush=True)
             return False

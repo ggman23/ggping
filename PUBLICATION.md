@@ -91,7 +91,7 @@ Deux boutons :
 
 Les mises à jour automatiques du lundi (matin et soir) mettent à jour GitHub et
 Cloudflare seulement : Netlify n'est envoyé qu'à la main (aucun crédit dépensé sans le demander). Sur le
-PC, à la fin de chaque lancement, l'outil demande s'il faut publier aussi sur Netlify (Entrée = non).
+PC, à la fin de chaque lancement, l'outil demande s'il faut publier aussi sur Netlify (Entrée = non ; sans réponse en 60 secondes : non, pour un PC laissé seul).
 Dans GitHub (*Actions* → *Run workflow*), c'est la case « Envoyer aussi sur Netlify ».
 
 Le bouton demande à GitHub de lancer la mise à jour, puis affiche son avancement (« en cours… »,

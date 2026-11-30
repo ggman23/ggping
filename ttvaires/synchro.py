@@ -262,6 +262,41 @@ def configurer():
     return True
 
 
+DELAI_QUESTION = 60  # secondes
+
+
+def question_avec_delai(texte, delai=DELAI_QUESTION):
+    """Réponse tapée au clavier, ou "" si personne ne répond dans le délai (le PC peut être laissé seul)."""
+    import time
+
+    print(texte, end="", flush=True)
+    fin = time.time() + delai
+    if os.name == "nt":
+        import msvcrt
+
+        saisie = ""
+        while time.time() < fin:
+            if msvcrt.kbhit():
+                c = msvcrt.getwche()
+                if c in ("\r", "\n"):
+                    print()
+                    return saisie
+                if c == "\b":
+                    saisie = saisie[:-1]
+                else:
+                    saisie += c
+            else:
+                time.sleep(0.05)
+    else:
+        import select
+
+        pret, _, _ = select.select([sys.stdin], [], [], delai)
+        if pret:
+            return sys.stdin.readline()
+    print("\n  (pas de réponse : non)", flush=True)
+    return ""
+
+
 def apres_lancement():
     """Appelé à la fin d'un lancement sur le PC : envoi automatique si le lien est réglé."""
     config = lire_config()
@@ -270,9 +305,10 @@ def apres_lancement():
     print("\n=== Envoi des données au site (téléphone) ===")
     netlify = False
     if sys.stdin is not None and sys.stdin.isatty():
-        reponse = input("Publier aussi sur Netlify, l'adresse donnée au club (15 crédits Netlify sur 300 par mois) ? "
-                        "o = oui, Entrée = non (GitHub et Cloudflare seulement) : ").strip().lower()
-        netlify = reponse in ("o", "oui", "y", "yes")
+        # Sans réponse en DELAI_QUESTION secondes : non (30/11 : PC laissé seul, l'envoi attendait la réponse)
+        reponse = question_avec_delai("Publier aussi sur Netlify, l'adresse donnée au club (15 crédits Netlify sur 300 par mois) ? "
+                                      f"o = oui, Entrée = non (GitHub et Cloudflare seulement ; sans réponse en {DELAI_QUESTION} s : non) : ")
+        netlify = reponse.strip().lower() in ("o", "oui", "y", "yes")
     try:
         envoyer(config, netlify=netlify)
         return "données envoyées, site en cours de mise à jour"

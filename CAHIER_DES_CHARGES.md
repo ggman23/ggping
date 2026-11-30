@@ -883,3 +883,6 @@ Pas d'onglet dans l'application pour l'instant.
 - Affiche « TOP CLUB » (30/11) : « remonte le podium vers TOP CLUB, un peu de transparence pour voir l'image, et en
   dessous le tableau bien visible » → podium sous le ruban, barres transparentes à 75-85 %, image ramenée à 455 points de
   haut, liste à partir de 405 avec des lignes et des noms plus grands (prénom entier autant que possible).
+- PC laissé seul après l'option 5 (30/11) : rien n'arrivait sur GitHub. Cause probable : à la fin, la question « Publier
+  aussi sur Netlify ? » attendait une réponse au clavier avant l'envoi. Elle vaut maintenant « non » sans réponse en
+  60 secondes (synchro.question_avec_delai).

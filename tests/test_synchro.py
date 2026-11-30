@@ -158,3 +158,18 @@ def test_grosse_photo_reduite_avant_l_envoi(tmp_path, monkeypatch):
     assert synchro.deballer(archive, tmp_path / "en_ligne") == 1
     with Image.open(tmp_path / "en_ligne" / "import" / "photo_J4.jpg") as photo:
         assert max(photo.size) == 2000
+
+
+def test_question_sans_reponse_vaut_non(monkeypatch, capsys):
+    """30/11 : PC laissé seul à la fin de l'option 5 ; la question Netlify ne bloque plus l'envoi."""
+    import os
+    import sys
+
+    from ttvaires import synchro
+    lecture, ecriture = os.pipe()
+    monkeypatch.setattr(sys, "stdin", os.fdopen(lecture))
+    try:
+        assert synchro.question_avec_delai("Netlify ? ", delai=0.2) == ""
+    finally:
+        os.close(ecriture)
+    assert "pas de réponse : non" in capsys.readouterr().out
