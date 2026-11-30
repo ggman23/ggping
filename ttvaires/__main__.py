@@ -335,6 +335,18 @@ def ecrire_bilan(ctx, debut, bilans):
     }, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
+CHOIX_EN_LIGNE = ("resultats", "effectif", "virtuel", "adversaires", "indivs", "departement")  # ceux du workflow
+
+
+def choix_en_ligne(args):
+    """Mise à jour en ligne lancée après le PC : la seule page faite sur le PC (option 4 du menu : « virtuel »,
+    quelques minutes), sinon « tout » (30/11 : refaire seulement le classement virtuel et l'affiche Top club)."""
+    faites = [n for n in CHOIX_EN_LIGNE if getattr(args, n, False)]
+    if getattr(args, "rencontres", False) and "resultats" not in faites:
+        faites.append("resultats")
+    return faites[0] if len(faites) == 1 else "tout"
+
+
 def main():
     parser = argparse.ArgumentParser(description="Outils du CVTT Vaires (championnat par équipes)")
     parser.add_argument("--adversaires", action="store_true", help="page des adversaires (choix par défaut)")
@@ -396,7 +408,7 @@ def main():
             pages, bilans = refaire_avec_les_valeurs_du_mois(client, args.club, ctx, pages, bilans, args.resultats)
         print(f"Pages téléchargées : {client.nb_telecharges}, reprises du cache : {client.nb_cache}")
         # Hors ligne, rien n'a été lu de nouveau : rien à envoyer au site.
-        envoi = None if args.sans_envoi or args.pingpocket_cache or args.hors_ligne else synchro.apres_lancement()
+        envoi = None if args.sans_envoi or args.pingpocket_cache or args.hors_ligne else synchro.apres_lancement(choix_en_ligne(args))
         print("\n=== Bilan des vérifications ===")
         if args.hors_ligne:
             print("  (sans téléchargement : pages et images refaites avec les données du dernier lancement ;\n"

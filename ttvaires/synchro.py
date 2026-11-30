@@ -180,9 +180,10 @@ def _version(config):
     return r.json()
 
 
-def envoyer(config, declencher=True, netlify=False):
+def envoyer(config, declencher=True, netlify=False, pages="tout"):
     """Chiffre et envoie les données du PC, puis lance la mise à jour du site (GitHub et Cloudflare ;
-    Netlify aussi avec `netlify`, 15 crédits Netlify)."""
+    Netlify aussi avec `netlify`, 15 crédits Netlify). pages : choix de la mise à jour en ligne (« tout », ou la
+    seule page faite sur le PC, ex. « virtuel » : quelques minutes au lieu d'une demi-heure)."""
     archive, nb = paquet()
     chiffre = publier.chiffrer(archive, publier.cle(config["mot_de_passe"]))
     version = _version(config)
@@ -199,10 +200,10 @@ def envoyer(config, declencher=True, netlify=False):
         depot = config["depot"]
         branche = _github(config, "GET", f"/repos/{depot}").json().get("default_branch")
         r = _github(config, "POST", f"/repos/{depot}/actions/workflows/{publier.WORKFLOW}/dispatches", droit="Actions",
-                    json={"ref": branche, "inputs": {"pages": "tout", "netlify": "true" if netlify else "false"}})
+                    json={"ref": branche, "inputs": {"pages": pages, "netlify": "true" if netlify else "false"}})
         if r.status_code != 204:
             raise ErreurSynchro(f"lancement de la mise à jour du site impossible : HTTP {r.status_code} {r.text[:200]}")
-        print(f"Mise à jour du site lancée ({'les 3 sites' if netlify else 'GitHub et Cloudflare'}) : "
+        print(f"Mise à jour du site lancée ({'les 3 sites' if netlify else 'GitHub et Cloudflare'} ; pages : {pages}) : "
               f"pages identiques en ligne dans 5 à 10 minutes "
               f"(https://{depot.split('/')[0].lower()}.github.io/{depot.split('/')[1]}/).")
 
@@ -299,8 +300,9 @@ def question_avec_delai(texte, delai=DELAI_QUESTION):
     return ""
 
 
-def apres_lancement():
-    """Appelé à la fin d'un lancement sur le PC : envoi automatique si le lien est réglé."""
+def apres_lancement(pages="tout"):
+    """Appelé à la fin d'un lancement sur le PC : envoi automatique si le lien est réglé ; la mise à jour en ligne
+    refait les mêmes pages que le PC (`pages`)."""
     config = lire_config()
     if not config:
         return None
@@ -312,7 +314,7 @@ def apres_lancement():
                                       f"o = oui, Entrée = non (GitHub et Cloudflare seulement ; sans réponse en {DELAI_QUESTION} s : non) : ")
         netlify = reponse.strip().lower() in ("o", "oui", "y", "yes")
     try:
-        envoyer(config, netlify=netlify)
+        envoyer(config, netlify=netlify, pages=pages)
         return "données envoyées, site en cours de mise à jour"
     except Exception as e:  # les pages du PC sont faites : un échec d'envoi ne doit rien bloquer
         print(f"  ! envoi impossible : {e}")

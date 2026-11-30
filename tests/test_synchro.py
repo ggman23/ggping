@@ -173,3 +173,16 @@ def test_question_sans_reponse_vaut_non(monkeypatch, capsys):
     finally:
         os.close(ecriture)
     assert "pas de réponse : non" in capsys.readouterr().out
+
+
+def test_mise_a_jour_en_ligne_limitee_a_la_page_faite_sur_le_pc():
+    """30/11 : option 4 (classement virtuel) sur le PC → mise à jour en ligne « virtuel » (quelques minutes), pas « tout »."""
+    from types import SimpleNamespace
+
+    from ttvaires.__main__ import choix_en_ligne
+    args = lambda **k: SimpleNamespace(**{n: False for n in ("resultats", "rencontres", "effectif", "virtuel", "adversaires",
+                                                             "indivs", "departement")} | k)
+    assert choix_en_ligne(args(virtuel=True)) == "virtuel"
+    assert choix_en_ligne(args(rencontres=True)) == "resultats"
+    assert choix_en_ligne(args(resultats=True, effectif=True, virtuel=True, adversaires=True, departement=True)) == "tout"
+    assert choix_en_ligne(args()) == "tout"

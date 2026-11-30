@@ -94,6 +94,11 @@ Cloudflare seulement : Netlify n'est envoyé qu'à la main (aucun crédit dépen
 PC, à la fin de chaque lancement, l'outil demande s'il faut publier aussi sur Netlify (Entrée = non ; sans réponse en 60 secondes : non, pour un PC laissé seul).
 Dans GitHub (*Actions* → *Run workflow*), c'est la case « Envoyer aussi sur Netlify ».
 
+Après un lancement sur le PC, la mise à jour en ligne refait **les mêmes pages que le PC** (depuis le 30/11) :
+l'option 4 (classement virtuel) lance la mise à jour « virtuel » (classement virtuel, progression, fiches, affiche
+Top club ; quelques minutes), l'option 5 la mise à jour « Tout ». Pour envoyer vite un fichier ajouté au dossier
+`import` (photo, image de fond de l'affiche...), l'option 4 suffit.
+
 Le bouton demande à GitHub de lancer la mise à jour, puis affiche son avancement (« en cours… »,
 « terminé »). Il utilise le jeton de l'étape 3, enregistré uniquement sur le téléphone (stockage
 du navigateur) ; « Effacer » le retire. Pour le bouton seul, le droit *Actions : Read and write*

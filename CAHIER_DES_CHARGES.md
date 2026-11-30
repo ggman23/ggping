@@ -886,3 +886,5 @@ Pas d'onglet dans l'application pour l'instant.
 - PC laissé seul après l'option 5 (30/11) : rien n'arrivait sur GitHub. Cause probable : à la fin, la question « Publier
   aussi sur Netlify ? » attendait une réponse au clavier avant l'envoi. Elle vaut maintenant « non » sans réponse en
   60 secondes (synchro.question_avec_delai).
+- « Relancer une option 5 puis 27 minutes en ligne, juste pour une image ? » (30/11) → la mise à jour en ligne lancée par
+  le PC refait seulement la page faite sur le PC (__main__.choix_en_ligne) : option 4 → « virtuel », quelques minutes.
