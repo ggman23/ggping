@@ -849,10 +849,163 @@
     }).join("") + "</div>";
   }
 
+  /* ---------- Badges, Marathonien du mois, le plus sociable (01/12/2026) ---------- */
+  const SEUIL_TOMBEUR = 200;
+  const BADGES = [
+    ["fidele", "🗓️", "Fidèle", "présent à tous les lundis d’un mois"],
+    ["marathon", "🏃", "Marathon", "au moins 10 matchs en une soirée"],
+    ["globe", "🌍", "Globe-trotter", "au moins 15 adversaires différents"],
+    ["invaincu", "🛡️", "Invaincu", "une soirée sans défaite (3 victoires au moins)"],
+    ["tombeur", "⭐", "Tombeur", "un exploit de plus de " + SEUIL_TOMBEUR + " points virtuels"],
+  ];
+  const nomDuMois = (m) => new Date(m + "-15T12:00:00").toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+
+  function adversairesDe() {
+    const adv = {};
+    for (const m of DATA.matches) {
+      (adv[m.winner] || (adv[m.winner] = new Set())).add(m.loser);
+      (adv[m.loser] || (adv[m.loser] = new Set())).add(m.winner);
+    }
+    return adv;
+  }
+
+  // {id: {fidele: [mois…], marathon: n, globe: 1, invaincu: n, tombeur: n}}
+  function badges() {
+    const res = {}, b = (id) => res[id] || (res[id] = {});
+    const feuilles = DATA.sheets.slice().sort(parDate), mois = {};
+    for (const f of feuilles) (mois[f.date.slice(0, 7)] || (mois[f.date.slice(0, 7)] = [])).push(new Set(presentsDe(f)));
+    for (const [m, listes] of Object.entries(mois)) {
+      if (listes.length < 2) continue;
+      for (const id of listes[0]) if (listes.every((s) => s.has(id))) (b(id).fidele || (b(id).fidele = [])).push(m);
+    }
+    for (const [id, s] of Object.entries(soireesDe())) {
+      const marathon = s.filter((x) => x.v + x.d >= 10).length, invaincu = s.filter((x) => x.v >= 3 && x.d === 0).length;
+      if (marathon) b(id).marathon = marathon;
+      if (invaincu) b(id).invaincu = invaincu;
+    }
+    for (const [id, a] of Object.entries(adversairesDe())) if (a.size >= 15) b(id).globe = 1;
+    for (const e of duels()) if (e.ecart >= SEUIL_TOMBEUR) b(e.gagnant).tombeur = (b(e.gagnant).tombeur || 0) + 1;
+    return res;
+  }
+
+  const badgeTexte = (cle, val) => {
+    const [, icone, nom] = BADGES.find((x) => x[0] === cle);
+    if (cle === "fidele") return icone + " " + nom + " (" + val.map(nomDuMois).join(", ") + ")";
+    return icone + " " + nom + (typeof val === "number" && val > 1 ? " ×" + val : "");
+  };
+
+  function sectionBadges() {
+    if (!$("roiStatsBadges")) return;
+    const tous = badges();
+    $("roiStatsBadges").innerHTML = '<div class="roi-records">' + BADGES.map(([cle, icone, nom, regle]) => {
+      const qui = Object.keys(tous).filter((id) => tous[id][cle]).sort((a, c) => {
+        const va = tous[a][cle], vc = tous[c][cle], n = (v) => (Array.isArray(v) ? v.length : v);
+        return n(vc) - n(va) || nomDe(a).localeCompare(nomDe(c), "fr");
+      });
+      return '<div class="roi-record"><h4>' + icone + " " + esc(nom) + '</h4><p class="muted" style="margin:0 0 6px">' + esc(regle) + "</p>"
+        + (qui.length ? "<p style=\"margin:0\">" + qui.map((id) => {
+          const v = tous[id][cle], n = Array.isArray(v) ? v.length : v;
+          return "<b>" + esc(nomDe(id)) + "</b>" + (n > 1 ? " ×" + n : "");
+        }).join(" · ") + "</p>" : '<p class="muted" style="margin:0">Personne pour l’instant.</p>') + "</div>";
+    }).join("") + "</div>";
+  }
+
+  // Badges dans la fiche joueur (onglet Fiche joueur), refaits à chaque changement de joueur
+  function badgesFiche() {
+    const zone = $("roiBadgesJoueur"), id = $("playerSelect") && $("playerSelect").value;
+    if (!zone || !id) return;
+    const mes = badges()[id] || {};
+    const liste = BADGES.filter(([cle]) => mes[cle]).map(([cle]) => '<span class="roi-badge">' + esc(badgeTexte(cle, mes[cle])) + "</span>");
+    zone.innerHTML = liste.length ? "<h3>Badges</h3><p>" + liste.join(" ") + "</p>" : "";
+  }
+
+  // Le Marathonien du mois : le plus de points du mois (barème de la compétition), puis le plus de matchs
+  function marathonienDuMois() {
+    if (!$("roiStatsMois")) return;
+    const feuilles = DATA.sheets.slice().sort(parDate), mois = [...new Set(feuilles.map((f) => f.date.slice(0, 7)))].reverse();
+    const fin = derniere(), html = mois.map((m) => {
+      const dates = feuilles.filter((f) => f.date.slice(0, 7) === m).map((f) => f.date), t = {};
+      for (const d of dates) for (const r of stats(d)) {
+        const x = t[r.id] || (t[r.id] = { id: r.id, points: 0, matchs: 0 });
+        x.points += r.points; x.matchs += r.wins + r.losses;
+      }
+      const lignes = Object.values(t), top = lignes.slice().sort((a, b) => b.points - a.points || b.matchs - a.matchs || nomDe(a.id).localeCompare(nomDe(b.id), "fr")).slice(0, 3);
+      const plusMatchs = lignes.slice().sort((a, b) => b.matchs - a.matchs || b.points - a.points)[0];
+      const enCours = m === fin.slice(0, 7);
+      return '<div class="roi-record"><h4>🏆 ' + esc(nomDuMois(m)) + ' <span class="muted">(' + dates.length + (dates.length > 1 ? " lundis" : " lundi") + ")</span></h4><ol>"
+        + top.map((x) => "<li><b>" + esc(nomDe(x.id)) + "</b> : " + x.points + " points, " + x.matchs + " matchs</li>").join("") + "</ol>"
+        + (plusMatchs ? '<p class="muted" style="margin:6px 0 0">Le plus de matchs : ' + esc(nomDe(plusMatchs.id)) + " (" + plusMatchs.matchs + ")</p>" : "")
+        + (enCours && moisEnCours(m) ? '<p class="muted" style="margin:4px 0 0">Mois en cours : rien n’est joué d’avance.</p>' : "") + "</div>";
+    }).join("");
+    $("roiStatsMois").innerHTML = '<p class="muted">Le plus de points du mois (barème de la compétition), puis le plus de matchs.</p><div class="roi-records">' + html + "</div>";
+  }
+  const moisEnCours = (m) => lundisPrevus().some((l) => l.date.slice(0, 7) === m && l.date > derniere() && !l.exclu);
+
+  // Le plus sociable : le nombre d'adversaires différents affrontés
+  function sociable() {
+    if (!$("roiStatsSociable")) return;
+    const adv = adversairesDe(), joueurs = Object.keys(adv), total = joueurs.length - 1;
+    const ids = joueurs.sort((a, b) => adv[b].size - adv[a].size || nomDe(a).localeCompare(nomDe(b), "fr"));
+    const rang = (id) => 1 + ids.filter((x) => adv[x].size > adv[id].size).length;
+    $("roiStatsSociable").innerHTML = '<p class="muted">Adversaires différents affrontés depuis le ' + esc(court(DATA.sheets.slice().sort(parDate)[0].date))
+      + ", sur " + total + " autres joueurs.</p>" + tableauHtml(["Rang", "Joueur", "Adversaires différents"], ids.map((id) =>
+        [cls(id), [rang(id), nomCell(id), "<b>" + adv[id].size + "</b> (" + pct(adv[id].size, total) + ")"]]));
+  }
+
+  /* ---------- Onglet « Calendrier » (01/12/2026) : lundis de la saison, soirées bonus, fin des périodes ----------
+     Calendrier du club (guide de reprise) : périodes, soirées bonus ; pas de séance pendant les vacances scolaires
+     (zone C) ni les lundis fériés : sous réserve des annonces du club. À mettre à jour ici si le club change une date. */
+  const CALENDRIER = {
+    periodes: [["Période 1", "2026-09-21", "2026-12-18"], ["Période 2", "2027-01-04", "2027-02-05"],
+               ["Période 3", "2027-02-22", "2027-04-02"], ["Période 4", "2027-04-19", "2027-06-04"]],
+    bonus: ["2026-11-16", "2027-01-11", "2027-02-22", "2027-03-22", "2027-04-19", "2027-05-24"],
+    exclus: { "2026-10-19": "vacances de la Toussaint", "2026-10-26": "vacances de la Toussaint",
+              "2027-03-29": "lundi de Pâques", "2027-05-17": "lundi de Pentecôte" },
+  };
+
+  function lundisPrevus() {
+    const res = [], cal = DATA.calendrier || CALENDRIER;
+    for (const [nom, debut, fin] of cal.periodes) {
+      const d = new Date(debut + "T12:00:00");
+      d.setDate(d.getDate() + ((8 - d.getDay()) % 7));  // premier lundi de la période
+      for (; d.toISOString().slice(0, 10) <= fin; d.setDate(d.getDate() + 7)) {
+        const iso = d.toISOString().slice(0, 10);
+        res.push({ date: iso, periode: nom, bonus: cal.bonus.includes(iso), exclu: cal.exclus[iso] || "" });
+      }
+    }
+    return res;
+  }
+
+  function calendrier() {
+    const zone = $("roiCalendrier");
+    if (!zone) return;
+    const cal = DATA.calendrier || CALENDRIER, lundis = lundisPrevus(), dernier = derniere(), suivi = DATA.sheets.slice().sort(parDate)[0].date;
+    const joues = Object.fromEntries(soirees().map((l) => [l.date, l]));
+    const avenir = lundis.filter((l) => l.date > dernier && !l.exclu), prochain = avenir[0];
+    const periode = prochain ? cal.periodes.find((p) => p[0] === prochain.periode) : null;
+    const restants = prochain ? avenir.filter((l) => l.periode === prochain.periode).length : 0;
+    const bonusAvenir = avenir.find((l) => l.bonus);
+    let html = '<div class="metrics">' + (prochain ? metric(court(prochain.date) + (prochain.bonus ? " ★" : ""), "prochain lundi" + (prochain.bonus ? " (soirée bonus)" : "")) : "")
+      + (periode ? metric(restants, (restants > 1 ? "lundis restants" : "lundi restant") + " dans la " + periode[0].toLowerCase() + " (fin le " + court(periode[2]) + ")") : "")
+      + (bonusAvenir ? metric(court(bonusAvenir.date) + "/" + bonusAvenir.date.slice(2, 4), "prochaine soirée bonus") : "") + "</div>";
+    html += '<p class="muted">✓ joué · ★ soirée bonus · ✕ pas de séance · le prochain lundi est encadré. Pas de séance pendant les vacances '
+      + "scolaires ni les lundis fériés, sous réserve des annonces du club. Résultats suivis ici depuis le " + esc(court(suivi)) + ".</p>";
+    for (const [nom, debut, fin] of cal.periodes) {
+      const ls = lundis.filter((l) => l.periode === nom), nb = ls.filter((l) => !l.exclu).length;
+      html += "<h3>" + esc(nom) + ' <span class="muted" style="font-weight:400;font-size:15px">du ' + esc(date(debut)) + " au " + esc(date(fin))
+        + " · " + nb + " lundis</span></h3><div class=\"roi-jours\">" + ls.map((l) => {
+          const j = joues[l.date], cls2 = ["roi-jour", l.exclu ? "exclu" : j ? "joue" : l.date < suivi ? "avant" : "", l === prochain ? "prochain" : "", l.bonus ? "bonus" : ""].join(" ");
+          const detail = l.exclu ? l.exclu : j ? j.participants + " joueurs · " + j.matchs + " matchs" : l.date < suivi ? "avant le suivi" : l === prochain ? "prochain lundi" : "à venir";
+          return '<div class="' + cls2 + '"><b>' + (l.exclu ? "✕ " : j ? "✓ " : "") + esc(court(l.date)) + (l.bonus ? " ★" : "") + "</b><small>" + esc(detail) + "</small></div>";
+        }).join("") + "</div>";
+    }
+    zone.innerHTML = html;
+  }
+
   function statistiques() {
     if (!$("roiStatsChiffres")) return;
     const etapes = [lundis.bind(null, soirees()), effetBonus, course, ecartLeader, evolutionRangs, sectionExploits, niveau, bilanTop5,
-                    faceAFace, forme, records, assiduite, seriesSoirees];
+                    faceAFace, forme, records, assiduite, seriesSoirees, sectionBadges, marathonienDuMois, sociable];
     for (const f of etapes) {
       try { f(); } catch (e) { console.error("Statistiques :", e); }
     }
@@ -944,10 +1097,12 @@
   });
 
   window.roiImages = { afficher, imageClassement, imageOfficiel, imageComparaison, imageStatistiques, statistiques, soirees,
+    badges, lundisPrevus, calendrier,
     officielDansLeTemps, duels, exploitsTries };
   document.addEventListener("click", (e) => {
     if (e.target.closest('[data-tab="images"]')) setTimeout(afficher, 0);
     if (e.target.closest('[data-tab="stats"]')) setTimeout(statistiques, 0);
+    if (e.target.closest('[data-tab="calendrier"]')) setTimeout(calendrier, 0);
     const aller = e.target.closest("[data-aller]");
     if (aller) document.getElementById(aller.dataset.aller).scrollIntoView({ behavior: "smooth", block: "start" });
     if (e.target.closest("#roiImagesTout")) {
@@ -956,4 +1111,8 @@
   });
   if (!document.getElementById("images").hidden) afficher();
   if (!document.getElementById("stats").hidden) statistiques();
+  if (document.getElementById("calendrier") && !document.getElementById("calendrier").hidden) calendrier();
+  // Fiche joueur : ses badges, refaits quand la fiche change (choix dans la liste ou clic sur un nom)
+  const fiche = document.getElementById("playerMetrics");
+  if (fiche) { new MutationObserver(badgesFiche).observe(fiche, { childList: true }); badgesFiche(); }
 })();

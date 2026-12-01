@@ -38,7 +38,13 @@ ANNULE = "CANCEL"
 # Onglet « Images » (01/12/2026) : trois images pour le téléphone (classement, officiel estimé, comparaison
 # du top 5), dessinées dans la page par roi_du_lundi_images.js avec les calculs de l'application
 IMAGES_JS = Path(__file__).with_name("roi_du_lundi_images.js")
-BOUTON_IMAGES = '<button data-tab="images">📱 Images</button><button data-tab="stats">📊 Statistiques</button>'
+BOUTON_IMAGES = ('<button data-tab="images">📱 Images</button><button data-tab="stats">📊 Statistiques</button>'
+                 '<button data-tab="calendrier">📅 Calendrier</button>')
+# Onglet « Calendrier » (01/12/2026) : lundis de la saison, soirées bonus, fin des périodes (roi_du_lundi_images.js)
+PANNEAU_CALENDRIER = ('<section id="calendrier" class="panel" hidden><div class="card"><h2>Calendrier des lundis</h2>'
+                      '<div id="roiCalendrier" class="generated"></div></div></section>')
+# Fiche joueur : ses badges, sous ses chiffres
+BADGES_FICHE = '<div id="roiBadgesJoueur" class="generated"></div>'
 PANNEAU_IMAGES_SEUL = (
     '<section id="images" class="panel" hidden><div class="card"><h2>Images pour le téléphone</h2>'
     '<p class="muted">Faites avec les données de cette page, à télécharger.</p>'
@@ -71,6 +77,9 @@ BLOCS_STATS = [
     (("roiS-top5", "🎯 Top 5"), '<h3 id="roiS-top5">🎯 Bilan contre le top 5</h3><div id="roiStatsTop5" class="generated"></div>', False),
     (("roiS-face", "⚔️ Face à face"), '<h3 id="roiS-face">⚔️ Face à face</h3><div id="roiStatsFaceAFace" class="generated"></div>', False),
     (("roiS-forme", "🌡️ Forme"), '<h3 id="roiS-forme">🌡️ Forme du moment</h3><div id="roiStatsForme" class="generated"></div>', False),
+    (("roiS-badges", "🏅 Badges"), '<h3 id="roiS-badges">🏅 Badges</h3><div id="roiStatsBadges" class="generated"></div>', False),
+    (("roiS-mois", "🏆 Du mois"), '<h3 id="roiS-mois">🏆 Le Marathonien du mois</h3><div id="roiStatsMois" class="generated"></div>', False),
+    (("roiS-sociable", "🤝 Sociable"), '<h3 id="roiS-sociable">🤝 Le plus sociable</h3><div id="roiStatsSociable" class="generated"></div>', False),
     (("roiS-records", "🏆 Records"), '<h3 id="roiS-records">🏆 Records sur une soirée</h3>'
      '<div id="roiStatsRecords" class="generated"></div>', False),
     (("roiS-assiduite", "📅 Assiduité"), '<h3 id="roiS-assiduite">📅 Assiduité</h3><div id="roiStatsAssiduite" class="generated"></div>', False),
@@ -111,7 +120,13 @@ STYLE_IMAGES = (
     '.roi-pastille{display:inline-block;width:12px;height:12px;border-radius:50%;margin:0 2px;vertical-align:middle}'
     '.roi-records{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:8px 0}'
     '.roi-record{background:#f0f5fa;border-radius:10px;padding:10px 14px}.roi-record h4{margin:2px 0 6px}'
-    '.roi-record ol{margin:0;padding-left:22px}.roi-record li{margin:3px 0}</style>')
+    '.roi-record ol{margin:0;padding-left:22px}.roi-record li{margin:3px 0}'
+    '.roi-badge{display:inline-block;background:#f0f5fa;border:1px solid #d5dfea;border-radius:16px;padding:4px 10px;margin:2px 4px 2px 0}'
+    '.roi-jours{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;margin:8px 0 14px}'
+    '.roi-jour{border:1px solid #d5dfea;border-radius:10px;padding:7px 8px;background:#fff}.roi-jour b{display:block;font-size:15px}'
+    '.roi-jour small{display:block;color:#52657a;font-size:12px;line-height:1.3}.roi-jour.joue{background:#e9f6ee;border-color:#b9e0c8}'
+    '.roi-jour.exclu{background:#f3f4f6;color:#8a94a3;border-style:dashed}.roi-jour.avant{background:#f8fafc;color:#8a94a3}'
+    '.roi-jour.bonus{box-shadow:inset 0 0 0 2px #f2c94c}.roi-jour.prochain{border:2px solid #194b73;background:#eaf3fc}</style>')
 # Corrections de l'application elle-même (code de la page, sans données), appliquées par preparer() : (avant, après).
 # Déjà faites : rien ne change ; texte d'origine introuvable : erreur (la page a changé, à revoir).
 CORRECTIONS = [
@@ -141,7 +156,9 @@ CORRECTIONS = [
      '(victoire 2, défaite 1, présence 2). Matchs / présence : matchs joués divisés par les présences comptées.'),
 ]
 BAREME_NORMAL = {"win": 2, "loss": 1}  # soirée ordinaire (une soirée bonus : 4 et 2 ; présence toujours 2)
-_ANCIENS = [re.compile(r'<button data-tab="stats">.*?</button>', re.S), re.compile(r'<section id="stats" class="panel".*?</section>', re.S),
+_ANCIENS = [re.compile(r'<button data-tab="calendrier">.*?</button>', re.S), re.compile(r'<section id="calendrier" class="panel".*?</section>', re.S),
+            re.compile(r'<div id="roiBadgesJoueur" class="generated"></div>'),
+            re.compile(r'<button data-tab="stats">.*?</button>', re.S), re.compile(r'<section id="stats" class="panel".*?</section>', re.S),
             re.compile(r'<button data-tab="images">.*?</button>', re.S), re.compile(r'<section id="images" class="panel".*?</section>', re.S),
             re.compile(r'<style id="roiImagesStyle">.*?</style>', re.S), re.compile(r'<script id="roiImages">.*?</script>', re.S)]
 
@@ -194,12 +211,16 @@ def avec_images(html, leger=False):
         raise ValueError("roi_du_lundi_images.js ne doit pas contenir </script>")
     for motif in _ANCIENS:
         html = motif.sub("", html, count=1)
-    panneaux = PANNEAU_IMAGES_SEUL + panneau_stats(leger)
+    panneaux = PANNEAU_IMAGES_SEUL + panneau_stats(leger) + PANNEAU_CALENDRIER
     for repere, avant in [('<button data-tab="ranking">', BOUTON_IMAGES), ('<section id="ranking"', panneaux),
                           ("</head>", STYLE_IMAGES)]:
         if html.count(repere) != 1:
             raise ValueError(f"repère introuvable dans la page : {repere}")
         html = html.replace(repere, avant + repere, 1)
+    fiche = '<div id="playerMetrics" class="metrics generated"></div>'
+    if html.count(fiche) != 1:
+        raise ValueError("repère introuvable dans la page : fiche joueur")
+    html = html.replace(fiche, fiche + BADGES_FICHE, 1)
     fin = html.rindex("</body>")
     drapeau = "window.ROI_LEGER=true;" if leger else ""
     return html[:fin] + '<script id="roiImages">' + drapeau + js + "</script>" + html[fin:]

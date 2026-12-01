@@ -93,7 +93,7 @@ def test_bilan(capsys):
 def test_onglet_images_ajoute_une_seule_fois():
     """Onglet « Images » (01/12/2026) : bouton, panneau, style et script ajoutés à la page ; refaire ne double rien."""
     page = ('<html><head><style>a{}</style></head><body><nav><button data-tab="ranking">Classement</button></nav>'
-            '<main><section id="ranking" class="panel"></section></main>'
+            '<main><section id="ranking" class="panel"></section><section id="players" class="panel"><div id="playerMetrics" class="metrics generated"></div></section></main>'
             '<script id="sourceData" type="application/json">{}</script><script>let x;</script></body></html>')
     une = roi.avec_images(page)
     assert roi.avec_images(une) == une
@@ -162,7 +162,7 @@ def test_onglet_statistiques_participants_et_matchs():
     """Onglet « Statistiques » (01/12/2026) : participants et matchs de chaque lundi, en courbes (une mesure par
     courbe, axe à partir de 0) et en tableau ; ajouté une seule fois avec l'onglet Images."""
     page = ('<html><head><style>a{}</style></head><body><nav><button data-tab="ranking">Classement</button></nav>'
-            '<main><section id="ranking" class="panel"></section></main><script>let x;</script></body></html>')
+            '<main><section id="ranking" class="panel"></section><section id="players" class="panel"><div id="playerMetrics" class="metrics generated"></div></section></main><script>let x;</script></body></html>')
     une = roi.avec_images(page)
     assert roi.avec_images(une) == une
     assert une.count('<button data-tab="stats">') == 1 and une.count('<section id="stats"') == 1
@@ -200,7 +200,7 @@ def test_huit_statistiques_dans_l_onglet():
     """Les 8 statistiques (01/12/2026) : course au titre, évolution du rang, intensité, assiduité, séries, exploits
     d'après le classement virtuel, bilan contre le top 5, image de l'onglet."""
     page = ('<html><head><style>a{}</style></head><body><nav><button data-tab="ranking">Classement</button></nav>'
-            '<main><section id="ranking" class="panel"></section></main><script>let x;</script></body></html>')
+            '<main><section id="ranking" class="panel"></section><section id="players" class="panel"><div id="playerMetrics" class="metrics generated"></div></section></main><script>let x;</script></body></html>')
     une = roi.avec_images(page)
     for ident in ("roiStatsIntensite", "roiStatsCourse", "roiStatsRangs", "roiStatsExploits", "roiStatsTop5",
                   "roiStatsAssiduite", "roiStatsSeries", "roiS-course", "roiS-exploits"):
@@ -231,7 +231,7 @@ def test_neuf_statistiques_de_plus():
     du lundi), nuage assiduité ou niveau, face à face (rivalités, bêtes noires et clients, jamais rencontrés), forme du
     moment, records (une soirée par joueur)."""
     page = ('<html><head><style>a{}</style></head><body><nav><button data-tab="ranking">Classement</button></nav>'
-            '<main><section id="ranking" class="panel"></section></main><script>let x;</script></body></html>')
+            '<main><section id="ranking" class="panel"></section><section id="players" class="panel"><div id="playerMetrics" class="metrics generated"></div></section></main><script>let x;</script></body></html>')
     une = roi.avec_images(page)
     for ident in ("roiStatsBonus", "roiStatsEcart", "roiStatsNiveau", "roiStatsNuage", "roiStatsFaceAFace", "roiStatsForme",
                   "roiStatsRecords", "roiS-niveau", "roiS-face", "roiS-forme", "roiS-records"):
@@ -253,7 +253,8 @@ def _page_application():
     """Page factice qui a tout ce que la version légère retire ou corrige (même textes que la vraie application)."""
     onglets = ["ranking", "days", "roster", "players", "h2h", "mobile"] + roi.ONGLETS_RETIRES
     nav = "".join(f'<button data-tab="{o}">{o}</button>' for o in onglets)
-    sections = "".join(f'<section id="{o}" class="panel" hidden><p>Notes {o}</p><input id="champ_{o}"></section>' for o in onglets)
+    sections = "".join(f'<section id="{o}" class="panel" hidden><p>Notes {o}</p><input id="champ_{o}">'
+                       + ('<div id="playerMetrics" class="metrics generated"></div>' if o == "players" else "") + '</section>' for o in onglets)
     fonctions = "".join(f"function {f}(a){{if(a){{return '{{}}';}}const x=\"}}\";return x;}}\n" for f in roi.FONCTIONS_VIDEES)
     code = ("\n".join(a for a, _ in roi.CORRECTIONS) + "\n" + "\n".join(a for a, _ in roi.CORRECTIONS_LEGERES) + "\n"
             + fonctions + 'const opponentNotes={"RR":[20,"À éviter"],"SG":[25,"Durée normale"]};\n'
@@ -281,7 +282,7 @@ def test_version_legere_pour_lundi_sans_mot_de_passe():
     feuilles, contrôles et sauvegarde ; personne mis en avant ; aucune note privée ni dans les données ni dans le code ;
     invisible pour les moteurs de recherche ; témoin du club pour l'application."""
     leger = roi.version_legere(_page_application())
-    assert re.findall(r'<button data-tab="(\w+)">', leger) == ["images", "stats", "ranking", "days", "roster", "players", "h2h", "mobile"]
+    assert re.findall(r'<button data-tab="(\w+)">', leger) == ["images", "stats", "calendrier", "ranking", "days", "roster", "players", "h2h", "mobile"]
     for o in roi.ONGLETS_RETIRES:  # panneau gardé vide (le code de l'application attend ses repères)
         assert f'<section id="{o}" class="panel" hidden><div id="champ_{o}"></div></section>' in leger
         assert f"Notes {o}" not in leger
@@ -324,3 +325,25 @@ def test_nouveau_nom_marathonien_du_lundi():
     assert 'fichier = "Marathonien_du_lundi_" + nom' in js
     assert not re.search(r"\b[Rr]oi du lundi\b|👑|au roi", js)
     assert "roi du lundi" not in roi.panneau_stats().lower() and "roi du lundi" not in roi.panneau_stats(True).lower()
+
+
+def test_badges_marathonien_du_mois_sociable_et_calendrier():
+    """01/12/2026 : badges (Fidèle, Marathon, Globe-trotter, Invaincu, Tombeur ; aussi dans la fiche joueur), le
+    Marathonien du mois, le plus sociable, onglet Calendrier (périodes, soirées bonus, lundis sans séance)."""
+    page = ('<html><head><style>a{}</style></head><body><nav><button data-tab="ranking">Classement</button></nav>'
+            '<main><section id="ranking" class="panel"></section><section id="players" class="panel">'
+            '<div id="playerMetrics" class="metrics generated"></div></section></main><script>let x;</script></body></html>')
+    for leger in (False, True):
+        une = roi.avec_images(page, leger=leger)
+        assert roi.avec_images(une, leger=leger) == une
+        assert une.count('<button data-tab="calendrier">') == 1 and une.count('<section id="calendrier"') == 1
+        assert une.count('<div id="playerMetrics" class="metrics generated"></div><div id="roiBadgesJoueur" class="generated"></div>') == 1
+        for ident in ("roiStatsBadges", "roiStatsMois", "roiStatsSociable", "roiCalendrier"):
+            assert f'id="{ident}"' in une
+    js = roi.IMAGES_JS.read_text(encoding="utf-8")
+    for regle in ('"au moins 10 matchs en une soirée"', '"au moins 15 adversaires différents"', "x.v >= 3 && x.d === 0",
+                  "a.size >= 15", "x.v + x.d >= 10", "const SEUIL_TOMBEUR = 200;"):
+        assert regle in js
+    assert '["Période 1", "2026-09-21", "2026-12-18"]' in js and '"2027-05-24"' in js and '"2026-10-19": "vacances de la Toussaint"' in js
+    assert "new MutationObserver(badgesFiche).observe(fiche, { childList: true });" in js
+

@@ -644,6 +644,18 @@ chaque semaine par Claude au lieu de ChatGPT. /lundi/ reste tel quel (rien n'y e
   2 lundis ou plus) ; **🌡️ forme du moment** (2 derniers lundis contre la moyenne, ▲▼ à 2 points d'écart) ;
   **🏆 records sur une soirée** (victoires, matchs, points bonus ramené, % de victoires sur 5 matchs ou plus ;
   la meilleure soirée de chacun).
+- **Badges, Marathonien du mois, le plus sociable** (01/12/2026, onglet Statistiques, aussi sur /lundi/) :
+  🗓️ Fidèle (présent à tous les lundis d'un mois), 🏃 Marathon (10 matchs ou plus en une soirée), 🌍 Globe-trotter
+  (15 adversaires différents ou plus), 🛡️ Invaincu (une soirée sans défaite, 3 victoires au moins), ⭐ Tombeur
+  (un exploit de plus de 200 points virtuels) ; chaque joueur voit aussi ses badges dans sa fiche (onglet Fiche
+  joueur). Le Marathonien du mois : le plus de points du mois (barème de la compétition), podium et le plus de
+  matchs. Le plus sociable : le nombre d'adversaires différents affrontés.
+- **Onglet « 📅 Calendrier »** (01/12/2026, /lundi/ et /mardi/) : prochain lundi, lundis restants dans la période,
+  prochaine soirée bonus ; chaque période (1 : 21/09 → 18/12/2026, 2 : 04/01 → 05/02/2027, 3 : 22/02 → 02/04,
+  4 : 19/04 → 04/06) avec ses lundis : joués (participants, matchs), à venir, soirées bonus (16/11, 11/01, 22/02,
+  22/03, 19/04, 24/05), sans séance (vacances de la Toussaint 19 et 26/10, lundi de Pâques 29/03, lundi de
+  Pentecôte 17/05 : sous réserve des annonces du club). Le calendrier est dans `roi_du_lundi_images.js`
+  (CALENDRIER) : à corriger là si le club change une date.
 - Points virtuels des exploits : relevé dans les données de la page (`virtualPoints`, un par date ; un lundi
   prend le relevé du jour ou d'avant), fait chaque semaine à partir des données « virtuel » de ggping
   (`v2/donnees/virtuel.json.chiffre`, clé du club) : `python -m ttvaires.roi_du_lundi virtuels donnees.json

@@ -959,3 +959,7 @@ Pas d'onglet dans l'application pour l'instant.
   (« points au classement »), titres des espaces, liens administrateur de la v2 ; /lundisav/ gardée telle quelle.
 - /lundi/ (01/12) : « qu'on arrive par défaut sur l'onglet Confrontations » → CORRECTIONS_LEGERES : showTab("h2h") au
   chargement (seulement /lundi/ ; /mardi/ s'ouvre toujours sur la comparaison mobile).
+- Marathonien du lundi (01/12) : « fais 1, 2, 3 et 10 » → badges (Fidèle, Marathon, Globe-trotter, Invaincu, Tombeur ;
+  dans les statistiques et la fiche joueur), le Marathonien du mois, le plus sociable, onglet Calendrier (périodes et
+  soirées bonus du guide de reprise ; vacances de la Toussaint, lundis de Pâques et de Pentecôte sans séance, sous
+  réserve du club ; contrôle : 9 lundis joués du 21/09 au 30/11, comme la présence maximale du PDF officiel).
