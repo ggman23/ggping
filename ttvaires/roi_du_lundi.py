@@ -19,6 +19,7 @@ dépôt. Usage :
     python -m ttvaires.roi_du_lundi extraire page.html donnees.json
     python -m ttvaires.roi_du_lundi injecter page.html donnees.json nouvelle_page.html
     python -m ttvaires.roi_du_lundi verifier donnees.json            (bilan en chiffres et initiales seulement)
+    python -m ttvaires.roi_du_lundi images page.html nouvelle_page.html  (onglet Images : 3 images pour le téléphone)
 """
 
 import argparse
@@ -30,6 +31,24 @@ from pathlib import Path
 
 DONNEES = re.compile(r'(<script id="sourceData" type="application/json">)(.*?)(</script>)', re.S)
 ANNULE = "CANCEL"
+
+# Onglet « Images » (01/12/2026) : trois images pour le téléphone (classement, officiel estimé, comparaison
+# du top 5), dessinées dans la page par roi_du_lundi_images.js avec les calculs de l'application
+IMAGES_JS = Path(__file__).with_name("roi_du_lundi_images.js")
+BOUTON_IMAGES = '<button data-tab="images">📱 Images</button>'
+PANNEAU_IMAGES = (
+    '<section id="images" class="panel" hidden><div class="card"><h2>Images pour le téléphone</h2>'
+    '<p class="muted">Classement, classement officiel estimé et comparaison des 5 premiers de l’officiel estimé, '
+    'faits avec les données de cette page. Elles restent ici (page à mot de passe) : à télécharger pour soi.</p>'
+    '<div class="toolbar"><button id="roiImagesTout" type="button" class="primary">Tout télécharger</button></div>'
+    '<div id="roiImagesListe" class="generated"></div></div></section>')
+STYLE_IMAGES = (
+    '<style id="roiImagesStyle">.roi-image{margin:0 0 22px;max-width:560px}.roi-image img{display:block;width:100%;'
+    'height:auto;border:1px solid #dbe3ec;border-radius:8px}.roi-image figcaption{display:flex;align-items:center;'
+    'justify-content:space-between;gap:10px;margin:0 0 8px}.roi-telecharger{border:1px solid #b8c9d9;border-radius:8px;'
+    'background:white;color:#183c5b;padding:7px 12px;text-decoration:none}.roi-telecharger:hover{background:#e8f2fb}</style>')
+_ANCIENS = [re.compile(r'<button data-tab="images">.*?</button>', re.S), re.compile(r'<section id="images" class="panel".*?</section>', re.S),
+            re.compile(r'<style id="roiImagesStyle">.*?</style>', re.S), re.compile(r'<script id="roiImages">.*?</script>', re.S)]
 
 
 def extraire(html):
@@ -45,6 +64,22 @@ def injecter(html, donnees):
     if not DONNEES.search(html):
         raise ValueError('bloc <script id="sourceData"> introuvable')
     return DONNEES.sub(lambda m: m.group(1) + texte + m.group(3), html, count=1)
+
+
+def avec_images(html):
+    """La page avec l'onglet « Images » (ajouté, ou remplacé s'il y est déjà : deux fois de suite, même page)."""
+    js = IMAGES_JS.read_text(encoding="utf-8")
+    if "</script" in js.lower():
+        raise ValueError("roi_du_lundi_images.js ne doit pas contenir </script>")
+    for motif in _ANCIENS:
+        html = motif.sub("", html, count=1)
+    for repere, avant in [('<button data-tab="ranking">', BOUTON_IMAGES), ('<section id="ranking"', PANNEAU_IMAGES),
+                          ("</head>", STYLE_IMAGES)]:
+        if html.count(repere) != 1:
+            raise ValueError(f"repère introuvable dans la page : {repere}")
+        html = html.replace(repere, avant + repere, 1)
+    fin = html.rindex("</body>")
+    return html[:fin] + '<script id="roiImages">' + js + "</script>" + html[fin:]
 
 
 def presents(feuille):
@@ -145,12 +180,17 @@ def main(arguments=None):
     i.add_argument("page", type=Path)
     i.add_argument("donnees", type=Path)
     i.add_argument("sortie", type=Path)
+    g = s.add_parser("images", help="ajouter (ou remplacer) l'onglet Images de la page")
+    g.add_argument("page", type=Path)
+    g.add_argument("sortie", type=Path)
     v = s.add_parser("verifier")
     v.add_argument("donnees", type=Path)
     v.add_argument("--joueur", help="identifiant d'un joueur pour son bilan (ex. GG)")
     a = p.parse_args(arguments)
     if a.action == "extraire":
         a.donnees.write_text(json.dumps(extraire(a.page.read_text(encoding="utf-8")), ensure_ascii=False, indent=1), encoding="utf-8")
+    elif a.action == "images":
+        a.sortie.write_text(avec_images(a.page.read_text(encoding="utf-8")), encoding="utf-8")
     elif a.action == "injecter":
         a.sortie.write_text(injecter(a.page.read_text(encoding="utf-8"), json.loads(a.donnees.read_text(encoding="utf-8"))),
                             encoding="utf-8")

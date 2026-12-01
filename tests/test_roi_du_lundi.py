@@ -86,3 +86,23 @@ def test_bilan(capsys):
     assert "total : 4 rencontres, 31 points, 4 joueurs ayant joué, 2 soirées" in lignes
     assert "BB : 3 matchs, 1 victoires, 2 défaites, 11 points" in lignes
     assert lignes[-1] == "officiel estimé (tête) : AA 24, BB 23, CC 12, DD 4"
+
+
+def test_onglet_images_ajoute_une_seule_fois():
+    """Onglet « Images » (01/12/2026) : bouton, panneau, style et script ajoutés à la page ; refaire ne double rien."""
+    page = ('<html><head><style>a{}</style></head><body><nav><button data-tab="ranking">Classement</button></nav>'
+            '<main><section id="ranking" class="panel"></section></main>'
+            '<script id="sourceData" type="application/json">{}</script><script>let x;</script></body></html>')
+    une = roi.avec_images(page)
+    assert roi.avec_images(une) == une
+    assert une.count('<button data-tab="images">') == 1 and une.count('<section id="images"') == 1
+    assert une.index('<button data-tab="images">') < une.index('data-tab="ranking"')
+    assert une.index('<script id="roiImages">') > une.index("<script>let x;</script>")  # après l'application
+    assert 'id="roiImagesListe" class="generated"' in une  # vidé par l'export HTML de la page
+    js = roi.IMAGES_JS.read_text(encoding="utf-8")
+    for f in ("imageClassement", "imageOfficiel", "imageComparaison", "officialStats", "sportStats", "confrontationColor"):
+        assert f in js
+    for titre in ('"Rang"', '"Joueur"', '"Points"', '"Moy"', '"Matchs"', '"V"', '"D"', '"%V"', '"Total"', '"Lundis"'):
+        assert titre in js
+    with pytest.raises(ValueError):
+        roi.avec_images("<html><body></body></html>")

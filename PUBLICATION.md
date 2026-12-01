@@ -573,6 +573,16 @@ chaque semaine par Claude au lieu de ChatGPT. /lundi/ reste tel quel (rien n'y e
   seulement, prochaines dates), contrôle les totaux et les doublons, scelle la nouvelle page et renvoie le
   fichier HTML à garder (la copie de travail : Claude ne peut pas rouvrir la page scellée). Une
   **« Publication seule »** la met en ligne.
+- **Onglet « 📱 Images »** (premier onglet, depuis le 01/12/2026) : trois images pour le téléphone, à
+  télécharger (« Télécharger » sous chacune, ou « Tout télécharger ») : **classement** (Rang, Joueur,
+  Points, Moy = points par présence, Matchs, V, D, %V), **classement officiel estimé** (Rang, Joueur,
+  Total, Lundis = présences cumulées ; les joueurs du PDF encore à 0 point sont seulement comptés) et
+  **comparaison du top 5** (les 5 premiers de l'officiel estimé en colonnes, chaque adversaire rencontré
+  en ligne, victoires–défaites et couleur du taux de victoire, comme la comparaison mobile). Elles sont
+  dessinées dans la page avec les calculs de l'application (mêmes valeurs que les onglets) et restent dans
+  /mardi/ : seul qui a le mot de passe de /lundi/ peut les voir ou les télécharger, rien ne va dans
+  l'espace club. Code : `ttvaires/roi_du_lundi_images.js`, ajouté à la page par
+  `python -m ttvaires.roi_du_lundi images page.html nouvelle.html` (refaire ne double rien).
 - Outil des contrôles (sans aucune donnée réelle) : `python -m ttvaires.roi_du_lundi extraire page.html
   donnees.json`, `injecter page.html donnees.json nouvelle.html`, `verifier donnees.json --joueur GG`
   (rencontres et points par soirée, total, officiel estimé, anomalies : rencontre en double, joueur absent

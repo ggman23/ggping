@@ -897,3 +897,9 @@ Pas d'onglet dans l'application pour l'instant.
   que /lundi/ ; `espace mardi page.html --comme lundi`) ; liens administrateur de la v2 ; roi_du_lundi.py (extraire et
   remettre les données de la page, refaire les calculs, anomalies) pour la mise à jour de chaque semaine. Aucune donnée
   réelle dans le dépôt : page scellée seulement, tests sur données fictives.
+- Images du roi du lundi (01/12) : « des vues mobiles plus lisibles, sous forme d'image : classement (Rang, Joueur, Points,
+  Moy, Matchs, V, D, %V), classement officiel estimé (Rang, Joueur, Total, Lundis), comparaison mobile avec les 5 premiers
+  du classement officiel ; que je puisse télécharger ces 3 images, mais pas ceux de mon club » → onglet « Images » de
+  /mardi/ (roi_du_lundi_images.js : canvas, calculs de l'application, téléchargement ; ajouté par roi_du_lundi.avec_images),
+  donc derrière le mot de passe de /lundi/. Officiel estimé : 25 joueurs avec des points listés, les 49 du PDF à 0 point
+  seulement comptés. Vérifié dans Chromium (téléphone et ordinateur, aucune erreur, téléchargement).
