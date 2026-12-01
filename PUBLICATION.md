@@ -605,6 +605,15 @@ chaque semaine par Claude au lieu de ChatGPT. /lundi/ reste tel quel (rien n'y e
   **📅 assiduité** (lundis de la saison, présences depuis le premier lundi suivi, séries) ; **🔥 séries**
   (comptées en soirées : l'ordre des matchs dans la soirée n'est pas sur la feuille). L'image « Statistiques »
   (chiffres, deux courbes, trois plus gros exploits) est dans l'onglet Images.
+  Encore depuis le 01/12/2026 : **effet bonus** (soirées bonus et normales comparées) ; **écart au leader**
+  (points d'écart et victoires pour rattraper, à 2 points la victoire) ; **📊 niveau et lundi** :
+  surperformance (victoires réelles moins victoires attendues d'après l'écart de points virtuels, courbe de
+  chance de gagner calée sur tous les matchs du lundi : 68 % à 100 points d'écart, 87 % à 250 au 30/11) et
+  nuage « assiduité ou niveau » (points virtuels, points au roi, couleur = nombre de lundis) ; **⚔️ face à
+  face** (rivalités, bêtes noires et clients sur 2 matchs ou plus, jamais rencontrés entre habitués présents
+  2 lundis ou plus) ; **🌡️ forme du moment** (2 derniers lundis contre la moyenne, ▲▼ à 2 points d'écart) ;
+  **🏆 records sur une soirée** (victoires, matchs, points bonus ramené, % de victoires sur 5 matchs ou plus ;
+  la meilleure soirée de chacun).
 - Points virtuels des exploits : relevé dans les données de la page (`virtualPoints`, un par date ; un lundi
   prend le relevé du jour ou d'avant), fait chaque semaine à partir des données « virtuel » de ggping
   (`v2/donnees/virtuel.json.chiffre`, clé du club) : `python -m ttvaires.roi_du_lundi virtuels donnees.json

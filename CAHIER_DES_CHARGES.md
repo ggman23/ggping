@@ -939,3 +939,7 @@ Pas d'onglet dans l'application pour l'instant.
   chaque lundi (jusqu'à 12 lundis ; au-delà, le dernier et le record), toutes les dates, dans la page et l'image. « Pour
   Sabine, enlève le texte : elle ne fait pas de matchs (pas de classement virtuel) » → plus de liste « sans points
   virtuels ».
+- Roi du lundi, 9 statistiques de plus (01/12) : « tout ça est intéressant, fais tes 9 propositions » → rivalités, bêtes
+  noires et clients, jamais rencontrés, surperformance (modèle logistique 1/(1+10^(−écart/s)), s calé par vraisemblance
+  sur les matchs : s = 300 au 30/11), nuage assiduité ou niveau, forme du moment, records, écart au leader, effet bonus.
+  Tableaux lisibles sur téléphone (noms et textes à la ligne). Vérifié dans Chromium (390 et 1280 points, aucune erreur).

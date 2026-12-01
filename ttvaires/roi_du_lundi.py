@@ -49,7 +49,8 @@ PANNEAU_IMAGES = (
     '<p class="muted">Touche une courbe pour lire la valeur d’un lundi. L’image de cet onglet est dans 📱 Images.</p>'
     '<div class="roi-aller">' + "".join(f'<button type="button" data-aller="{c}">{t}</button>' for c, t in [
         ("roiS-lundis", "Lundis"), ("roiS-course", "🏁 Course"), ("roiS-rangs", "📈 Rangs"), ("roiS-exploits", "⭐ Exploits"),
-        ("roiS-top5", "🎯 Top 5"), ("roiS-assiduite", "📅 Assiduité"), ("roiS-series", "🔥 Séries")]) + '</div>'
+        ("roiS-niveau", "📊 Niveau"), ("roiS-top5", "🎯 Top 5"), ("roiS-face", "⚔️ Face à face"), ("roiS-forme", "🌡️ Forme"),
+        ("roiS-records", "🏆 Records"), ("roiS-assiduite", "📅 Assiduité"), ("roiS-series", "🔥 Séries")]) + '</div>'
     '<div id="roiStatsChiffres" class="metrics generated"></div>'
     '<h3 id="roiS-lundis">Participants chaque lundi</h3><p class="muted">Joueurs comptés présents sur la feuille (lignes barrées '
     'ou annulées non comptées).</p><div id="roiStatsParticipants" class="roi-courbe generated"></div>'
@@ -57,13 +58,21 @@ PANNEAU_IMAGES = (
     '<div id="roiStatsMatchs" class="roi-courbe generated"></div>'
     '<h3>Intensité : matchs joués par participant</h3><p class="muted">Un match compte pour ses deux joueurs : '
     '2 × matchs ÷ participants.</p><div id="roiStatsIntensite" class="roi-courbe generated"></div>'
-    '<h3>Tous les lundis</h3><div id="roiStatsTableau" class="generated"></div>'
+    '<h3>Tous les lundis</h3><div id="roiStatsTableau" class="generated"></div><div id="roiStatsBonus" class="generated"></div>'
     '<h3 id="roiS-course">🏁 Course au titre</h3><p class="muted">Points au classement officiel du top 5 de l’officiel estimé '
     '(et GG) : PDF publiés, puis estimation (points creux).</p><div id="roiStatsCourse" class="roi-courbe generated"></div>'
+    '<div id="roiStatsEcart" class="generated"></div>'
     '<h3 id="roiS-rangs">📈 Évolution du rang</h3><p class="muted">Rang au classement officiel à chaque date (ex æquo à égalité '
     'de points, « est. » : estimation) ; évolution sur les 4 dernières semaines.</p><div id="roiStatsRangs" class="generated"></div>'
     '<h3 id="roiS-exploits">⭐ Exploits (classement virtuel)</h3><div id="roiStatsExploits" class="generated"></div>'
+    '<h3 id="roiS-niveau">📊 Niveau et lundi</h3><h4>Surperformance</h4><div id="roiStatsNiveau" class="generated"></div>'
+    '<h4>Assiduité ou niveau</h4><p class="muted">Chaque joueur selon ses points virtuels et ses points au roi du lundi : en haut à '
+    'gauche, les assidus qui grimpent grâce à leur présence ; en bas à droite, les forts joueurs qui viennent peu. Touche un point '
+    'pour le détail.</p><div id="roiStatsNuage" class="roi-courbe generated"></div>'
     '<h3 id="roiS-top5">🎯 Bilan contre le top 5</h3><div id="roiStatsTop5" class="generated"></div>'
+    '<h3 id="roiS-face">⚔️ Face à face</h3><div id="roiStatsFaceAFace" class="generated"></div>'
+    '<h3 id="roiS-forme">🌡️ Forme du moment</h3><div id="roiStatsForme" class="generated"></div>'
+    '<h3 id="roiS-records">🏆 Records sur une soirée</h3><div id="roiStatsRecords" class="generated"></div>'
     '<h3 id="roiS-assiduite">📅 Assiduité</h3><div id="roiStatsAssiduite" class="generated"></div>'
     '<h3 id="roiS-series">🔥 Séries</h3><p class="muted">L’ordre des matchs dans la soirée n’est pas sur la feuille : les séries '
     'se comptent en soirées (une absence ne coupe pas la série). Soirée gagnante : plus de victoires que de défaites.</p>'
@@ -80,12 +89,16 @@ STYLE_IMAGES = (
     '.roi-bulle i,.roi-cle i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}'
     '.roi-legende{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:#1e293b;margin:4px 0 6px}'
     '.roi-aller{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.roi-aller button{padding:5px 10px;font-size:13px}'
-    '.roi-tableau td,.roi-tableau th{padding:8px 10px}.roi-tableau td:first-child,.roi-tableau th:first-child{white-space:normal;'
-    'min-width:7.5em}.roi-monte{color:#0a7d2c;font-weight:700}.roi-baisse{color:#b42318;font-weight:700}'
-    '.roi-points{letter-spacing:2px;color:#257de0}.roi-podium{display:grid;gap:10px;margin:12px 0}'
+    '.roi-tableau{white-space:normal}.roi-tableau td,.roi-tableau th{padding:8px 8px}.roi-tableau td:first-child,.roi-tableau th:first-child{white-space:normal;'
+    'min-width:7em}.roi-monte{color:#0a7d2c;font-weight:700}.roi-baisse{color:#b42318;font-weight:700}'
+    '.roi-points{letter-spacing:2px;color:#257de0;white-space:nowrap}.roi-podium{display:grid;gap:10px;margin:12px 0}'
     '.roi-exploit{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center;border-radius:12px;padding:12px 14px;'
     'background:#f1f4f7}.roi-exploit-1{background:#fff6d8}.roi-exploit-3{background:#fbeee3}.roi-medaille{grid-row:span 3;font-size:30px}'
-    '.roi-exploit strong{font-size:20px;color:#17446a}.roi-exploit small{color:#52657a}h4{margin:16px 0 4px}</style>')
+    '.roi-exploit strong{font-size:20px;color:#17446a}.roi-exploit small{color:#52657a}h4{margin:16px 0 4px}'
+    '.roi-pastille{display:inline-block;width:12px;height:12px;border-radius:50%;margin:0 2px;vertical-align:middle}'
+    '.roi-records{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:8px 0}'
+    '.roi-record{background:#f0f5fa;border-radius:10px;padding:10px 14px}.roi-record h4{margin:2px 0 6px}'
+    '.roi-record ol{margin:0;padding-left:22px}.roi-record li{margin:3px 0}</style>')
 # Corrections de l'application elle-même (code de la page, sans données), appliquées par preparer() : (avant, après).
 # Déjà faites : rien ne change ; texte d'origine introuvable : erreur (la page a changé, à revoir).
 CORRECTIONS = [

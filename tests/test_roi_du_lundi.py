@@ -224,3 +224,25 @@ def test_courbes_avec_toutes_les_valeurs_tant_qu_il_y_a_peu_de_lundis():
     assert "Math.floor(large / 40)" in js
     assert "sans points virtuels" not in js
 
+
+def test_neuf_statistiques_de_plus():
+    """9 statistiques de plus (01/12/2026) : effet bonus, écart au leader, surperformance (courbe calée sur les matchs
+    du lundi), nuage assiduité ou niveau, face à face (rivalités, bêtes noires et clients, jamais rencontrés), forme du
+    moment, records (une soirée par joueur)."""
+    page = ('<html><head><style>a{}</style></head><body><nav><button data-tab="ranking">Classement</button></nav>'
+            '<main><section id="ranking" class="panel"></section></main><script>let x;</script></body></html>')
+    une = roi.avec_images(page)
+    for ident in ("roiStatsBonus", "roiStatsEcart", "roiStatsNiveau", "roiStatsNuage", "roiStatsFaceAFace", "roiStatsForme",
+                  "roiStatsRecords", "roiS-niveau", "roiS-face", "roiS-forme", "roiS-records"):
+        assert f'id="{ident}"' in une
+    js = roi.IMAGES_JS.read_text(encoding="utf-8")
+    for f in ("function effetBonus()", "function ecartLeader()", "function faceAFace()", "function probabilite()", "function niveau()",
+              "function nuage()", "function forme()", "function records()"):
+        assert f in js
+    assert "const ll = ecarts.reduce((t, e) => t - Math.log(1 + Math.pow(10, -e / s)), 0);" in js  # vraisemblance, échelle calée
+    assert "Math.ceil((tete - p) / 2)" in js  # victoires pour rattraper (2 points la victoire)
+    assert "!vus.has(x.id) && vus.add(x.id)" in js  # records : 3 joueurs différents
+    assert "r.v === 0 && r.d >= 2" in js and "r.d === 0 && r.v >= 2" in js  # bête noire, client
+    assert "presences[id] >= 2" in js  # habitués
+    assert "l.mr - l.ms >= 2" in js  # forme : ▲ à partir de 2 points
+
