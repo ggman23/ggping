@@ -95,15 +95,18 @@
   function imageClassement() {
     const tous = stats(), lignes = trier(tous.map((p) => ({ ...p, rank: rank(p, tous) })));
     return tableau("Classement", "du " + date(DATA.sheets[0].date) + " au " + date(derniere()) + " (" + DATA.sheets.length + " soirées)", [
-      { titre: "Rang", largeur: 84, rang: true },
+      { titre: "Rang", largeur: 80, rang: true },
       { titre: "Joueur", largeur: 0, align: "left", gras: true, valeur: (p) => p.name },
-      { titre: "Points", largeur: 112, gras: true, valeur: (p) => nombre(p.points) },
-      { titre: "Moy", largeur: 96, valeur: (p) => nombre(p.average, 1, 1) },
-      { titre: "Matchs", largeur: 112, valeur: (p) => p.matches },
-      { titre: "V", largeur: 72, valeur: (p) => p.wins },
-      { titre: "D", largeur: 72, valeur: (p) => p.losses },
-      { titre: "%V", largeur: 96, valeur: (p) => p.rate === null ? "—" : nombre(Math.round(p.rate), 0) },
-    ], lignes, ["Moy : points par présence. %V : pourcentage de victoires. Rangs ex æquo à égalité de points.",
+      { titre: "Points", largeur: 104, gras: true, valeur: (p) => nombre(p.points) },
+      // Moy : soirée bonus ramenée au barème normal (onglet Classement, roi_du_lundi.CORRECTIONS)
+      { titre: "Moy", largeur: 90, valeur: (p) => nombre(p.normalAverage, 1, 1) },
+      { titre: "Matchs", largeur: 104, valeur: (p) => p.matches },
+      { titre: "Moy M", largeur: 100, valeur: (p) => nombre(p.matchAverage, 1, 1) },
+      { titre: "V", largeur: 62, valeur: (p) => p.wins },
+      { titre: "D", largeur: 62, valeur: (p) => p.losses },
+      { titre: "%V", largeur: 84, valeur: (p) => p.rate === null ? "—" : nombre(Math.round(p.rate), 0) },
+    ], lignes, ["Moy : points par présence, chaque soirée bonus ramenée au barème normal.",
+                "Moy M : matchs par présence. %V : pourcentage de victoires. Rangs ex æquo à égalité de points.",
                 "Barème : victoire 2 points, défaite 1, présence 2 ; soirées bonus : victoire 4, défaite 2, présence 2."]);
   }
 

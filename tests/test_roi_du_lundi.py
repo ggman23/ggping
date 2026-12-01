@@ -112,8 +112,8 @@ def test_onglet_images_ajoute_une_seule_fois():
 def test_corrections_de_l_application():
     """Moyenne par présence dans le classement officiel estimé (01/12/2026) : ajoutée une seule fois ; page
     différente de celle prévue : erreur plutôt qu'une correction au mauvais endroit."""
-    (avant, apres), = [c for c in roi.CORRECTIONS if "Moy. / présence" in c[1]]
-    page = "<script>table('officialTable',[" + avant + "</script>"
+    (avant, apres), = [c for c in roi.CORRECTIONS if "Prés. cumulées" in c[0]]
+    page = "<script>" + "\n".join(a for a, _ in roi.CORRECTIONS) + "</script>"  # toutes les corrections attendues
     une = roi.corriger(page)
     assert une.count('label:"Moy. / présence"') == 1 and roi.corriger(une) == une
     assert "p.points/p.presence" in une
@@ -134,3 +134,24 @@ def test_telechargements_relayes_dans_l_application_android():
     assert 'window.Appli.enregistrer(nom, type || "application/octet-stream", base64)' in js
     appli = (Path(__file__).resolve().parent.parent / "android/assets/appli.js").read_text(encoding="utf-8")
     assert 'Appli[methode](nom || "fichier", blob.type || "application/octet-stream", await base64(blob))' in appli
+
+
+def test_moyennes_soiree_bonus_ramenee_au_bareme_normal():
+    """Onglet Classement (01/12/2026) : moyenne de points par présence avec chaque soirée bonus ramenée au barème
+    normal (4/2 → 2/1, présence toujours 2, ajustement divisé de même) et moyenne de matchs par présence."""
+    moy = roi.moyennes(donnees())
+    # AA : 09/11 victoire + défaite + présence = 5 ; 16/11 bonus, une défaite : 1 + 2 (et non 2 + 2) → 8 / 2
+    assert moy["AA"] == (4.0, 1.5)
+    assert moy["BB"] == (4.0, 1.5)  # 3 le 09/11 ; 16/11 victoire et défaite ramenées à 2 + 1, présence 2
+    assert moy["CC"] == (5.5, 1.0)  # 4 le 09/11, ajustement de 3 un soir bonus compté 1,5
+    assert "DD" not in moy  # jamais compté présent (zeroPresence)
+    # Toutes les corrections de l'application : une fois chacune, dans l'ordre
+    page = "<script>" + "\n".join(avant for avant, _ in roi.CORRECTIONS) + "</script>"
+    une = roi.corriger(page)
+    assert all(une.count(apres) == 1 for _, apres in roi.CORRECTIONS) and roi.corriger(une) == une
+    assert "normalPoints+=w*2+l*1+p*s.presence+(s.win>0?adj*2/s.win:adj);" in une
+    assert 'label:"Matchs / présence"' in une and 'label:"Moy. / présence (bonus ramené)"' in une
+    js = roi.IMAGES_JS.read_text(encoding="utf-8")
+    assert '{ titre: "Moy", largeur: 90, valeur: (p) => nombre(p.normalAverage, 1, 1) },' in js
+    assert '{ titre: "Moy M", largeur: 100, valeur: (p) => nombre(p.matchAverage, 1, 1) },' in js
+

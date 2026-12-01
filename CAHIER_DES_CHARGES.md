@@ -918,3 +918,9 @@ Pas d'onglet dans l'application pour l'instant.
   roi_du_lundi_images.js refait le relais (sur window, avant celui de l'application : un seul enregistrement), pour les
   images et les exports HTML/JSON. Reproduit puis vérifié dans Chromium (page affichée par document.write, appli.js
   simulé) ; pas besoin de nouvel APK.
+- Roi du lundi, onglet Classement (01/12) : « ajouter la moyenne du nombre de matchs (html et image) ; corriger la moyenne
+  de points : une journée bonus ramenée à une journée normale (42 points un soir bonus → 21) ; l'officiel estimé garde
+  la moyenne sans différencier les soirées bonus : on aura les deux infos » → « Matchs / présence » (image : Moy M) et
+  « Moy. / présence (bonus ramené) » (image : Moy) : chaque soirée bonus recomptée au barème normal (victoire 2, défaite
+  1) ; la présence vaut 2 même un soir bonus, donc 42 = 40 de matchs + 2 de présence → 20 + 2 = 22 (et non 21).
+  Autres onglets inchangés ; vérifié pour les 25 joueurs (page et roi_du_lundi.moyennes identiques).

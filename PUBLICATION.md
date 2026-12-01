@@ -575,7 +575,8 @@ chaque semaine par Claude au lieu de ChatGPT. /lundi/ reste tel quel (rien n'y e
   **« Publication seule »** la met en ligne.
 - **Onglet « 📱 Images »** (premier onglet, depuis le 01/12/2026) : trois images pour le téléphone, à
   télécharger (« Télécharger » sous chacune, ou « Tout télécharger ») : **classement** (Rang, Joueur,
-  Points, Moy = points par présence, Matchs, V, D, %V), **classement officiel estimé** (Rang, Joueur,
+  Points, Moy = points par présence avec chaque soirée bonus ramenée au barème normal, Matchs, Moy M =
+  matchs par présence, V, D, %V), **classement officiel estimé** (Rang, Joueur,
   Total, Lundis = présences cumulées, Moy = total ÷ lundis ; les joueurs du PDF encore à 0 point sont
   seulement comptés) et
   **comparaison du top 5** (les 5 premiers de l'officiel estimé en colonnes, chaque adversaire rencontré
@@ -587,7 +588,10 @@ chaque semaine par Claude au lieu de ChatGPT. /lundi/ reste tel quel (rien n'y e
   effacé quand une page à mot de passe s'affiche (sinon « Téléchargement impossible depuis cette page »). Code : `ttvaires/roi_du_lundi_images.js`, ajouté à la page par
   `python -m ttvaires.roi_du_lundi images page.html nouvelle.html` (refaire ne double rien). La même
   commande fait les corrections de l'application (`CORRECTIONS` de roi_du_lundi.py) : colonne « Moy. /
-  présence » (total ÷ présences cumulées) dans l'onglet du classement officiel estimé, triable.
+  présence » (total ÷ présences cumulées) dans l'onglet du classement officiel estimé, triable ; dans
+  l'onglet Classement, « Moy. / présence (bonus ramené) » (chaque soirée bonus recomptée au barème normal :
+  victoire 2, défaite 1, présence 2 ; un soir bonus à 42 points = 40 de matchs + 2 de présence compte 20 + 2
+  = 22) et « Matchs / présence ». Contrôle : `verifier --joueur GG` donne les deux moyennes.
 - Outil des contrôles (sans aucune donnée réelle) : `python -m ttvaires.roi_du_lundi extraire page.html
   donnees.json`, `injecter page.html donnees.json nouvelle.html`, `verifier donnees.json --joueur GG`
   (rencontres et points par soirée, total, officiel estimé, anomalies : rencontre en double, joueur absent

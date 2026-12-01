@@ -55,7 +55,27 @@ CORRECTIONS = [
      '{key:"basePresence",label:"Prés. PDF"},{key:"presence",label:"Prés. cumulées"},{key:"average",'
      'label:"Moy. / présence",value:p=>p.presence?p.points/p.presence:null,'
      'render:p=>p.presence?fmt(p.points/p.presence):"—"}],rows);'),
+    # 01/12/2026 : onglet Classement, moyenne de points par présence avec chaque soirée bonus ramenée au barème
+    # normal (victoire 2, défaite 1, présence 2 ; un ajustement de soirée bonus divisé de même), et moyenne de
+    # matchs par présence. Les autres onglets (et l'officiel estimé : total ÷ présences) ne changent pas.
+    ('let wins=0,losses=0,points=0,presence=0,matchPoints=0;',
+     'let wins=0,losses=0,points=0,presence=0,matchPoints=0,normalPoints=0;'),
+    ('days[s.date]=mp+p*s.presence+adj;wins+=w;losses+=l;matchPoints+=mp;points+=days[s.date];presence+=p;',
+     'days[s.date]=mp+p*s.presence+adj;wins+=w;losses+=l;matchPoints+=mp;points+=days[s.date];presence+=p;'
+     'normalPoints+=w*2+l*1+p*s.presence+(s.win>0?adj*2/s.win:adj);'),
+    ('average:presence?points/presence:null,',
+     'average:presence?points/presence:null,normalAverage:presence?normalPoints/presence:null,'
+     'matchAverage:presence?(wins+losses)/presence:null,'),
+    ('const cols=[{key:"rank",label:"Rang"},...baseCols()];',
+     'const cols=[{key:"rank",label:"Rang"},...baseCols().flatMap(c=>c.key==="average"?[{key:"normalAverage",'
+     'label:"Moy. / présence (bonus ramené)",render:p=>p.normalAverage===null?"—":fmt(p.normalAverage)}]'
+     ':c.key==="matches"?[c,{key:"matchAverage",label:"Matchs / présence",'
+     'render:p=>p.matchAverage===null?"—":fmt(p.matchAverage)}]:[c])];'),
+    ('Moyenne / présence : points divisés par les présences comptées.',
+     'Moyenne / présence : points divisés par les présences comptées, chaque soirée bonus ramenée au barème normal '
+     '(victoire 2, défaite 1, présence 2). Matchs / présence : matchs joués divisés par les présences comptées.'),
 ]
+BAREME_NORMAL = {"win": 2, "loss": 1}  # soirée ordinaire (une soirée bonus : 4 et 2 ; présence toujours 2)
 _ANCIENS = [re.compile(r'<button data-tab="images">.*?</button>', re.S), re.compile(r'<section id="images" class="panel".*?</section>', re.S),
             re.compile(r'<style id="roiImagesStyle">.*?</style>', re.S), re.compile(r'<script id="roiImages">.*?</script>', re.S)]
 
@@ -135,6 +155,32 @@ def points_par_date(donnees):
     return res
 
 
+def moyennes(donnees):
+    """{id: (points par présence, soirées bonus ramenées au barème normal ; matchs par présence)} pour les joueurs
+    présents au moins une fois : mêmes valeurs que l'onglet Classement (contrôle d'une mise à jour)."""
+    matchs = defaultdict(list)
+    for m in donnees["matches"]:
+        matchs[m["date"]].append(m)
+    ajust = defaultdict(list)
+    for a in donnees.get("scoreAdjustments") or []:
+        ajust[a["date"]].append(a)
+    pts, nb, pres = Counter(), Counter(), Counter()
+    for f in donnees["sheets"]:
+        ici = set(presents(f))
+        facteur = BAREME_NORMAL["win"] / f["win"] if f["win"] else 1
+        for m in matchs[f["date"]]:
+            pts[m["winner"]] += BAREME_NORMAL["win"]
+            pts[m["loser"]] += BAREME_NORMAL["loss"]
+            nb[m["winner"]] += 1
+            nb[m["loser"]] += 1
+        for i in ici:
+            pts[i] += f["presence"]
+            pres[i] += 1
+        for a in ajust[f["date"]]:
+            pts[a["id"]] += a["points"] * facteur
+    return {i: (pts[i] / pres[i], nb[i] / pres[i]) for i in pres}
+
+
 def officiel_estime(donnees):
     """{id: points} : base du dernier classement officiel + soirées de officialIncrementDates."""
     par_date = points_par_date(donnees)
@@ -188,6 +234,9 @@ def bilan(donnees, joueur=None):
         d = sum(1 for m in donnees["matches"] if m["loser"] == joueur)
         pts = sum(p.get(joueur, 0) for p in par_date.values())
         lignes.append(f"{joueur} : {v + d} matchs, {v} victoires, {d} défaites, {pts} points")
+        if joueur in (moy := moyennes(donnees)):
+            lignes.append(f"{joueur} : moyenne {moy[joueur][0]:.2f} points par présence (bonus ramené), "
+                          f"{moy[joueur][1]:.2f} matchs par présence")
     off = officiel_estime(donnees)
     tete = sorted(off.items(), key=lambda x: (-x[1], x[0]))[:6]
     lignes.append("officiel estimé (tête) : " + ", ".join(f"{i} {p}" for i, p in tete))
