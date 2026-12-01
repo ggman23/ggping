@@ -201,6 +201,30 @@
     }
   }
 
+  /* Application Android (01/12/2026) : une page à mot de passe s'affiche par document.write, qui efface le
+     relais des téléchargements ajouté par l'application (android/assets/appli.js) quand il a été posé avant :
+     « Téléchargement impossible depuis cette page ». Le même relais est donc refait ici, une fois la page
+     affichée : tout lien <a download> vers un fichier de la page (images, exports HTML et JSON) est enregistré
+     par l'application dans Téléchargements/CVTT Vaires. Posé sur window (avant celui de l'application, sur
+     document) : un seul enregistrement même quand les deux sont là. */
+  if (window.Appli && typeof window.Appli.enregistrer === "function" && !window.__roiRelais) {
+    window.__roiRelais = true;
+    window.addEventListener("click", (ev) => {
+      const lien = ev.target && ev.target.closest ? ev.target.closest("a[download]") : null;
+      if (!lien || !/^(blob|data):/.test(lien.href)) return;
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      const nom = lien.getAttribute("download") || "fichier";
+      fetch(lien.href).then((r) => r.blob()).then((blob) => new Promise((ok, ko) => {
+        const lecteur = new FileReader();
+        lecteur.onload = () => ok([blob.type, String(lecteur.result).split(",")[1] || ""]);
+        lecteur.onerror = () => ko(lecteur.error);
+        lecteur.readAsDataURL(blob);
+      })).then(([type, base64]) => window.Appli.enregistrer(nom, type || "application/octet-stream", base64))
+        .catch((e) => { try { window.Appli.erreur(String((e && e.message) || e)); } catch (x) { /* rien */ } });
+    }, true);
+  }
+
   window.roiImages = { afficher, imageClassement, imageOfficiel, imageComparaison };
   document.addEventListener("click", (e) => {
     if (e.target.closest('[data-tab="images"]')) setTimeout(afficher, 0);

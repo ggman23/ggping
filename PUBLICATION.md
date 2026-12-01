@@ -582,7 +582,9 @@ chaque semaine par Claude au lieu de ChatGPT. /lundi/ reste tel quel (rien n'y e
   en ligne, victoires–défaites et couleur du taux de victoire, comme la comparaison mobile). Elles sont
   dessinées dans la page avec les calculs de l'application (mêmes valeurs que les onglets) et restent dans
   /mardi/ : seul qui a le mot de passe de /lundi/ peut les voir ou les télécharger, rien ne va dans
-  l'espace club. Code : `ttvaires/roi_du_lundi_images.js`, ajouté à la page par
+  l'espace club. Dans l'application Android, les téléchargements de /mardi/ (images, exports HTML et
+  JSON) vont dans Téléchargements/CVTT Vaires : la page refait elle-même le relais de l'application,
+  effacé quand une page à mot de passe s'affiche (sinon « Téléchargement impossible depuis cette page »). Code : `ttvaires/roi_du_lundi_images.js`, ajouté à la page par
   `python -m ttvaires.roi_du_lundi images page.html nouvelle.html` (refaire ne double rien). La même
   commande fait les corrections de l'application (`CORRECTIONS` de roi_du_lundi.py) : colonne « Moy. /
   présence » (total ÷ présences cumulées) dans l'onglet du classement officiel estimé, triable.

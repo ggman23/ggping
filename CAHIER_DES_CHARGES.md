@@ -911,3 +911,10 @@ Pas d'onglet dans l'application pour l'instant.
 - Roi du lundi (01/12) : « dans l'onglet du classement officiel estimé et dans l'image, le nombre de points moyen : les
   points divisés par le nombre de présences » → colonne « Moy. / présence » (triable) dans l'onglet, « Moy » dans l'image
   (une décimale) ; corrections de l'application gardées dans roi_du_lundi.CORRECTIONS (appliquées une seule fois).
+- Téléchargement des images dans l'application (01/12) : « une par une ou Tout télécharger, j'ai le message
+  Téléchargement impossible depuis cette page ». Cause : la page à mot de passe s'affiche par document.write, qui efface
+  le relais des téléchargements posé par l'application (appli.js, à la fin du chargement de la page de mot de passe) ;
+  le lien part alors vers le téléchargement normal, refusé pour une adresse data:/blob:. Correction dans la page :
+  roi_du_lundi_images.js refait le relais (sur window, avant celui de l'application : un seul enregistrement), pour les
+  images et les exports HTML/JSON. Reproduit puis vérifié dans Chromium (page affichée par document.write, appli.js
+  simulé) ; pas besoin de nouvel APK.

@@ -1,6 +1,7 @@
 """Roi du lundi (01/12/2026) : données de la page /mardi/, contrôles d'une mise à jour. Données fictives."""
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -120,3 +121,16 @@ def test_corrections_de_l_application():
         roi.corriger("<script>autre page</script>")
     js = roi.IMAGES_JS.read_text(encoding="utf-8")
     assert '{ titre: "Moy", largeur: 130, valeur: (p) => p.presence ? nombre(p.points / p.presence, 1, 1) : "—" }' in js
+
+
+def test_telechargements_relayes_dans_l_application_android():
+    """Application Android (01/12/2026) : la page à mot de passe s'affiche par document.write, qui efface le relais
+    des téléchargements de l'application (« Téléchargement impossible depuis cette page ») ; la page le refait,
+    sur window et avant celui de l'application (un seul enregistrement), pour les images et les exports."""
+    js = roi.IMAGES_JS.read_text(encoding="utf-8")
+    assert 'if (window.Appli && typeof window.Appli.enregistrer === "function" && !window.__roiRelais)' in js
+    assert 'window.addEventListener("click", (ev) => {' in js and "ev.stopImmediatePropagation();" in js
+    assert 'closest("a[download]")' in js and "/^(blob|data):/.test(lien.href)" in js
+    assert 'window.Appli.enregistrer(nom, type || "application/octet-stream", base64)' in js
+    appli = (Path(__file__).resolve().parent.parent / "android/assets/appli.js").read_text(encoding="utf-8")
+    assert 'Appli[methode](nom || "fichier", blob.type || "application/octet-stream", await base64(blob))' in appli
