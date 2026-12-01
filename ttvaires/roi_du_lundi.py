@@ -19,6 +19,7 @@ dépôt. Usage :
     python -m ttvaires.roi_du_lundi extraire page.html donnees.json
     python -m ttvaires.roi_du_lundi injecter page.html donnees.json nouvelle_page.html
     python -m ttvaires.roi_du_lundi verifier donnees.json            (bilan en chiffres et initiales seulement)
+    python -m ttvaires.roi_du_lundi virtuels donnees.json virtuel.json --date AAAA-MM-JJ   (points virtuels : exploits)
     python -m ttvaires.roi_du_lundi images page.html nouvelle_page.html  (corrections de l'application, onglet Images)
 """
 
@@ -42,14 +43,31 @@ PANNEAU_IMAGES = (
     'faits avec les données de cette page. Elles restent ici (page à mot de passe) : à télécharger pour soi.</p>'
     '<div class="toolbar"><button id="roiImagesTout" type="button" class="primary">Tout télécharger</button></div>'
     '<div id="roiImagesListe" class="generated"></div></div></section>'
-    # Onglet « Statistiques » (01/12/2026) : participants et matchs de chaque lundi, en courbes et en tableau
+    # Onglet « Statistiques » (01/12/2026) : lundis (participants, matchs, intensité), course au titre, évolution du rang,
+    # exploits (points virtuels), bilan contre le top 5, assiduité, séries ; contenu fait par roi_du_lundi_images.js
     '<section id="stats" class="panel" hidden><div class="card"><h2>Statistiques des lundis</h2>'
-    '<p class="muted">Participants : joueurs comptés présents sur la feuille (lignes barrées ou annulées non comptées). '
-    'Matchs : rencontres retenues de la soirée. Touche une courbe pour lire la valeur d’un lundi.</p>'
+    '<p class="muted">Touche une courbe pour lire la valeur d’un lundi. L’image de cet onglet est dans 📱 Images.</p>'
+    '<div class="roi-aller">' + "".join(f'<button type="button" data-aller="{c}">{t}</button>' for c, t in [
+        ("roiS-lundis", "Lundis"), ("roiS-course", "🏁 Course"), ("roiS-rangs", "📈 Rangs"), ("roiS-exploits", "⭐ Exploits"),
+        ("roiS-top5", "🎯 Top 5"), ("roiS-assiduite", "📅 Assiduité"), ("roiS-series", "🔥 Séries")]) + '</div>'
     '<div id="roiStatsChiffres" class="metrics generated"></div>'
-    '<h3>Participants chaque lundi</h3><div id="roiStatsParticipants" class="roi-courbe generated"></div>'
-    '<h3>Matchs chaque lundi</h3><div id="roiStatsMatchs" class="roi-courbe generated"></div>'
-    '<h3>Tous les lundis</h3><div id="roiStatsTableau" class="generated"></div></div></section>')
+    '<h3 id="roiS-lundis">Participants chaque lundi</h3><p class="muted">Joueurs comptés présents sur la feuille (lignes barrées '
+    'ou annulées non comptées).</p><div id="roiStatsParticipants" class="roi-courbe generated"></div>'
+    '<h3>Matchs chaque lundi</h3><p class="muted">Rencontres retenues de la soirée.</p>'
+    '<div id="roiStatsMatchs" class="roi-courbe generated"></div>'
+    '<h3>Intensité : matchs joués par participant</h3><p class="muted">Un match compte pour ses deux joueurs : '
+    '2 × matchs ÷ participants.</p><div id="roiStatsIntensite" class="roi-courbe generated"></div>'
+    '<h3>Tous les lundis</h3><div id="roiStatsTableau" class="generated"></div>'
+    '<h3 id="roiS-course">🏁 Course au titre</h3><p class="muted">Points au classement officiel du top 5 de l’officiel estimé '
+    '(et GG) : PDF publiés, puis estimation (points creux).</p><div id="roiStatsCourse" class="roi-courbe generated"></div>'
+    '<h3 id="roiS-rangs">📈 Évolution du rang</h3><p class="muted">Rang au classement officiel à chaque date (ex æquo à égalité '
+    'de points, « est. » : estimation) ; évolution sur les 4 dernières semaines.</p><div id="roiStatsRangs" class="generated"></div>'
+    '<h3 id="roiS-exploits">⭐ Exploits (classement virtuel)</h3><div id="roiStatsExploits" class="generated"></div>'
+    '<h3 id="roiS-top5">🎯 Bilan contre le top 5</h3><div id="roiStatsTop5" class="generated"></div>'
+    '<h3 id="roiS-assiduite">📅 Assiduité</h3><div id="roiStatsAssiduite" class="generated"></div>'
+    '<h3 id="roiS-series">🔥 Séries</h3><p class="muted">L’ordre des matchs dans la soirée n’est pas sur la feuille : les séries '
+    'se comptent en soirées (une absence ne coupe pas la série). Soirée gagnante : plus de victoires que de défaites.</p>'
+    '<div id="roiStatsSeries" class="generated"></div></div></section>')
 STYLE_IMAGES = (
     '<style id="roiImagesStyle">.roi-image{margin:0 0 22px;max-width:560px}.roi-image img{display:block;width:100%;'
     'height:auto;border:1px solid #dbe3ec;border-radius:8px}.roi-image figcaption{display:flex;align-items:center;'
@@ -58,7 +76,16 @@ STYLE_IMAGES = (
     '.roi-courbe{position:relative;max-width:760px;margin:4px 0 8px;touch-action:pan-y}.roi-courbe svg{max-width:100%}'
     '.roi-bulle{position:absolute;pointer-events:none;background:#fff;border:1px solid #dbe3ec;border-radius:8px;'
     'padding:6px 10px;box-shadow:0 2px 8px rgba(0,0,0,.12);font-size:13px;color:#52657a;white-space:nowrap}'
-    '.roi-bulle b{display:block;font-size:16px;color:#1e293b}</style>')
+    '.roi-bulle b{display:block;font-size:16px;color:#1e293b}.roi-bulle .roi-ligne b{display:inline;font-size:14px}'
+    '.roi-bulle i,.roi-cle i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}'
+    '.roi-legende{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:#1e293b;margin:4px 0 6px}'
+    '.roi-aller{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.roi-aller button{padding:5px 10px;font-size:13px}'
+    '.roi-tableau td,.roi-tableau th{padding:8px 10px}.roi-tableau td:first-child,.roi-tableau th:first-child{white-space:normal;'
+    'min-width:7.5em}.roi-monte{color:#0a7d2c;font-weight:700}.roi-baisse{color:#b42318;font-weight:700}'
+    '.roi-points{letter-spacing:2px;color:#257de0}.roi-podium{display:grid;gap:10px;margin:12px 0}'
+    '.roi-exploit{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center;border-radius:12px;padding:12px 14px;'
+    'background:#f1f4f7}.roi-exploit-1{background:#fff6d8}.roi-exploit-3{background:#fbeee3}.roi-medaille{grid-row:span 3;font-size:30px}'
+    '.roi-exploit strong{font-size:20px;color:#17446a}.roi-exploit small{color:#52657a}h4{margin:16px 0 4px}</style>')
 # Corrections de l'application elle-même (code de la page, sans données), appliquées par preparer() : (avant, après).
 # Déjà faites : rien ne change ; texte d'origine introuvable : erreur (la page a changé, à revoir).
 CORRECTIONS = [
@@ -194,6 +221,39 @@ def moyennes(donnees):
     return {i: (pts[i] / pres[i], nb[i] / pres[i]) for i in pres}
 
 
+def _cle_nom(texte):
+    """« Jérôme DURAND » et « DURAND Jerome » → même clé (sans accents, majuscules ni ordre des mots)."""
+    import unicodedata
+    t = unicodedata.normalize("NFKD", texte).encode("ascii", "ignore").decode().lower()
+    return " ".join(sorted(re.findall(r"[a-z]+", t)))
+
+
+def points_virtuels(donnees, virtuel, jour):
+    """Relevé des points virtuels (classement virtuel du club : données « virtuel » de ggping, joueurs avec nom,
+    prénom et virtuels) pour les joueurs du roi du lundi, rapprochés par leur nom. Renvoie (relevé à mettre dans
+    donnees["virtualPoints"], identifiants sans points : pas trouvés ou homonymes)."""
+    index = defaultdict(list)
+    for j in virtuel["joueurs"]:
+        if isinstance(j.get("virtuels"), (int, float)):
+            index[_cle_nom(f"{j.get('prenom', '')} {j.get('nom', '')}")].append(j["virtuels"])
+    points, manquants = {}, []
+    for i, nom in sorted(donnees["names"].items()):
+        trouve = index.get(_cle_nom(nom), [])
+        if len(trouve) == 1:
+            points[i] = round(float(trouve[0]), 2)
+        else:
+            manquants.append(i)
+    return {"date": jour, "source": "classement virtuel du club", "points": points}, manquants
+
+
+def ajouter_points_virtuels(donnees, releve):
+    """Ajoute le relevé (ou remplace celui du même jour) : les exploits d'un lundi prennent le dernier relevé fait
+    ce jour-là ou avant (sinon le plus ancien)."""
+    autres = [r for r in donnees.get("virtualPoints") or [] if r["date"] != releve["date"]]
+    donnees["virtualPoints"] = sorted(autres + [releve], key=lambda r: r["date"])
+    return donnees
+
+
 def officiel_estime(donnees):
     """{id: points} : base du dernier classement officiel + soirées de officialIncrementDates."""
     par_date = points_par_date(donnees)
@@ -270,6 +330,10 @@ def main(arguments=None):
     g = s.add_parser("images", help="corrections de l'application et onglet Images (page prête à publier)")
     g.add_argument("page", type=Path)
     g.add_argument("sortie", type=Path)
+    w = s.add_parser("virtuels", help="relevé des points virtuels du club (exploits de l'onglet Statistiques)")
+    w.add_argument("donnees", type=Path)
+    w.add_argument("virtuel", type=Path, help="données du classement virtuel (JSON de ggping : joueurs, nom, prénom, virtuels)")
+    w.add_argument("--date", required=True, help="date du relevé, AAAA-MM-JJ")
     v = s.add_parser("verifier")
     v.add_argument("donnees", type=Path)
     v.add_argument("--joueur", help="identifiant d'un joueur pour son bilan (ex. GG)")
@@ -278,6 +342,11 @@ def main(arguments=None):
         a.donnees.write_text(json.dumps(extraire(a.page.read_text(encoding="utf-8")), ensure_ascii=False, indent=1), encoding="utf-8")
     elif a.action == "images":
         a.sortie.write_text(preparer(a.page.read_text(encoding="utf-8")), encoding="utf-8")
+    elif a.action == "virtuels":
+        donnees = json.loads(a.donnees.read_text(encoding="utf-8"))
+        releve, manquants = points_virtuels(donnees, json.loads(a.virtuel.read_text(encoding="utf-8")), a.date)
+        a.donnees.write_text(json.dumps(ajouter_points_virtuels(donnees, releve), ensure_ascii=False, indent=1), encoding="utf-8")
+        print(f"{len(releve['points'])} joueurs avec des points virtuels ; sans (identifiants) : {', '.join(manquants) or 'aucun'}")
     elif a.action == "injecter":
         a.sortie.write_text(injecter(a.page.read_text(encoding="utf-8"), json.loads(a.donnees.read_text(encoding="utf-8"))),
                             encoding="utf-8")

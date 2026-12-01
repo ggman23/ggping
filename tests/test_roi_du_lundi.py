@@ -168,10 +168,49 @@ def test_onglet_statistiques_participants_et_matchs():
     for ident in ("roiStatsChiffres", "roiStatsParticipants", "roiStatsMatchs", "roiStatsTableau"):
         assert f'id="{ident}"' in une
     js = roi.IMAGES_JS.read_text(encoding="utf-8")
-    assert 'participants: s.ids.filter((i) => i && i !== "CANCEL" && !exclus.has(i)).length' in js  # comme presents()
-    assert "matchs: DATA.matches.filter((m) => m.date === s.date).length" in js
-    assert 'courbe(document.getElementById("roiStatsParticipants"), lignes, "participants", "Participants");' in js
-    assert 'courbe(document.getElementById("roiStatsMatchs"), lignes, "matchs", "Matchs");' in js
+    assert 'return f.ids.filter((i) => i && i !== "CANCEL" && !exclus.has(i));' in js  # comme presents()
+    assert "matchs = DATA.matches.filter((m) => m.date === s.date).length;" in js
+    assert 'graphique($("roiStatsParticipants"), { dates, bonus, unite: "participants",' in js
+    assert 'graphique($("roiStatsMatchs"), { dates, bonus, unite: "matchs",' in js
     # mêmes comptes que le contrôle Python : présents et rencontres de chaque soirée
     d = donnees()
     assert [len(roi.presents(f)) for f in d["sheets"]] == [3, 2]
+
+
+def test_points_virtuels_pour_les_exploits():
+    """Exploits (01/12/2026) : relevé des points virtuels du club rapproché par le nom (accents, majuscules et ordre
+    des mots sans importance) ; homonymes et inconnus laissés sans points ; un relevé par jour, remplacé le même jour."""
+    d = donnees()
+    virtuel = {"joueurs": [
+        {"prenom": "Joueur", "nom": "A", "virtuels": 630.25}, {"prenom": "JOUEUR", "nom": "b", "virtuels": 880},
+        {"prenom": "Joueur", "nom": "C", "virtuels": 700}, {"prenom": "joueur", "nom": "C", "virtuels": 701},  # homonymes
+        {"prenom": "Autre", "nom": "Z", "virtuels": None}]}
+    d["names"]["BB"] = "B Joueur"
+    releve, manquants = roi.points_virtuels(d, virtuel, "2026-12-01")
+    assert releve == {"date": "2026-12-01", "source": "classement virtuel du club", "points": {"AA": 630.25, "BB": 880.0}}
+    assert manquants == ["CC", "DD"]
+    roi.ajouter_points_virtuels(d, releve)
+    roi.ajouter_points_virtuels(d, dict(releve, points={"AA": 640}))  # même jour : remplacé
+    roi.ajouter_points_virtuels(d, dict(releve, date="2026-11-15"))
+    assert [(r["date"], r["points"].get("AA")) for r in d["virtualPoints"]] == [("2026-11-15", 630.25), ("2026-12-01", 640)]
+
+
+def test_huit_statistiques_dans_l_onglet():
+    """Les 8 statistiques (01/12/2026) : course au titre, évolution du rang, intensité, assiduité, séries, exploits
+    d'après le classement virtuel, bilan contre le top 5, image de l'onglet."""
+    page = ('<html><head><style>a{}</style></head><body><nav><button data-tab="ranking">Classement</button></nav>'
+            '<main><section id="ranking" class="panel"></section></main><script>let x;</script></body></html>')
+    une = roi.avec_images(page)
+    for ident in ("roiStatsIntensite", "roiStatsCourse", "roiStatsRangs", "roiStatsExploits", "roiStatsTop5",
+                  "roiStatsAssiduite", "roiStatsSeries", "roiS-course", "roiS-exploits"):
+        assert f'id="{ident}"' in une
+    js = roi.IMAGES_JS.read_text(encoding="utf-8")
+    assert "const SEUIL_EXPLOIT = 100;" in js
+    assert "intensite: participants ? 2 * matchs / participants : 0" in js
+    assert 'const PALETTE = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17"];' in js
+    assert "for (const x of releves) if (x.date <= jour) r = x;" in js  # relevé du jour ou d'avant
+    assert '["statistiques", "Statistiques", imageStatistiques],' in js
+    for f in ("function course()", "function evolutionRangs()", "function sectionExploits()", "function bilanTop5()",
+              "function assiduite()", "function seriesSoirees()", "function officielDansLeTemps()"):
+        assert f in js
+

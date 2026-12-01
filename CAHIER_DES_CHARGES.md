@@ -929,3 +929,9 @@ Pas d'onglet dans l'application pour l'instant.
   /mardi/ (roi_du_lundi_images.js) : chiffres clés, deux courbes SVG (une mesure chacune, axe à partir de 0, valeur au
   dernier lundi et au record, bulle au doigt), tableau. Au 30/11 : 19, 18, 13, 17, 20 participants ; 52, 56, 42, 58, 55
   matchs (identiques au contrôle Python).
+- Roi du lundi, 8 statistiques (01/12) : « tu peux faire tes 8 propositions ; pour la 6, regarder par rapport au
+  classement virtuel : un 630 qui bat un 880, c'est intéressant à voir et à mettre en valeur » → onglet Statistiques :
+  intensité, course au titre (PDF 09/11, 16/11, 23/11 puis estimation), évolution du rang, exploits (seuil 100 points
+  virtuels ; relevé du 01/12 : 24 des 25 joueurs ayant joué trouvés dans le classement virtuel du club ; 28 exploits sur
+  261 matchs, 82 % gagnés par le mieux classé ; plus gros : +394), bilan contre le top 5, assiduité, séries (en soirées),
+  image « Statistiques ». Vérifié dans Chromium (téléphone et ordinateur, aucune erreur).

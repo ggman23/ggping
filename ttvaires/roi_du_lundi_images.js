@@ -183,6 +183,7 @@
     ["classement", "Classement", imageClassement],
     ["officiel-estime", "Classement officiel estimé", imageOfficiel],
     ["comparaison-top5", "Comparaison du top 5", imageComparaison],
+    ["statistiques", "Statistiques", imageStatistiques],
   ];
 
   function afficher() {
@@ -228,27 +229,79 @@
     }, true);
   }
 
-  /* ---------- Onglet « Statistiques » (01/12/2026) : participants et matchs de chaque lundi ----------
-     Deux courbes (une mesure chacune, axe à partir de 0), valeur au dernier point et au record, bulle au doigt ou
-     à la souris (trait vertical sur le lundi le plus proche), tableau de toutes les valeurs. */
-  const SERIE = "#257de0", GRILLE = "#e3e8ee", TEXTE = "#1e293b", GRIS = "#52657a", NS = "http://www.w3.org/2000/svg";
+  /* ---------- Onglet « Statistiques » (01/12/2026) ----------
+     Lundis (participants, matchs, intensité), course au titre, évolution du rang, exploits d'après les points
+     virtuels du club (DATA.virtualPoints), bilan contre le top 5, assiduité, séries. Courbes : une mesure par
+     courbe, axe à partir de 0, couleurs dans un ordre fixe (palette vérifiée pour les daltoniens), légende dès
+     deux courbes, valeur au doigt (bulle) et tableaux pour tout relire. */
+  const PALETTE = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17"];
+  const SERIE = PALETTE[0], GRILLE = "#e3e8ee", TEXTE = "#1e293b", GRIS = "#52657a", NS = "http://www.w3.org/2000/svg";
+  const SEUIL_EXPLOIT = 100;  // points virtuels d'écart : au-delà, une victoire est un exploit
+  const court = (iso) => date(iso).slice(0, 5);
+  const nomDe = (id) => DATA.names[id] || id;
+  const parDate = (a, b) => a.date.localeCompare(b.date);
+
+  function presentsDe(f) {
+    const exclus = new Set(f.zeroPresence || []);
+    return f.ids.filter((i) => i && i !== "CANCEL" && !exclus.has(i));
+  }
 
   function soirees() {
-    return DATA.sheets.slice().sort((a, b) => a.date.localeCompare(b.date)).map((s) => {
-      const exclus = new Set(s.zeroPresence || []);
-      return {
-        date: s.date, bonus: s.win > 2,
-        participants: s.ids.filter((i) => i && i !== "CANCEL" && !exclus.has(i)).length,
-        matchs: DATA.matches.filter((m) => m.date === s.date).length,
-      };
+    return DATA.sheets.slice().sort(parDate).map((s) => {
+      const participants = presentsDe(s).length, matchs = DATA.matches.filter((m) => m.date === s.date).length;
+      return { date: s.date, bonus: s.win > 2, participants, matchs, intensite: participants ? 2 * matchs / participants : 0 };
     });
+  }
+
+  const top5 = () => trier(officialStats()).slice(0, 5).map((p) => p.id);
+
+  function rangsDe(points) {
+    const v = Object.values(points);
+    return Object.fromEntries(Object.entries(points).map(([id, p]) => [id, 1 + v.filter((x) => x > p).length]));
+  }
+
+  // Classement officiel à chaque date : PDF publiés (officialHistory, puis le dernier), ensuite estimation
+  function officielDansLeTemps() {
+    const etapes = [], hist = DATA.officialHistory || {};
+    for (const d of Object.keys(hist).sort()) {
+      if (d < DATA.officialDate) etapes.push({ date: d, estime: false, points: Object.fromEntries(hist[d].map((p) => [p.id, p.base])) });
+    }
+    let cumul = Object.fromEntries(DATA.official.map((p) => [p.id, p.base]));
+    etapes.push({ date: DATA.officialDate, estime: false, points: cumul });
+    for (const d of DATA.officialIncrementDates.slice().sort()) {
+      cumul = { ...cumul };
+      for (const r of stats(d)) cumul[r.id] = (cumul[r.id] || 0) + r.points;
+      etapes.push({ date: d, estime: true, points: cumul });
+    }
+    for (const e of etapes) e.rangs = rangsDe(e.points);
+    return etapes;
+  }
+
+  // Points virtuels d'un joueur un lundi : dernier relevé fait ce jour-là ou avant (sinon le plus ancien)
+  function pointsVirtuels() {
+    const releves = (DATA.virtualPoints || []).slice().sort(parDate);
+    return (id, jour) => {
+      if (!releves.length) return null;
+      let r = releves[0];
+      for (const x of releves) if (x.date <= jour) r = x;
+      return typeof r.points[id] === "number" ? r.points[id] : null;
+    };
+  }
+
+  function duels() {
+    const pv = pointsVirtuels(), res = [];
+    for (const m of sportMatches()) {
+      const g = pv(m.winner, m.date), p = pv(m.loser, m.date);
+      if (g !== null && p !== null) res.push({ date: m.date, gagnant: m.winner, perdant: m.loser, pg: g, pp: p, ecart: p - g });
+    }
+    return res;
   }
 
   function graduations(max) {  // 0 et des pas ronds (1, 2, 5 × 10^n), environ 4 lignes
     const brut = Math.max(max, 1) / 4, p = Math.pow(10, Math.floor(Math.log10(brut)));
     const pas = [1, 2, 5, 10].map((k) => k * p).find((k) => k >= brut);
     const haut = Math.ceil(Math.max(max, 1) / pas) * pas, t = [];
-    for (let v = 0; v <= haut + 1e-9; v += pas) t.push(v);
+    for (let v = 0; v <= haut + 1e-9; v += pas) t.push(Math.round(v * 1000) / 1000);
     return [t, haut];
   }
 
@@ -265,60 +318,106 @@
     return t;
   }
 
-  function courbe(boite, lignes, cle, unite) {
+  function cle(couleur, libelle) {  // trait de couleur + nom (le texte reste dans l'encre du texte)
+    const s = document.createElement("span"), i = document.createElement("i");
+    s.className = "roi-cle";
+    i.style.background = couleur;
+    s.append(i, document.createTextNode(libelle));
+    return s;
+  }
+
+  /* Courbe(s) : o = { dates, bonus?, estime?, series: [{ nom, couleur, valeurs }], unite, decimales? } */
+  function graphique(boite, o) {
     boite.textContent = "";
-    if (!lignes.length) return;
-    const L = Math.max(300, boite.clientWidth || 600), H = 250, g = 38, d = 40, h = 22, b = 46;
-    const [ticks, haut] = graduations(Math.max(...lignes.map((l) => l[cle])));
-    const n = lignes.length, large = L - g - d, x = (i) => g + (n > 1 ? i * large / (n - 1) : large / 2);
+    const n = o.dates.length, plusieurs = o.series.length > 1, dec = o.decimales || 0;
+    if (!n) return;
+    if (plusieurs) {
+      const leg = document.createElement("div");
+      leg.className = "roi-legende";
+      o.series.forEach((s) => leg.append(cle(s.couleur, s.nom)));
+      boite.append(leg);
+    }
+    const L = Math.max(300, boite.clientWidth || 600), H = 250, g = 40, d = 42, h = 22, b = 46;
+    const [ticks, haut] = graduations(Math.max(...o.series.flatMap((s) => s.valeurs)));
+    const large = L - g - d, x = (i) => g + (n > 1 ? i * large / (n - 1) : large / 2);
     const y = (v) => h + (H - h - b) * (1 - v / haut);
+    const val = (v) => nombre(v, dec, dec);
     const svg = noeud("svg", { width: L, height: H, viewBox: `0 0 ${L} ${H}`, role: "img", tabindex: 0,
-      "aria-label": unite + " chaque lundi : " + lignes.map((l) => date(l.date).slice(0, 5) + " " + l[cle]).join(", ") }, boite);
+      "aria-label": o.series.map((s) => s.nom + " : " + o.dates.map((dt, i) => court(dt) + " " + val(s.valeurs[i])).join(", ")).join(" ; ") }, boite);
     svg.style.display = "block";
     for (const v of ticks) {
       noeud("line", { x1: g, x2: L - d, y1: y(v), y2: y(v), stroke: GRILLE, "stroke-width": 1 }, svg);
       texte(svg, g - 8, y(v) + 4, nombre(v), { "text-anchor": "end" });
     }
     const pas = Math.max(1, Math.ceil(n / Math.max(1, Math.floor(large / 52))));
-    lignes.forEach((l, i) => {
+    o.dates.forEach((dt, i) => {
       if (i % pas && i !== n - 1) return;
-      texte(svg, x(i), H - b + 20, date(l.date).slice(0, 5), { "text-anchor": "middle" });
-      if (l.bonus) texte(svg, x(i), H - b + 36, "bonus", { "text-anchor": "middle", "font-size": 11 });
+      texte(svg, x(i), H - b + 20, court(dt), { "text-anchor": "middle" });
+      const note = o.bonus && o.bonus[i] ? "bonus" : o.estime && o.estime[i] ? "estimé" : "";
+      if (note) texte(svg, x(i), H - b + 36, note, { "text-anchor": "middle", "font-size": 11 });
     });
-    const trace = lignes.map((l, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(l[cle]).toFixed(1)}`).join("");
-    noeud("path", { d: trace + `L${x(n - 1).toFixed(1)},${y(0)}L${x(0).toFixed(1)},${y(0)}Z`, fill: SERIE, "fill-opacity": 0.1 }, svg);
-    noeud("path", { d: trace, fill: "none", stroke: SERIE, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+    for (const s of o.series) {
+      const trace = s.valeurs.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
+      if (!plusieurs) noeud("path", { d: trace + `L${x(n - 1).toFixed(1)},${y(0)}L${x(0).toFixed(1)},${y(0)}Z`, fill: s.couleur, "fill-opacity": 0.1 }, svg);
+      noeud("path", { d: trace, fill: "none", stroke: s.couleur, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+    }
     const repere = noeud("line", { y1: h, y2: H - b, stroke: "#9aa8b6", "stroke-width": 1, visibility: "hidden" }, svg);
-    lignes.forEach((l, i) => noeud("circle", { cx: x(i), cy: y(l[cle]), r: 4.5, fill: SERIE, stroke: "#fff", "stroke-width": 2 }, svg));
-    // Valeurs écrites : le dernier lundi et le record (s'il est ailleurs) ; les autres dans la bulle et le tableau
-    const record = lignes.reduce((k, l, i) => (l[cle] > lignes[k][cle] ? i : k), 0);
-    texte(svg, x(n - 1) + 8, y(lignes[n - 1][cle]) + 4, String(lignes[n - 1][cle]), { fill: TEXTE, "font-weight": 700, "font-size": 13 });
-    if (record !== n - 1) texte(svg, x(record), y(lignes[record][cle]) - 10, String(lignes[record][cle]),
-                                { fill: TEXTE, "font-weight": 700, "font-size": 13, "text-anchor": "middle" });
+    for (const s of o.series) {
+      s.valeurs.forEach((v, i) => {
+        const creux = o.estime && o.estime[i];
+        noeud("circle", { cx: x(i), cy: y(v), r: creux ? 3.5 : 4.5, fill: creux ? "#fff" : s.couleur, stroke: creux ? s.couleur : "#fff", "stroke-width": 2 }, svg);
+      });
+    }
+    // Valeurs écrites : au dernier lundi (seulement celles qui ne se chevauchent pas) et au record d'une courbe seule
+    let dernierY = -99;
+    o.series.map((s) => ({ v: s.valeurs[n - 1] })).sort((a, b2) => b2.v - a.v).forEach(({ v }) => {
+      if (y(v) - dernierY < 15) return;
+      texte(svg, x(n - 1) + 8, y(v) + 4, val(v), { fill: TEXTE, "font-weight": 700, "font-size": 13 });
+      dernierY = y(v);
+    });
+    if (!plusieurs) {
+      const vs = o.series[0].valeurs, rec = vs.reduce((k, v, i) => (v > vs[k] ? i : k), 0);
+      if (rec !== n - 1) texte(svg, x(rec), y(vs[rec]) - 10, val(vs[rec]), { fill: TEXTE, "font-weight": 700, "font-size": 13, "text-anchor": "middle" });
+    }
     const bulle = document.createElement("div");
     bulle.className = "roi-bulle";
     bulle.hidden = true;
     boite.append(bulle);
+    let courant = n - 1;
     const montrer = (i) => {
-      const l = lignes[i];
+      courant = i;
       repere.setAttribute("x1", x(i)); repere.setAttribute("x2", x(i)); repere.setAttribute("visibility", "visible");
       bulle.textContent = "";
-      const fort = document.createElement("b");
-      fort.textContent = l[cle] + " " + unite.toLowerCase();
-      bulle.append(fort, document.createTextNode("Lundi " + date(l.date) + (l.bonus ? " · soirée bonus" : "")));
+      const quand = "Lundi " + date(o.dates[i]) + (o.bonus && o.bonus[i] ? " · soirée bonus" : "") + (o.estime && o.estime[i] ? " · estimation" : "");
+      if (!plusieurs) {
+        const fort = document.createElement("b");
+        fort.textContent = val(o.series[0].valeurs[i]) + " " + o.unite;
+        bulle.append(fort, document.createTextNode(quand));
+      } else {
+        const tete = document.createElement("div");
+        tete.textContent = quand;
+        bulle.append(tete);
+        o.series.slice().sort((a, b2) => b2.valeurs[i] - a.valeurs[i]).forEach((s) => {
+          const ligne = document.createElement("div"), fort = document.createElement("b");
+          ligne.className = "roi-ligne";
+          fort.textContent = val(s.valeurs[i]);
+          const k = document.createElement("i");
+          k.style.background = s.couleur;
+          ligne.append(k, fort, document.createTextNode(" " + s.nom));
+          bulle.append(ligne);
+        });
+      }
       bulle.hidden = false;
-      const lb = bulle.offsetWidth;
+      const lb = bulle.offsetWidth, haut0 = plusieurs ? boite.querySelector(".roi-legende").offsetHeight : 0;
       bulle.style.left = Math.min(Math.max(0, x(i) - lb / 2), L - lb) + "px";
-      bulle.style.top = Math.max(0, y(l[cle]) - bulle.offsetHeight - 14) + "px";
-      courant = i;
+      bulle.style.top = (haut0 + Math.max(0, (plusieurs ? h : y(o.series[0].valeurs[i])) - (plusieurs ? 0 : bulle.offsetHeight + 14))) + "px";
     };
     const cacher = () => { repere.setAttribute("visibility", "hidden"); bulle.hidden = true; };
-    let courant = n - 1;
     const zone = noeud("rect", { x: g, y: 0, width: large + d, height: H - b + 10, fill: "transparent" }, svg);
     const proche = (ev) => {
       const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * L / r.width;
       let k = 0;
-      lignes.forEach((_, i) => { if (Math.abs(x(i) - px) < Math.abs(x(k) - px)) k = i; });
+      o.dates.forEach((_, i) => { if (Math.abs(x(i) - px) < Math.abs(x(k) - px)) k = i; });
       montrer(k);
     };
     zone.addEventListener("pointermove", proche);
@@ -334,25 +433,231 @@
     });
   }
 
-  function statistiques() {
-    const zone = document.getElementById("roiStatsChiffres");
-    if (!zone) return;
-    const lignes = soirees(), n = lignes.length;
-    const moy = (cle) => n ? lignes.reduce((t, l) => t + l[cle], 0) / n : 0;
-    const record = (cle) => lignes.reduce((a, l) => (!a || l[cle] > a[cle] ? l : a), null);
-    const rp = record("participants"), rm = record("matchs");
-    zone.innerHTML = metric(n, "lundis joués") + metric(nombre(moy("participants")), "participants en moyenne")
+  // Tableau : entêtes, lignes (cellules déjà échappées), classe de chaque ligne (gg)
+  function tableauHtml(entetes, lignes) {
+    return '<div class="scroll"><table class="roi-tableau"><thead><tr>' + entetes.map((e) => "<th>" + esc(e) + "</th>").join("")
+      + "</tr></thead><tbody>" + lignes.map(([cls, cells]) => '<tr class="' + cls + '">' + cells.map((c) => "<td>" + c + "</td>").join("") + "</tr>").join("")
+      + "</tbody></table></div>";
+  }
+  const nomCell = (id, marque) => "<b>" + esc(nomDe(id)) + "</b>" + (marque ? ' <span class="tag">' + esc(marque) + "</span>" : "");
+  const evol = (k) => k === null ? "—" : k > 0 ? '<span class="roi-monte">▲ ' + k + "</span>" : k < 0 ? '<span class="roi-baisse">▼ ' + (-k) + "</span>" : '<span class="muted">=</span>';
+
+  function lundis(lignes) {
+    const n = lignes.length, moy = (c) => n ? lignes.reduce((t, l) => t + l[c], 0) / n : 0;
+    const record = (c) => lignes.reduce((a, l) => (!a || l[c] > a[c] ? l : a), null), rp = record("participants"), rm = record("matchs");
+    $("roiStatsChiffres").innerHTML = metric(n, "lundis joués") + metric(nombre(moy("participants")), "participants en moyenne")
       + metric(nombre(moy("matchs")), "matchs en moyenne")
-      + (rp ? metric(rp.participants, "participants au plus (" + date(rp.date).slice(0, 5) + ")") : "")
-      + (rm ? metric(rm.matchs, "matchs au plus (" + date(rm.date).slice(0, 5) + ")") : "");
-    courbe(document.getElementById("roiStatsParticipants"), lignes, "participants", "Participants");
-    courbe(document.getElementById("roiStatsMatchs"), lignes, "matchs", "Matchs");
-    document.getElementById("roiStatsTableau").innerHTML = '<div class="scroll"><table><thead><tr><th>Lundi</th>'
-      + "<th>Participants</th><th>Matchs</th></tr></thead><tbody>"
-      + lignes.map((l) => "<tr><td>" + esc(date(l.date)) + (l.bonus ? ' <span class="tag">bonus</span>' : "") + "</td><td>"
-        + l.participants + "</td><td>" + l.matchs + "</td></tr>").join("")
-      + "<tr><td><b>Moyenne</b></td><td><b>" + esc(nombre(moy("participants"))) + "</b></td><td><b>"
-      + esc(nombre(moy("matchs"))) + "</b></td></tr></tbody></table></div>";
+      + (rp ? metric(rp.participants, "participants au plus (" + court(rp.date) + ")") : "")
+      + (rm ? metric(rm.matchs, "matchs au plus (" + court(rm.date) + ")") : "");
+    const dates = lignes.map((l) => l.date), bonus = lignes.map((l) => l.bonus);
+    graphique($("roiStatsParticipants"), { dates, bonus, unite: "participants", series: [{ nom: "Participants", couleur: SERIE, valeurs: lignes.map((l) => l.participants) }] });
+    graphique($("roiStatsMatchs"), { dates, bonus, unite: "matchs", series: [{ nom: "Matchs", couleur: SERIE, valeurs: lignes.map((l) => l.matchs) }] });
+    graphique($("roiStatsIntensite"), { dates, bonus, unite: "matchs par participant", decimales: 1,
+      series: [{ nom: "Matchs par participant", couleur: SERIE, valeurs: lignes.map((l) => l.intensite) }] });
+    $("roiStatsTableau").innerHTML = tableauHtml(["Lundi", "Participants", "Matchs", "Matchs / participant"],
+      lignes.map((l) => ["", [esc(date(l.date)) + (l.bonus ? ' <span class="tag">bonus</span>' : ""), l.participants, l.matchs, esc(nombre(l.intensite, 1, 1))]])
+        .concat([["", ["<b>Moyenne</b>", "<b>" + esc(nombre(moy("participants"))) + "</b>", "<b>" + esc(nombre(moy("matchs"))) + "</b>",
+          "<b>" + esc(nombre(moy("intensite"), 1, 1)) + "</b>"]]]));
+  }
+
+  function course() {
+    const etapes = officielDansLeTemps(), top = top5(), ids = top.includes("GG") || !DATA.names.GG ? top : top.concat("GG");
+    graphique($("roiStatsCourse"), { dates: etapes.map((e) => e.date), estime: etapes.map((e) => e.estime), unite: "points",
+      series: ids.map((id, i) => ({ nom: nomDe(id), couleur: PALETTE[i], valeurs: etapes.map((e) => e.points[id] || 0) })) });
+  }
+
+  function evolutionRangs() {
+    const etapes = officielDansLeTemps(), der = etapes.at(-1), avant = etapes.at(-2);
+    const debut = etapes.find((e) => (new Date(der.date) - new Date(e.date)) / 864e5 <= 28) || etapes[0];
+    const ids = Object.keys(der.points).filter((id) => der.points[id] > 0)
+      .sort((a, b) => der.rangs[a] - der.rangs[b] || nomDe(a).localeCompare(nomDe(b), "fr"));
+    const rang = (e, id) => (e.points[id] || 0) > 0 ? e.rangs[id] : null;
+    const gain = (e, id) => rang(e, id) === null ? null : rang(e, id) - der.rangs[id];
+    const meilleur = (e) => {
+      const g = ids.map((id) => [id, gain(e, id)]).filter(([, k]) => k !== null && k > 0), max = Math.max(0, ...g.map(([, k]) => k));
+      return max ? [max, g.filter(([, k]) => k === max).map(([id]) => nomDe(id))] : null;
+    };
+    const m4 = debut !== der ? meilleur(debut) : null, m1 = avant ? meilleur(avant) : null;
+    const qui = (noms) => noms.slice(0, 3).join(", ") + (noms.length > 3 ? " et " + (noms.length - 3) + " autres" : "");
+    const tuile = (m, quand) => metric("+" + m[0], (m[0] > 1 ? "places gagnées " : "place gagnée ") + quand + " : " + qui(m[1]));
+    let html = '<div class="metrics">' + (m4 ? tuile(m4, "depuis le " + court(debut.date)) : "")
+      + (m1 ? tuile(m1, "au dernier lundi") : "") + "</div>";
+    html += tableauHtml(["Joueur"].concat(etapes.map((e) => court(e.date) + (e.estime ? " (est.)" : ""))).concat(["Depuis le " + court(debut.date)]),
+      ids.map((id) => [id === "GG" ? "gg" : "", [nomCell(id)].concat(etapes.map((e) => rang(e, id) === null ? "—" : String(rang(e, id)))).concat([evol(gain(debut, id))])]));
+    $("roiStatsRangs").innerHTML = html;
+  }
+
+  function exploitsTries() {
+    return duels().filter((e) => e.ecart >= SEUIL_EXPLOIT).sort((a, b) => b.ecart - a.ecart || b.date.localeCompare(a.date));
+  }
+
+  function sectionExploits() {
+    const zone = $("roiStatsExploits"), tous = duels(), releves = (DATA.virtualPoints || []).slice().sort(parDate);
+    if (!releves.length) { zone.innerHTML = '<p class="notice">Points virtuels pas encore relevés : les exploits s’afficheront à la prochaine mise à jour.</p>'; return; }
+    const ex = exploitsTries(), pts = (v) => nombre(v, 1, 1);
+    const sans = Object.keys(DATA.names).filter((id) => sportMatches().some((m) => m.winner === id || m.loser === id)
+      && releves.every((r) => typeof r.points[id] !== "number"));
+    const departages = tous.filter((e) => e.ecart !== 0), favoris = departages.filter((e) => e.ecart < 0).length;
+    const dernier = derniere(), duJour = ex.filter((e) => e.date === dernier);
+    let html = '<p class="muted">Victoire contre un joueur qui a au moins ' + SEUIL_EXPLOIT + " points virtuels de plus. Points virtuels du club relevés le "
+      + releves.map((r) => esc(date(r.date))).join(", ") + (sans.length ? " ; sans points virtuels : " + sans.map((id) => esc(nomDe(id))).join(", ") : "") + ".</p>";
+    html += '<div class="metrics">' + metric(ex.length, "exploits (sur " + tous.length + " matchs)")
+      + (departages.length ? metric(Math.round(100 * favoris / departages.length) + " %", "des matchs gagnés par le mieux classé") : "")
+      + (duJour.length ? metric("+" + pts(duJour[0].ecart), "plus gros exploit du " + court(dernier) + " : " + nomDe(duJour[0].gagnant)) : "") + "</div>";
+    if (ex.length) {
+      html += '<div class="roi-podium">' + ex.slice(0, 3).map((e, i) => '<div class="roi-exploit roi-exploit-' + (i + 1) + '"><span class="roi-medaille">'
+        + ["🥇", "🥈", "🥉"][i] + '</span><strong>+' + esc(pts(e.ecart)) + " points</strong><span><b>" + esc(nomDe(e.gagnant)) + "</b> (" + esc(pts(e.pg))
+        + ") bat <b>" + esc(nomDe(e.perdant)) + "</b> (" + esc(pts(e.pp)) + ")</span><small>lundi " + esc(date(e.date)) + "</small></div>").join("") + "</div>";
+    }
+    const parJoueur = {};
+    for (const e of tous) {
+      if (e.ecart <= 0) continue;
+      const j = parJoueur[e.gagnant] || (parJoueur[e.gagnant] = { perfs: 0, exploits: 0, max: 0 });
+      j.perfs++;
+      if (e.ecart >= SEUIL_EXPLOIT) j.exploits++;
+      j.max = Math.max(j.max, e.ecart);
+    }
+    const pv = pointsVirtuels(), ids = Object.keys(parJoueur).sort((a, b) => parJoueur[b].exploits - parJoueur[a].exploits || parJoueur[b].max - parJoueur[a].max);
+    if (ids.length) {
+      html += "<h4>Par joueur</h4>" + tableauHtml(["Joueur", "Points virtuels", "Exploits", "Victoires contre mieux classé", "Plus gros écart"],
+        ids.map((id) => [id === "GG" ? "gg" : "", [nomCell(id), esc(pts(pv(id, dernier))), parJoueur[id].exploits, parJoueur[id].perfs, "+" + esc(pts(parJoueur[id].max))]]));
+    }
+    if (ex.length) {
+      html += "<details><summary>Tous les exploits (" + ex.length + ")</summary>" + tableauHtml(["Lundi", "Vainqueur", "Battu", "Écart"],
+        ex.map((e) => [e.gagnant === "GG" ? "gg" : "", [esc(court(e.date)), esc(nomDe(e.gagnant)) + " (" + esc(pts(e.pg)) + ")", esc(nomDe(e.perdant)) + " (" + esc(pts(e.pp)) + ")",
+          "<b>+" + esc(pts(e.ecart)) + "</b>"]])) + "</details>";
+    }
+    zone.innerHTML = html;
+  }
+
+  function bilanTop5() {
+    const top = new Set(top5()), b = {};
+    for (const m of sportMatches()) {
+      if (top.has(m.loser)) (b[m.winner] || (b[m.winner] = { v: 0, d: 0 })).v++;
+      if (top.has(m.winner)) (b[m.loser] || (b[m.loser] = { v: 0, d: 0 })).d++;
+    }
+    const pct = (r) => r.v / (r.v + r.d);
+    const ids = Object.keys(b).sort((a, c) => pct(b[c]) - pct(b[a]) || (b[c].v + b[c].d) - (b[a].v + b[a].d) || nomDe(a).localeCompare(nomDe(c), "fr"));
+    $("roiStatsTop5").innerHTML = '<p class="muted">Top 5 de l’officiel estimé : ' + [...top].map((id) => esc(nomDe(id))).join(", ") + ".</p>"
+      + tableauHtml(["Joueur", "V", "D", "% V"], ids.map((id) => [id === "GG" ? "gg" : "", [nomCell(id, top.has(id) ? "top 5" : ""), b[id].v, b[id].d,
+        "<b>" + Math.round(100 * pct(b[id])) + " %</b>"]]));
+  }
+
+  function assiduite() {
+    const feuilles = DATA.sheets.slice().sort(parDate), presents = feuilles.map((f) => new Set(presentsDe(f)));
+    const off = Object.fromEntries(officialStats().map((p) => [p.id, p]));
+    const ids = [...new Set(Object.keys(off).filter((id) => off[id].presence > 0).concat(presents.flatMap((s) => [...s])))];
+    const lignes = ids.map((id) => {
+      const la = presents.map((s) => s.has(id));
+      let max = 0, run = 0;
+      for (const p of la) { run = p ? run + 1 : 0; max = Math.max(max, run); }
+      return { id, saison: off[id] ? off[id].presence : la.filter(Boolean).length, depuis: la.filter(Boolean).length, la, max, enCours: run };
+    }).sort((a, b) => b.saison - a.saison || b.depuis - a.depuis || nomDe(a.id).localeCompare(nomDe(b.id), "fr"));
+    $("roiStatsAssiduite").innerHTML = '<p class="muted">Lundis : présences de la saison (classement officiel estimé). Depuis le '
+      + esc(court(feuilles[0].date)) + " : ● présent, ○ absent, une marque par lundi ; séries de lundis d’affilée.</p>"
+      + tableauHtml(["Joueur", "Lundis", "Depuis le " + court(feuilles[0].date), "Plus longue série", "Série en cours"],
+        lignes.map((l) => [l.id === "GG" ? "gg" : "", [nomCell(l.id), "<b>" + l.saison + "</b>", '<span class="roi-points">' + l.la.map((p) => (p ? "●" : "○")).join("") + "</span>",
+          l.max, l.enCours || "—"]]));
+  }
+
+  function seriesSoirees() {
+    const feuilles = DATA.sheets.slice().sort(parDate), res = {};
+    for (const f of feuilles) {
+      for (const id of presentsDe(f)) {
+        const ms = DATA.matches.filter((m) => m.date === f.date);
+        const v = ms.filter((m) => m.winner === id).length, d = ms.filter((m) => m.loser === id).length;
+        (res[id] || (res[id] = [])).push({ date: f.date, v, d });
+      }
+    }
+    const lignes = Object.entries(res).filter(([, s]) => s.some((x) => x.v + x.d > 0)).map(([id, s]) => {
+      let max = 0, run = 0;
+      for (const x of s) { run = x.v > x.d ? run + 1 : 0; max = Math.max(max, run); }
+      const best = s.reduce((a, x) => (!a || x.v > a.v || (x.v === a.v && x.d < a.d) || (x.v === a.v && x.d === a.d && x.date > a.date) ? x : a), null);
+      return { id, max, enCours: run, sans: s.filter((x) => x.v > 0 && x.d === 0).length, best };
+    }).sort((a, b) => b.max - a.max || b.sans - a.sans || b.best.v - a.best.v || nomDe(a.id).localeCompare(nomDe(b.id), "fr"));
+    $("roiStatsSeries").innerHTML = tableauHtml(["Joueur", "Soirées gagnantes d’affilée", "En cours", "Soirées sans défaite", "Meilleure soirée"],
+      lignes.map((l) => [l.id === "GG" ? "gg" : "", [nomCell(l.id), "<b>" + l.max + "</b>", l.enCours || "—", l.sans,
+        esc(l.best.v + " V – " + l.best.d + " D (" + court(l.best.date) + ")")]]));
+  }
+
+  function statistiques() {
+    if (!$("roiStatsChiffres")) return;
+    const etapes = [lundis.bind(null, soirees()), course, evolutionRangs, sectionExploits, bilanTop5, assiduite, seriesSoirees];
+    for (const f of etapes) {
+      try { f(); } catch (e) { console.error("Statistiques :", e); }
+    }
+  }
+
+  /* Image de l'onglet (téléchargeable avec les autres) : chiffres, participants, matchs, plus gros exploits */
+  function courbeToile(g, x0, y0, w, h, dates, bonus, valeurs, titre) {
+    ecrire(g, titre, x0, y0 + 18, w, 30, true, TEXTE);
+    const top = y0 + 56, bas = y0 + h - 56, gauche = x0 + 56, droite = x0 + w - 60, n = dates.length;
+    const [ticks, haut] = graduations(Math.max(...valeurs)), X = (i) => gauche + (n > 1 ? i * (droite - gauche) / (n - 1) : (droite - gauche) / 2);
+    const Y = (v) => top + (bas - top) * (1 - v / haut);
+    for (const v of ticks) {
+      g.fillStyle = GRILLE; g.fillRect(gauche, Math.round(Y(v)), droite - gauche, 2);
+      ecrire(g, nombre(v), x0, Y(v), 46, 20, false, GRIS, "right");
+    }
+    const pas = Math.max(1, Math.ceil(n / Math.floor((droite - gauche) / 90)));
+    dates.forEach((dt, i) => {
+      if (i % pas && i !== n - 1) return;
+      ecrire(g, court(dt), X(i) - 45, bas + 24, 90, 20, false, GRIS, "center");
+      if (bonus[i]) ecrire(g, "bonus", X(i) - 45, bas + 46, 90, 17, false, GRIS, "center");
+    });
+    g.beginPath();
+    valeurs.forEach((v, i) => (i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v))));
+    g.lineTo(X(n - 1), Y(0)); g.lineTo(X(0), Y(0)); g.closePath();
+    g.fillStyle = "rgba(37,125,224,0.1)"; g.fill();
+    g.beginPath();
+    valeurs.forEach((v, i) => (i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v))));
+    g.strokeStyle = SERIE; g.lineWidth = 4; g.lineJoin = "round"; g.lineCap = "round"; g.stroke();
+    valeurs.forEach((v, i) => {
+      g.beginPath(); g.arc(X(i), Y(v), 9, 0, 2 * Math.PI); g.fillStyle = "#fff"; g.fill();
+      g.beginPath(); g.arc(X(i), Y(v), 6.5, 0, 2 * Math.PI); g.fillStyle = SERIE; g.fill();
+    });
+    const rec = valeurs.reduce((k, v, i) => (v > valeurs[k] ? i : k), 0);
+    ecrire(g, nombre(valeurs[n - 1]), X(n - 1) + 14, Y(valeurs[n - 1]), 50, 24, true, TEXTE);
+    if (rec !== n - 1) ecrire(g, nombre(valeurs[rec]), X(rec) - 40, Y(valeurs[rec]) - 24, 80, 24, true, TEXTE, "center");
+  }
+
+  function imageStatistiques() {
+    const lignes = soirees(), n = lignes.length, ex = exploitsTries().slice(0, 3);
+    const moy = (c) => n ? lignes.reduce((t, l) => t + l[c], 0) / n : 0;
+    const rp = lignes.reduce((a, l) => (!a || l.participants > a.participants ? l : a), null), rm = lignes.reduce((a, l) => (!a || l.matchs > a.matchs ? l : a), null);
+    const tuiles = [[n, "lundis joués"], [nombre(moy("participants")), "participants en moyenne"], [nombre(moy("matchs")), "matchs en moyenne"],
+      [rp ? rp.participants : "—", "participants au plus" + (rp ? " (" + court(rp.date) + ")" : "")], [rm ? rm.matchs : "—", "matchs au plus" + (rm ? " (" + court(rm.date) + ")" : "")]];
+    const hEx = ex.length ? 70 + ex.length * 96 : 0;
+    const [c, g] = toile(150 + 24 + 2 * 150 + 20 + 2 * 380 + hEx + 120);
+    let y = bandeau(g, "Statistiques", "du " + date(DATA.sheets[0].date) + " au " + date(derniere()) + " (" + n + " lundis)") + 24;
+    tuiles.forEach(([v, l], i) => {
+      const ligne = i < 3 ? 0 : 1, parLigne = ligne ? 2 : 3, k = ligne ? i - 3 : i, lw = (L - 2 * M - (parLigne - 1) * 16) / parLigne;
+      const x = M + k * (lw + 16), yy = y + ligne * 150;
+      g.fillStyle = "#f0f5fa"; g.beginPath(); g.roundRect(x, yy, lw, 134, 14); g.fill();
+      ecrire(g, v, x + 22, yy + 50, lw - 44, 48, true, "#17446a");
+      ecrire(g, l, x + 22, yy + 102, lw - 44, 22, false, TEXTE);
+    });
+    y += 300 + 20;
+    const dates = lignes.map((l) => l.date), bonus = lignes.map((l) => l.bonus);
+    courbeToile(g, M, y, L - 2 * M, 360, dates, bonus, lignes.map((l) => l.participants), "Participants chaque lundi");
+    y += 380;
+    courbeToile(g, M, y, L - 2 * M, 360, dates, bonus, lignes.map((l) => l.matchs), "Matchs chaque lundi");
+    y += 380;
+    if (ex.length) {
+      ecrire(g, "⭐ Les plus gros exploits (points virtuels)", M, y + 24, L - 2 * M, 30, true, TEXTE);
+      y += 60;
+      ex.forEach((e, i) => {
+        g.fillStyle = ["#fff6d8", "#f1f4f7", "#fbeee3"][i]; g.beginPath(); g.roundRect(M, y, L - 2 * M, 84, 14); g.fill();
+        ecrire(g, ["🥇", "🥈", "🥉"][i], M + 16, y + 42, 50, 36, false, TEXTE);
+        ecrire(g, "+" + nombre(e.ecart, 1, 1), M + 72, y + 30, 200, 30, true, "#17446a");
+        ecrire(g, "lundi " + court(e.date), M + 72, y + 62, 200, 20, false, GRIS);
+        ecrire(g, nomDe(e.gagnant) + " (" + nombre(e.pg, 1, 1) + ")", M + 280, y + 28, L - 2 * M - 296, 25, true, TEXTE);
+        ecrire(g, "bat " + nomDe(e.perdant) + " (" + nombre(e.pp, 1, 1) + ")", M + 280, y + 60, L - 2 * M - 296, 23, false, TEXTE);
+        y += 96;
+      });
+    }
+    pied(g, y + 14, ["Participants : joueurs comptés présents. Matchs : rencontres retenues.",
+                     "Exploit : victoire contre un joueur d'au moins " + SEUIL_EXPLOIT + " points virtuels de plus."]);
+    return c;
   }
 
   let attente = null;
@@ -361,10 +666,13 @@
     attente = setTimeout(() => { if (!document.getElementById("stats").hidden) statistiques(); }, 200);
   });
 
-  window.roiImages = { afficher, imageClassement, imageOfficiel, imageComparaison, statistiques, soirees };
+  window.roiImages = { afficher, imageClassement, imageOfficiel, imageComparaison, imageStatistiques, statistiques, soirees,
+    officielDansLeTemps, duels, exploitsTries };
   document.addEventListener("click", (e) => {
     if (e.target.closest('[data-tab="images"]')) setTimeout(afficher, 0);
     if (e.target.closest('[data-tab="stats"]')) setTimeout(statistiques, 0);
+    const aller = e.target.closest("[data-aller]");
+    if (aller) document.getElementById(aller.dataset.aller).scrollIntoView({ behavior: "smooth", block: "start" });
     if (e.target.closest("#roiImagesTout")) {
       for (const a of document.querySelectorAll("#roiImagesListe a[download]")) a.click();
     }

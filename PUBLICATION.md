@@ -595,7 +595,21 @@ chaque semaine par Claude au lieu de ChatGPT. /lundi/ reste tel quel (rien n'y e
 - **Onglet « 📊 Statistiques »** (01/12/2026) : chiffres (lundis joués, participants et matchs en moyenne,
   records), courbe des **participants** de chaque lundi (joueurs comptés présents : lignes barrées ou
   annulées exclues) et courbe des **matchs** (rencontres retenues), soirées bonus signalées ; toucher une
-  courbe affiche la valeur du lundi le plus proche ; tableau de tous les lundis avec la moyenne.
+  courbe affiche la valeur du lundi le plus proche ; tableau de tous les lundis avec la moyenne. Depuis le
+  01/12/2026, aussi (boutons en haut de l'onglet pour y aller) : **intensité** (matchs joués par participant :
+  2 × matchs ÷ participants) ; **🏁 course au titre** (points au classement officiel du top 5 de l'officiel
+  estimé et de GG : PDF publiés, puis estimation en points creux) ; **📈 évolution du rang** (rang officiel à
+  chaque date, plus forte progression sur 4 semaines et au dernier lundi) ; **⭐ exploits** d'après le
+  **classement virtuel du club** (victoire contre un joueur d'au moins 100 points virtuels de plus : podium,
+  par joueur, liste complète ; part des matchs gagnés par le mieux classé) ; **🎯 bilan contre le top 5** ;
+  **📅 assiduité** (lundis de la saison, présences depuis le premier lundi suivi, séries) ; **🔥 séries**
+  (comptées en soirées : l'ordre des matchs dans la soirée n'est pas sur la feuille). L'image « Statistiques »
+  (chiffres, deux courbes, trois plus gros exploits) est dans l'onglet Images.
+- Points virtuels des exploits : relevé dans les données de la page (`virtualPoints`, un par date ; un lundi
+  prend le relevé du jour ou d'avant), fait chaque semaine à partir des données « virtuel » de ggping
+  (`v2/donnees/virtuel.json.chiffre`, clé du club) : `python -m ttvaires.roi_du_lundi virtuels donnees.json
+  virtuel.json --date AAAA-MM-JJ` (noms rapprochés sans accents ni ordre ; homonymes et joueurs hors du club
+  sans points, listés).
 - Outil des contrôles (sans aucune donnée réelle) : `python -m ttvaires.roi_du_lundi extraire page.html
   donnees.json`, `injecter page.html donnees.json nouvelle.html`, `verifier donnees.json --joueur GG`
   (rencontres et points par soirée, total, officiel estimé, anomalies : rencontre en double, joueur absent
