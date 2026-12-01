@@ -1,6 +1,7 @@
 """Roi du lundi : outil de mise à jour de la page de l'espace /mardi/ (et /lundi/).
 
-Le « Roi du lundi » est une compétition interne du club, le lundi soir : chaque joueur présent rencontre qui il veut,
+Le « Marathonien du lundi » (appelé « Roi du lundi » jusqu'au 01/12/2026 : gagne le plus assidu, qui vient le plus
+de lundis et joue le plus de matchs, pas forcément le meilleur) est une compétition interne du club, le lundi soir : chaque joueur présent rencontre qui il veut,
 les résultats sont notés sur une feuille (grille joueurs × joueurs, photographiée), et un classement est publié par le
 club en PDF de temps en temps. La page (une application HTML autonome, créée d'abord avec ChatGPT, 13 onglets) garde
 toutes ses données dans <script id="sourceData" type="application/json"> ; elle calcule tout le reste elle-même.
@@ -64,7 +65,7 @@ BLOCS_STATS = [
      '<div id="roiStatsExploits" class="generated"></div>', False),
     (("roiS-niveau", "📊 Niveau"), '<h3 id="roiS-niveau">📊 Niveau et lundi</h3><h4>Surperformance</h4>'
      '<div id="roiStatsNiveau" class="generated"></div>', False),
-    (None, '<h4>Assiduité ou niveau</h4><p class="muted">Chaque joueur selon ses points virtuels et ses points au roi du lundi : en '
+    (None, '<h4>Assiduité ou niveau</h4><p class="muted">Chaque joueur selon ses points virtuels et ses points au classement : en '
      'haut à gauche, les assidus qui grimpent grâce à leur présence ; en bas à droite, les forts joueurs qui viennent peu. Touche '
      'un point pour le détail.</p><div id="roiStatsNuage" class="roi-courbe generated"></div>', True),
     (("roiS-top5", "🎯 Top 5"), '<h3 id="roiS-top5">🎯 Bilan contre le top 5</h3><div id="roiStatsTop5" class="generated"></div>', False),
@@ -160,8 +161,17 @@ def injecter(html, donnees):
     return DONNEES.sub(lambda m: m.group(1) + texte + m.group(3), html, count=1)
 
 
+# 01/12/2026 : le nom de la compétition dans la page (titre, en-tête, fichiers exportés) ; les dates du titre et des
+# fichiers changent chaque semaine, d'où des motifs plutôt que des textes exacts
+NOM = "Le Marathonien du lundi"
+RENOMMAGES = [(re.compile(r"<title>(?:Le )?[Rr]oi du [Ll]undi"), "<title>" + NOM), (re.compile(r"<h1>Le [Rr]oi du [Ll]undi</h1>"),
+              f"<h1>{NOM}</h1>"), (re.compile(r'"Roi_du_Lundi_'), '"Marathonien_du_Lundi_')]
+
+
 def corriger(html):
-    """La page avec les corrections de l'application (CORRECTIONS), chacune une seule fois."""
+    """La page avec les corrections de l'application (CORRECTIONS), chacune une seule fois, et le nouveau nom."""
+    for motif, nouveau in RENOMMAGES:
+        html = motif.sub(nouveau, html)
     for avant, apres in CORRECTIONS:
         if apres in html:
             continue
@@ -459,7 +469,7 @@ def bilan(donnees, joueur=None):
 
 
 def main(arguments=None):
-    p = argparse.ArgumentParser(prog="python -m ttvaires.roi_du_lundi", description="Roi du lundi : données de la page")
+    p = argparse.ArgumentParser(prog="python -m ttvaires.roi_du_lundi", description="Marathonien du lundi (ex-roi du lundi) : données de la page")
     s = p.add_subparsers(dest="action", required=True)
     e = s.add_parser("extraire")
     e.add_argument("page", type=Path)

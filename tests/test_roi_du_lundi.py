@@ -307,3 +307,19 @@ def test_version_legere_pour_lundi_sans_mot_de_passe():
     js = roi.IMAGES_JS.read_text(encoding="utf-8")
     assert '.filter(([nom]) => !(LEGER && nom === "officiel-estime"));' in js  # pas d'image de l'officiel estimé
     assert 'const cls = (id) => (!LEGER && id === "GG" ? "gg" : "");' in js
+
+
+def test_nouveau_nom_marathonien_du_lundi():
+    """01/12/2026 : « Roi du lundi » devient « Le Marathonien du lundi » (gagne le plus assidu, qui joue le plus de
+    matchs) : titre, en-tête et fichiers exportés de la page, bandeau et fichiers des images, textes des statistiques."""
+    page = ('<html><head><title>Roi du lundi — 30 novembre 2026</title></head><body><header><h1>Le Roi du lundi</h1></header>'
+            '<script>download(x,"Roi_du_Lundi_30_Novembre_Mobile.html");download(y,"Roi_du_Lundi_Sauvegarde_30_Novembre.json");'
+            + "\n".join(a for a, _ in roi.CORRECTIONS) + "</script></body></html>")
+    une = roi.corriger(page)
+    assert "<title>Le Marathonien du lundi — 30 novembre 2026</title>" in une and "<h1>Le Marathonien du lundi</h1>" in une
+    assert '"Marathonien_du_Lundi_30_Novembre_Mobile.html"' in une and "Roi" not in une and roi.corriger(une) == une
+    js = roi.IMAGES_JS.read_text(encoding="utf-8")
+    assert 'const NOM = "Le Marathonien du lundi";' in js and 'ecrire(g, "🏃 " + NOM' in js
+    assert 'fichier = "Marathonien_du_lundi_" + nom' in js
+    assert not re.search(r"\b[Rr]oi du lundi\b|👑|au roi", js)
+    assert "roi du lundi" not in roi.panneau_stats().lower() and "roi du lundi" not in roi.panneau_stats(True).lower()

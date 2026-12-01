@@ -952,3 +952,8 @@ Pas d'onglet dans l'application pour l'instant.
   retirés, fonctions de l'application vidées, notes retirées du code et des données, choix de départ neutres,
   noindex, témoin du club), ressources : espaces « public » (scellé dans le dépôt, publié en clair) et copier_espace.
   Vérifié dans Chromium : 8 onglets, 3 images, aucun surlignage, aucune erreur ; /mardi/ inchangée (15 onglets).
+- Nouveau nom (01/12) : « enlève toute notion de Roi du lundi, remplace par L'assidu du lundi ou propose un meilleur terme,
+  qui montre que ce n'est pas forcément le meilleur qui gagne mais le plus assidu, qui vient le plus de lundis et fait le
+  plus de matchs » → proposés : marathonien, assidu, pilier, increvable ; choisi « Le Marathonien du lundi » 🏃 (sans
+  nouvel APK). roi_du_lundi.RENOMMAGES (titre, en-tête, fichiers exportés), NOM des images, textes des statistiques
+  (« points au classement »), titres des espaces, liens administrateur de la v2 ; /lundisav/ gardée telle quelle.

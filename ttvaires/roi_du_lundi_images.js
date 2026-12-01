@@ -1,9 +1,10 @@
-/* Roi du lundi : onglets « Images » et « Statistiques » (01/12/2026). Trois images pour le téléphone, dessinées dans la page
+/* Marathonien du lundi : onglets « Images » et « Statistiques » (01/12/2026). Trois images pour le téléphone, dessinées dans la page
    avec les calculs de l'application elle-même (stats, officialStats, rank, sportStats…) : mêmes valeurs
-   que les onglets. Ajouté à la page par ttvaires/roi_du_lundi.py (avec_images) ; aucune donnée ici.
+   que les onglets. Ajouté à la page par l’outil du club (avec_images) ; aucune donnée ici.
    Les images restent dans la page de /mardi/ (mot de passe de /lundi/) : rien n'est publié ailleurs. */
 (() => {
   "use strict";
+  const NOM = "Le Marathonien du lundi";  // 01/12/2026 : gagne le plus assidu, qui joue le plus de matchs
   const L = 1080, M = 24, POLICE = "system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
   // Version légère (/lundi/ sans mot de passe, 01/12/2026) : rien sur le classement officiel estimé, personne mis en avant
   const LEGER = !!window.ROI_LEGER;
@@ -43,7 +44,7 @@
 
   function bandeau(g, titre, sousTitre) {
     g.fillStyle = C.bandeau; g.fillRect(0, 0, L, 150);
-    ecrire(g, "👑 Le Roi du lundi", M, 52, L - 2 * M, 46, true, "#ffffff");
+    ecrire(g, "🏃 " + NOM, M, 52, L - 2 * M, 46, true, "#ffffff");
     ecrire(g, titre + " · " + sousTitre, M, 112, L - 2 * M, 27, false, C.sousTitre);
     return 150;
   }
@@ -101,7 +102,7 @@
       { titre: "Rang", largeur: 80, rang: true },
       { titre: "Joueur", largeur: 0, align: "left", gras: true, valeur: (p) => p.name },
       { titre: "Points", largeur: 104, gras: true, valeur: (p) => nombre(p.points) },
-      // Moy : soirée bonus ramenée au barème normal (onglet Classement, roi_du_lundi.CORRECTIONS)
+      // Moy : soirée bonus ramenée au barème normal (onglet Classement, corrections de l’application)
       { titre: "Moy", largeur: 90, valeur: (p) => nombre(p.normalAverage, 1, 1) },
       { titre: "Matchs", largeur: 104, valeur: (p) => p.matches },
       { titre: "Moy M", largeur: 100, valeur: (p) => nombre(p.matchAverage, 1, 1) },
@@ -198,7 +199,7 @@
       const fig = document.createElement("figure");
       fig.className = "roi-image";
       try {
-        const url = faire().toDataURL("image/png"), fichier = "Roi_du_lundi_" + nom + "_" + jour + ".png";
+        const url = faire().toDataURL("image/png"), fichier = "Marathonien_du_lundi_" + nom + "_" + jour + ".png";
         fig.innerHTML = '<figcaption><b>' + esc(titre) + '</b><a class="roi-telecharger" download="' + esc(fichier)
           + '" href="' + url + '">Télécharger</a></figcaption><img alt="' + esc(titre) + '" src="' + url + '">';
       } catch (e) {
@@ -737,7 +738,7 @@
     nuage();
   }
 
-  // 5. Assiduité ou niveau : points virtuels (axe horizontal), points au roi du lundi (vertical), couleur = lundis
+  // 5. Assiduité ou niveau : points virtuels (axe horizontal), points au classement (vertical), couleur = lundis
   const BLEUS = ["#84b9f3", "#519ced", "#257de0", "#1b64be", "#0f4a96"];  // de peu de lundis à beaucoup (rampe bleue)
   function nuage() {
     if (!$("roiStatsNuage")) return;
@@ -759,7 +760,7 @@
     const x0 = Math.floor(Math.min(...xs) / pasX) * pasX, x1 = Math.ceil(Math.max(...xs) / pasX) * pasX;
     const X = (v) => g + (L - g - d) * (v - x0) / Math.max(1, x1 - x0), Y = (v) => h + (H - h - b) * (1 - v / hautY);
     const svg = noeud("svg", { width: L, height: H, viewBox: `0 0 ${L} ${H}`, role: "img", tabindex: 0,
-      "aria-label": "Points virtuels et points au roi du lundi : " + joueurs.map((j) => nomDe(j.id) + " " + nombre(j.x) + " / " + j.y).join(", ") }, boite);
+      "aria-label": "Points virtuels et points au classement : " + joueurs.map((j) => nomDe(j.id) + " " + nombre(j.x) + " / " + j.y).join(", ") }, boite);
     svg.style.display = "block";
     for (const v of ty) {
       noeud("line", { x1: g, x2: L - d, y1: Y(v), y2: Y(v), stroke: GRILLE, "stroke-width": 1 }, svg);
@@ -770,7 +771,7 @@
       texte(svg, X(v), H - b + 18, nombre(v), { "text-anchor": "middle" });
     }
     texte(svg, L - d, H - 6, "points virtuels →", { "text-anchor": "end", "font-size": 11 });
-    texte(svg, 4, 14, "↑ points au roi du lundi", { "font-size": 11 });
+    texte(svg, 4, 14, "↑ points au classement", { "font-size": 11 });
     const places = [];
     joueurs.sort((a, c) => c.y - a.y).forEach((j) => {
       noeud("circle", { cx: X(j.x), cy: Y(j.y), r: 6, fill: teinte(j.lundis), stroke: "#fff", "stroke-width": 2 }, svg);
@@ -800,7 +801,7 @@
       bulle.textContent = "";
       const fort = document.createElement("b");
       fort.textContent = nomDe(j.id);
-      bulle.append(fort, document.createTextNode(nombre(j.x, 1, 1) + " points virtuels · " + j.y + " points au roi · " + j.lundis + " lundis"));
+      bulle.append(fort, document.createTextNode(nombre(j.x, 1, 1) + " points virtuels · " + j.y + " points au classement · " + j.lundis + " lundis"));
       bulle.hidden = false;
       const lb = bulle.offsetWidth, haut0 = leg.offsetHeight + 4;
       bulle.style.left = Math.min(Math.max(0, X(j.x) - lb / 2), L - lb) + "px";
@@ -810,7 +811,7 @@
     zone.addEventListener("pointerdown", proche);
     zone.addEventListener("pointerleave", (ev) => { if (ev.pointerType === "mouse") bulle.hidden = true; });
     const tableau = document.createElement("details");
-    tableau.innerHTML = "<summary>Voir le tableau</summary>" + tableauHtml(["Joueur", "Points virtuels", "Points au roi", "Lundis"],
+    tableau.innerHTML = "<summary>Voir le tableau</summary>" + tableauHtml(["Joueur", "Points virtuels", "Points au classement", "Lundis"],
       joueurs.slice().sort((a, c) => c.y - a.y).map((j) => [cls(j.id), [nomCell(j.id), esc(nombre(j.x, 1, 1)), j.y, j.lundis]]));
     boite.append(tableau);
   }

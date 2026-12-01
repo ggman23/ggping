@@ -128,8 +128,8 @@ V2.demarrer({ titre: "CVTT Vaires", sous: "Tennis de table · Vaires-sur-Marne" 
          <span class="grow nom">${esc(d.titre)}</span><span class="puce nouveau">nouveau</span></a>`).join("")}</div>` : "")
     + (V2.admin() ? `<div class="section"><h2>Administration</h2></div><div class="liste">
        <a href="https://ggman23.github.io/ggping/" target="_blank" rel="noopener">${svg("externe")}<span class="grow nom">Lancer une mise à jour du site</span></a>
-       <a href="../lundi/">${svg("etoile")}<span class="grow nom">Le roi du lundi</span></a>
-       <a href="../mardi/">${svg("etoile")}<span class="grow nom">Le roi du lundi (mise à jour du mardi)</span></a>
+       <a href="../lundi/">${svg("etoile")}<span class="grow nom">Le marathonien du lundi (joueurs)</span></a>
+       <a href="../mardi/">${svg("etoile")}<span class="grow nom">Le marathonien du lundi (version complète)</span></a>
        <a href="../club/">${svg("club")}<span class="grow nom">Espace club (site actuel)</span></a></div>` : "")
     + `<p class="petit" style="text-align:center;margin-top:24px">Données du ${V2.MAJ ? esc(V2.dateLongue(V2.MAJ)) + " à " + esc(V2.MAJ.slice(11, 16).replace(":", "h")) : "?"}</p>`;
   for (const a of m.querySelectorAll("[data-mienne]")) a.addEventListener("click", () => V2.ecrire(V2.R.equipe, a.dataset.mienne));

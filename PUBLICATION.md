@@ -524,7 +524,14 @@ et des jeunes, comparaison des clubs et poules du 77 ; simulateur « que faut-il
 disponibilités cochées par les joueurs eux-mêmes et covoiturage (il faudrait un stockage partagé en ligne : à
 décider).
 
-## Espaces à leur propre adresse : /lundi/, /mardi/ et /lundisav/ (le roi du lundi)
+## Espaces à leur propre adresse : /lundi/, /mardi/ et /lundisav/ (le marathonien du lundi)
+
+**Nouveau nom (01/12/2026) : « Le Marathonien du lundi »** 🏃 (avant : « Le roi du lundi ») : gagne le plus assidu,
+celui qui vient le plus de lundis et joue le plus de matchs, pas forcément le meilleur. Dans les pages /lundi/ et
+/mardi/ (titre, en-tête, fichiers exportés), les images (bandeau, noms des fichiers `Marathonien_du_lundi_….png`),
+les statistiques et les liens administrateur de la v2. Pas changés : /lundisav/ (sauvegarde de l'ancienne page,
+telle quelle), l'application Android (page de choix de l'onglet Lundi), le PDF officiel du club, et les noms
+internes du code (`roi_du_lundi.py`…).
 
 **Depuis le 01/12/2026 :**
 

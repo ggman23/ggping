@@ -76,7 +76,7 @@
   {
    "chemin": "lundisav",
    "fichier": "espace-lundisav.html",
-   "titre": "Le roi du lundi (sauvegarde)",
+   "titre": "Ancienne page du lundi (sauvegarde)",
    "taille": 2657284,
    "acces": "MOT_DE_PASSE_LUNDI",
    "cle_publique": "bttA77kufPV6e6WJSl//vE9tydG59dgKtMphA1pHhjE=",
@@ -85,8 +85,8 @@
   {
    "chemin": "mardi",
    "fichier": "espace-mardi.html",
-   "titre": "Le roi du lundi – mise à jour du mardi",
-   "taille": 2720375,
+   "titre": "Le Marathonien du lundi – version complète",
+   "taille": 2720529,
    "acces": "MOT_DE_PASSE_LUNDI",
    "cle_publique": "bttA77kufPV6e6WJSl//vE9tydG59dgKtMphA1pHhjE=",
    "cle_de": "lundi"
@@ -94,8 +94,8 @@
   {
    "chemin": "lundi",
    "fichier": "espace-lundi.html",
-   "titre": "Le roi du lundi",
-   "taille": 137134,
+   "titre": "Le Marathonien du lundi",
+   "taille": 137282,
    "acces": "MOT_DE_PASSE_LUNDI",
    "cle_publique": "bttA77kufPV6e6WJSl//vE9tydG59dgKtMphA1pHhjE=",
    "public": true
