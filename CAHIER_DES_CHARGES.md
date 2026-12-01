@@ -908,3 +908,6 @@ Pas d'onglet dans l'application pour l'instant.
   trois copies comme les autres (témoin du club) ; Retour et ⌂ ramènent au choix ; titre « Mardi · GitHub » sur /mardi/ ;
   un lien vers /mardi/ (v2, lien partagé) ouvre l'onglet Lundi. Principale.java : Onglet.aussi("mardi/"), afficherChoix,
   lien cvtt-appli://ouvrir/<chemin>. Compilé contre la plateforme android-35 avant l'envoi.
+- Roi du lundi (01/12) : « dans l'onglet du classement officiel estimé et dans l'image, le nombre de points moyen : les
+  points divisés par le nombre de présences » → colonne « Moy. / présence » (triable) dans l'onglet, « Moy » dans l'image
+  (une décimale) ; corrections de l'application gardées dans roi_du_lundi.CORRECTIONS (appliquées une seule fois).

@@ -106,3 +106,17 @@ def test_onglet_images_ajoute_une_seule_fois():
         assert titre in js
     with pytest.raises(ValueError):
         roi.avec_images("<html><body></body></html>")
+
+
+def test_corrections_de_l_application():
+    """Moyenne par présence dans le classement officiel estimé (01/12/2026) : ajoutée une seule fois ; page
+    différente de celle prévue : erreur plutôt qu'une correction au mauvais endroit."""
+    (avant, apres), = [c for c in roi.CORRECTIONS if "Moy. / présence" in c[1]]
+    page = "<script>table('officialTable',[" + avant + "</script>"
+    une = roi.corriger(page)
+    assert une.count('label:"Moy. / présence"') == 1 and roi.corriger(une) == une
+    assert "p.points/p.presence" in une
+    with pytest.raises(ValueError):
+        roi.corriger("<script>autre page</script>")
+    js = roi.IMAGES_JS.read_text(encoding="utf-8")
+    assert '{ titre: "Moy", largeur: 130, valeur: (p) => p.presence ? nombre(p.points / p.presence, 1, 1) : "—" }' in js

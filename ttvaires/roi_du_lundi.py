@@ -19,7 +19,7 @@ dépôt. Usage :
     python -m ttvaires.roi_du_lundi extraire page.html donnees.json
     python -m ttvaires.roi_du_lundi injecter page.html donnees.json nouvelle_page.html
     python -m ttvaires.roi_du_lundi verifier donnees.json            (bilan en chiffres et initiales seulement)
-    python -m ttvaires.roi_du_lundi images page.html nouvelle_page.html  (onglet Images : 3 images pour le téléphone)
+    python -m ttvaires.roi_du_lundi images page.html nouvelle_page.html  (corrections de l'application, onglet Images)
 """
 
 import argparse
@@ -47,6 +47,15 @@ STYLE_IMAGES = (
     'height:auto;border:1px solid #dbe3ec;border-radius:8px}.roi-image figcaption{display:flex;align-items:center;'
     'justify-content:space-between;gap:10px;margin:0 0 8px}.roi-telecharger{border:1px solid #b8c9d9;border-radius:8px;'
     'background:white;color:#183c5b;padding:7px 12px;text-decoration:none}.roi-telecharger:hover{background:#e8f2fb}</style>')
+# Corrections de l'application elle-même (code de la page, sans données), appliquées par preparer() : (avant, après).
+# Déjà faites : rien ne change ; texte d'origine introuvable : erreur (la page a changé, à revoir).
+CORRECTIONS = [
+    # 01/12/2026 : moyenne de points par présence dans le classement officiel estimé (total ÷ présences cumulées)
+    ('{key:"basePresence",label:"Prés. PDF"},{key:"presence",label:"Prés. cumulées"}],rows);',
+     '{key:"basePresence",label:"Prés. PDF"},{key:"presence",label:"Prés. cumulées"},{key:"average",'
+     'label:"Moy. / présence",value:p=>p.presence?p.points/p.presence:null,'
+     'render:p=>p.presence?fmt(p.points/p.presence):"—"}],rows);'),
+]
 _ANCIENS = [re.compile(r'<button data-tab="images">.*?</button>', re.S), re.compile(r'<section id="images" class="panel".*?</section>', re.S),
             re.compile(r'<style id="roiImagesStyle">.*?</style>', re.S), re.compile(r'<script id="roiImages">.*?</script>', re.S)]
 
@@ -64,6 +73,22 @@ def injecter(html, donnees):
     if not DONNEES.search(html):
         raise ValueError('bloc <script id="sourceData"> introuvable')
     return DONNEES.sub(lambda m: m.group(1) + texte + m.group(3), html, count=1)
+
+
+def corriger(html):
+    """La page avec les corrections de l'application (CORRECTIONS), chacune une seule fois."""
+    for avant, apres in CORRECTIONS:
+        if apres in html:
+            continue
+        if html.count(avant) != 1:
+            raise ValueError(f"correction impossible, texte introuvable : {avant[:60]}")
+        html = html.replace(avant, apres, 1)
+    return html
+
+
+def preparer(html):
+    """La page prête à publier : corrections de l'application et onglet « Images » (refaire ne change rien)."""
+    return avec_images(corriger(html))
 
 
 def avec_images(html):
@@ -180,7 +205,7 @@ def main(arguments=None):
     i.add_argument("page", type=Path)
     i.add_argument("donnees", type=Path)
     i.add_argument("sortie", type=Path)
-    g = s.add_parser("images", help="ajouter (ou remplacer) l'onglet Images de la page")
+    g = s.add_parser("images", help="corrections de l'application et onglet Images (page prête à publier)")
     g.add_argument("page", type=Path)
     g.add_argument("sortie", type=Path)
     v = s.add_parser("verifier")
@@ -190,7 +215,7 @@ def main(arguments=None):
     if a.action == "extraire":
         a.donnees.write_text(json.dumps(extraire(a.page.read_text(encoding="utf-8")), ensure_ascii=False, indent=1), encoding="utf-8")
     elif a.action == "images":
-        a.sortie.write_text(avec_images(a.page.read_text(encoding="utf-8")), encoding="utf-8")
+        a.sortie.write_text(preparer(a.page.read_text(encoding="utf-8")), encoding="utf-8")
     elif a.action == "injecter":
         a.sortie.write_text(injecter(a.page.read_text(encoding="utf-8"), json.loads(a.donnees.read_text(encoding="utf-8"))),
                             encoding="utf-8")

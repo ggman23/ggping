@@ -115,10 +115,12 @@
     return tableau("Classement officiel estimé", "au " + date(derniere()), [
       { titre: "Rang", largeur: 110, rang: true },
       { titre: "Joueur", largeur: 0, align: "left", gras: true, valeur: (p) => p.name + (p.outsidePDF ? " *" : "") },
-      { titre: "Total", largeur: 170, gras: true, valeur: (p) => nombre(p.points) },
-      { titre: "Lundis", largeur: 170, valeur: (p) => p.presence },
+      { titre: "Total", largeur: 150, gras: true, valeur: (p) => nombre(p.points) },
+      { titre: "Lundis", largeur: 140, valeur: (p) => p.presence },
+      { titre: "Moy", largeur: 130, valeur: (p) => p.presence ? nombre(p.points / p.presence, 1, 1) : "—" },
     ], lignes, ["Estimation non publiée par le club : PDF officiel du " + date(DATA.officialDate) + (ajout ? " + " + ajout : "") + ".",
-                "Lundis : présences cumulées. Rangs ex æquo à égalité de points.",
+                "Lundis : présences cumulées. Moy : total divisé par les lundis.",
+                "Rangs ex æquo à égalité de points.",
                 ...(hors ? ["* Absent du PDF : base confirmée gardée."] : []),
                 ...(zero ? [zero + (zero > 1 ? " autres joueurs du PDF à 0 point, non listés." : " autre joueur du PDF à 0 point, non listé.")] : [])]);
   }
