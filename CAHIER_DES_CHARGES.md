@@ -957,3 +957,5 @@ Pas d'onglet dans l'application pour l'instant.
   plus de matchs » → proposés : marathonien, assidu, pilier, increvable ; choisi « Le Marathonien du lundi » 🏃 (sans
   nouvel APK). roi_du_lundi.RENOMMAGES (titre, en-tête, fichiers exportés), NOM des images, textes des statistiques
   (« points au classement »), titres des espaces, liens administrateur de la v2 ; /lundisav/ gardée telle quelle.
+- /lundi/ (01/12) : « qu'on arrive par défaut sur l'onglet Confrontations » → CORRECTIONS_LEGERES : showTab("h2h") au
+  chargement (seulement /lundi/ ; /mardi/ s'ouvre toujours sur la comparaison mobile).

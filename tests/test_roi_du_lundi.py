@@ -301,6 +301,7 @@ def test_version_legere_pour_lundi_sans_mot_de_passe():
     assert "window.ROI_LEGER=true;" in leger and '<div id="roiStatsCourse"' not in leger and '<div id="roiStatsNuage"' not in leger
     assert '<div id="roiStatsTop5"' in leger and '<div id="roiStatsExploits"' in leger
     assert 'const storeKey="roi-lundi-leger-' in leger
+    assert 'showTab("h2h");' in leger and 'showTab("mobile");' not in leger  # arrivée sur Confrontations
     # La version complète (/mardi/) garde tout
     complet = roi.preparer(_page_application())
     assert "window.ROI_LEGER=true;" not in complet and '<div id="roiStatsCourse"' in complet

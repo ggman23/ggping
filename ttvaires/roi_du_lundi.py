@@ -228,6 +228,8 @@ CORRECTIONS_LEGERES = [
     ('[...(p.excluded||[]),"RR"]', "[...(p.excluded||[])]"),
     # Copie gardée par le navigateur : à part de celle de /mardi/
     ('const storeKey="roi-lundi-complet-', 'const storeKey="roi-lundi-leger-'),
+    # Onglet ouvert à l'arrivée (01/12/2026) : Confrontations (/mardi/ garde la comparaison mobile)
+    ('validData(DATA);populate();renderAll();showTab("mobile");', 'validData(DATA);populate();renderAll();showTab("h2h");'),
 ]
 NOTES_DANS_LE_CODE = [re.compile(r"const opponentNotes=\{.*?\};", re.S), re.compile(r"'Provisoire : [^']*'")]
 DONNEES_PRIVEES = ["routePrefs", "projectionPrefs", "audit30", "pending23", "officialHistory", "mobileComparison"]

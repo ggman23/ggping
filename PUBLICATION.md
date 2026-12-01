@@ -539,7 +539,7 @@ internes du code (`roi_du_lundi.py`…).
   mot de passe de /lundi/ (secret `MOT_DE_PASSE_LUNDI`).
 - **/lundi/** : la version pour les joueurs du roi du lundi, **sans mot de passe** : la même page que /mardi/
   sans les onglets classement officiel estimé, projections, parcours de soirée, mémo téléphone, feuilles &
-  photos, contrôles et sauvegarde ; personne n'y est surligné ; dans les images et les statistiques, rien qui
+  photos, contrôles et sauvegarde ; elle s'ouvre sur l'onglet Confrontations ; personne n'y est surligné ; dans les images et les statistiques, rien qui
   montre le classement officiel estimé (pas d'image de l'officiel estimé, ni course au titre, écart au leader,
   évolution du rang ou nuage ; le top 5 est celui de l'onglet Classement ; l'assiduité compte les lundis
   depuis le 02/11). Les notes personnelles (mémo, parcours, notes sur les adversaires, décisions, photos et
