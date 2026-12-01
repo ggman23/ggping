@@ -346,6 +346,11 @@ def _bas(img, texte):
 
 GABARIT = Path(__file__).with_name("gabarit_top_club.html")
 LOGO_FOURNI = Path(__file__).with_name("logo_club.png")
+# QR code à droite du titre (02/12/2026, à la place du second logo) : ouvre l'affiche dans l'espace club (site GitHub,
+# mot de passe du club). Image faite une fois (segno, correction d'erreur M, version 4 : gros modules, facile à scanner
+# imprimé) : la refaire si l'adresse change.
+ADRESSE_QR = "https://ggman23.github.io/ggping/club/#top_club.png"
+QR = Path(__file__).with_name("qr_top_club.png")
 TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
 NAVIGATEURS = [r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe", r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
                r"C:\Program Files\Google\Chrome\Application\chrome.exe", r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
@@ -388,7 +393,7 @@ def page_html(joueurs, jour, club, fond, logo):
     return (GABARIT.read_text(encoding="utf-8")
             .replace("__POLICE_TITRE__", "data:font/ttf;base64," + base64.b64encode((POLICES / TITRE).read_bytes()).decode("ascii"))
             .replace("__POLICE_GRAS__", "data:font/ttf;base64," + base64.b64encode((POLICES / GRAS).read_bytes()).decode("ascii"))
-            .replace("__FOND__", _data_uri(fond)).replace("__LOGO__", _data_uri(logo))
+            .replace("__FOND__", _data_uri(fond)).replace("__LOGO__", _data_uri(logo)).replace("__QR__", _data_uri(QR))
             .replace("__DONNEES__", json.dumps(donnees, ensure_ascii=False).replace("</", "<\\/")))
 
 

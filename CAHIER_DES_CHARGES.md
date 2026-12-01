@@ -967,3 +967,7 @@ Pas d'onglet dans l'application pour l'instant.
   classement unique ; dans /mardi/ on pourra faire des classements par période » → Classement inchangé (déjà unique) ;
   onglet « Par période » sur /mardi/ seulement (roi_du_lundi_images.js classementPeriodes). Contrôle : période 1 =
   onglet Classement au 30/11 (25 joueurs, mêmes points et matchs) ; période 2 « pas encore commencée ».
+- Affiche « TOP CLUB » (02/12) : « à la place du logo de droite, un QR code qui amène directement sur la page Top club du
+  site » → QR code (version 4, correction M, 33 modules : lisible une fois imprimé) vers
+  https://ggman23.github.io/ggping/club/#top_club.png (l'espace club ouvre directement l'affiche après le mot de passe du
+  club), légende « Le classement en ligne » ; vérifié en décodant l'affiche rendue (pleine taille et A4 150 dpi).

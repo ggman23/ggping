@@ -23,6 +23,10 @@ svg.calque { position: absolute; left: 0; top: 0; width: 827px; height: 455px; o
 .ruban { position: absolute; left: 50%; top: 120px; transform: translateX(-50%); line-height: 46px; color: #fff; font: italic 700 25px/46px Lib;
   white-space: nowrap; text-shadow: 0 2px 3px #0008; }
 .logo { position: absolute; top: 20px; width: 106px; height: 106px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 5px #fff, 0 8px 18px #000c; }
+.qr { position: absolute; top: 14px; width: 114px; text-align: center; }
+.qr img { display: block; width: 114px; height: 114px; border-radius: 10px; background: #fff; image-rendering: pixelated;
+  box-shadow: 0 0 0 4px #fff, 0 8px 18px #000c; }
+.qr span { display: block; margin-top: 8px; font: italic 700 12px/1.2 Lib; color: #fff; text-shadow: 0 1px 3px #000, 0 0 8px #000a; }
 .barre { position: absolute; left: 150px; width: 527px; height: 52px; border-radius: 26px; display: flex; align-items: center;
   box-shadow: 0 0 0 3px #ffffffe0, 0 0 18px 4px #9cc4ff70, 0 8px 14px #0008, inset 0 -6px 10px #00000030;
   -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
@@ -56,7 +60,7 @@ svg.calque { position: absolute; left: 0; top: 0; width: 827px; height: 455px; o
     <div class="titre">TOP CLUB</div>
     <div class="ruban">Classement au <span id="date"></span></div>
     <img class="logo" src="__LOGO__" style="left:8px" alt="">
-    <img class="logo" src="__LOGO__" style="left:713px" alt="">
+    <div class="qr" style="left:705px"><img src="__QR__" alt="QR code : le classement dans l'espace club"><span>Le classement<br>en ligne</span></div>
     <div id="barres"></div>
     <svg class="calque" id="medailles"></svg>
   </div>

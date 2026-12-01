@@ -915,8 +915,11 @@ des données).
   (`ttvaires/top_club.py`).
   Depuis le 30/11 (choix du club parmi plusieurs maquettes) : en haut, l'**image de la salle** choisie par le club
   (`import/fond_top_club.png` sur le PC, envoyée chiffrée avec les autres fichiers du dossier import ; elle n'est pas
-  dans le dépôt, public), « TOP CLUB » entre deux lauriers, le **logo du club** dans chaque
-  coin, le ruban de la date, puis le podium juste dessous (barres un peu transparentes : la salle se voit à travers) ;
+  dans le dépôt, public), « TOP CLUB » entre deux lauriers, le **logo du club** à gauche et, à droite (depuis le
+  02/12), un **QR code « Le classement en ligne »** qui ouvre l'affiche dans l'espace club
+  (https://ggman23.github.io/ggping/club/#top_club.png, mot de passe du club ; `ttvaires/qr_top_club.png`, à refaire
+  si l'adresse change, voir `top_club.ADRESSE_QR` ; lu sans erreur sur l'affiche et sur une impression A4 à 150 dpi),
+  le ruban de la date, puis le podium juste dessous (barres un peu transparentes : la salle se voit à travers) ;
   la liste commence tôt pour être bien lisible une fois imprimée (lignes de 30 points environ, noms jusqu'à 17,5). La page `gabarit_top_club.html` (polices, images et données intégrées) est photographiée par le navigateur
   sans fenêtre (Chrome sur GitHub ; Edge ou Chrome sur le PC), en A4 double résolution (1654 x 2340), en 5 secondes
   environ. Sans navigateur ou sans image de la salle, la première version (dessinée avec Pillow) est faite à la place ;
