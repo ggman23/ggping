@@ -1,4 +1,4 @@
-/* Roi du lundi : onglet « Images » (01/12/2026). Trois images pour le téléphone, dessinées dans la page
+/* Roi du lundi : onglets « Images » et « Statistiques » (01/12/2026). Trois images pour le téléphone, dessinées dans la page
    avec les calculs de l'application elle-même (stats, officialStats, rank, sportStats…) : mêmes valeurs
    que les onglets. Ajouté à la page par ttvaires/roi_du_lundi.py (avec_images) ; aucune donnée ici.
    Les images restent dans la page de /mardi/ (mot de passe de /lundi/) : rien n'est publié ailleurs. */
@@ -228,12 +228,147 @@
     }, true);
   }
 
-  window.roiImages = { afficher, imageClassement, imageOfficiel, imageComparaison };
+  /* ---------- Onglet « Statistiques » (01/12/2026) : participants et matchs de chaque lundi ----------
+     Deux courbes (une mesure chacune, axe à partir de 0), valeur au dernier point et au record, bulle au doigt ou
+     à la souris (trait vertical sur le lundi le plus proche), tableau de toutes les valeurs. */
+  const SERIE = "#257de0", GRILLE = "#e3e8ee", TEXTE = "#1e293b", GRIS = "#52657a", NS = "http://www.w3.org/2000/svg";
+
+  function soirees() {
+    return DATA.sheets.slice().sort((a, b) => a.date.localeCompare(b.date)).map((s) => {
+      const exclus = new Set(s.zeroPresence || []);
+      return {
+        date: s.date, bonus: s.win > 2,
+        participants: s.ids.filter((i) => i && i !== "CANCEL" && !exclus.has(i)).length,
+        matchs: DATA.matches.filter((m) => m.date === s.date).length,
+      };
+    });
+  }
+
+  function graduations(max) {  // 0 et des pas ronds (1, 2, 5 × 10^n), environ 4 lignes
+    const brut = Math.max(max, 1) / 4, p = Math.pow(10, Math.floor(Math.log10(brut)));
+    const pas = [1, 2, 5, 10].map((k) => k * p).find((k) => k >= brut);
+    const haut = Math.ceil(Math.max(max, 1) / pas) * pas, t = [];
+    for (let v = 0; v <= haut + 1e-9; v += pas) t.push(v);
+    return [t, haut];
+  }
+
+  function noeud(nom, attributs, parent) {
+    const e = document.createElementNS(NS, nom);
+    for (const k in attributs) e.setAttribute(k, attributs[k]);
+    if (parent) parent.append(e);
+    return e;
+  }
+
+  function texte(parent, x, y, contenu, attributs) {
+    const t = noeud("text", Object.assign({ x, y, fill: GRIS, "font-size": 12 }, attributs || {}), parent);
+    t.textContent = contenu;
+    return t;
+  }
+
+  function courbe(boite, lignes, cle, unite) {
+    boite.textContent = "";
+    if (!lignes.length) return;
+    const L = Math.max(300, boite.clientWidth || 600), H = 250, g = 38, d = 40, h = 22, b = 46;
+    const [ticks, haut] = graduations(Math.max(...lignes.map((l) => l[cle])));
+    const n = lignes.length, large = L - g - d, x = (i) => g + (n > 1 ? i * large / (n - 1) : large / 2);
+    const y = (v) => h + (H - h - b) * (1 - v / haut);
+    const svg = noeud("svg", { width: L, height: H, viewBox: `0 0 ${L} ${H}`, role: "img", tabindex: 0,
+      "aria-label": unite + " chaque lundi : " + lignes.map((l) => date(l.date).slice(0, 5) + " " + l[cle]).join(", ") }, boite);
+    svg.style.display = "block";
+    for (const v of ticks) {
+      noeud("line", { x1: g, x2: L - d, y1: y(v), y2: y(v), stroke: GRILLE, "stroke-width": 1 }, svg);
+      texte(svg, g - 8, y(v) + 4, nombre(v), { "text-anchor": "end" });
+    }
+    const pas = Math.max(1, Math.ceil(n / Math.max(1, Math.floor(large / 52))));
+    lignes.forEach((l, i) => {
+      if (i % pas && i !== n - 1) return;
+      texte(svg, x(i), H - b + 20, date(l.date).slice(0, 5), { "text-anchor": "middle" });
+      if (l.bonus) texte(svg, x(i), H - b + 36, "bonus", { "text-anchor": "middle", "font-size": 11 });
+    });
+    const trace = lignes.map((l, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(l[cle]).toFixed(1)}`).join("");
+    noeud("path", { d: trace + `L${x(n - 1).toFixed(1)},${y(0)}L${x(0).toFixed(1)},${y(0)}Z`, fill: SERIE, "fill-opacity": 0.1 }, svg);
+    noeud("path", { d: trace, fill: "none", stroke: SERIE, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+    const repere = noeud("line", { y1: h, y2: H - b, stroke: "#9aa8b6", "stroke-width": 1, visibility: "hidden" }, svg);
+    lignes.forEach((l, i) => noeud("circle", { cx: x(i), cy: y(l[cle]), r: 4.5, fill: SERIE, stroke: "#fff", "stroke-width": 2 }, svg));
+    // Valeurs écrites : le dernier lundi et le record (s'il est ailleurs) ; les autres dans la bulle et le tableau
+    const record = lignes.reduce((k, l, i) => (l[cle] > lignes[k][cle] ? i : k), 0);
+    texte(svg, x(n - 1) + 8, y(lignes[n - 1][cle]) + 4, String(lignes[n - 1][cle]), { fill: TEXTE, "font-weight": 700, "font-size": 13 });
+    if (record !== n - 1) texte(svg, x(record), y(lignes[record][cle]) - 10, String(lignes[record][cle]),
+                                { fill: TEXTE, "font-weight": 700, "font-size": 13, "text-anchor": "middle" });
+    const bulle = document.createElement("div");
+    bulle.className = "roi-bulle";
+    bulle.hidden = true;
+    boite.append(bulle);
+    const montrer = (i) => {
+      const l = lignes[i];
+      repere.setAttribute("x1", x(i)); repere.setAttribute("x2", x(i)); repere.setAttribute("visibility", "visible");
+      bulle.textContent = "";
+      const fort = document.createElement("b");
+      fort.textContent = l[cle] + " " + unite.toLowerCase();
+      bulle.append(fort, document.createTextNode("Lundi " + date(l.date) + (l.bonus ? " · soirée bonus" : "")));
+      bulle.hidden = false;
+      const lb = bulle.offsetWidth;
+      bulle.style.left = Math.min(Math.max(0, x(i) - lb / 2), L - lb) + "px";
+      bulle.style.top = Math.max(0, y(l[cle]) - bulle.offsetHeight - 14) + "px";
+      courant = i;
+    };
+    const cacher = () => { repere.setAttribute("visibility", "hidden"); bulle.hidden = true; };
+    let courant = n - 1;
+    const zone = noeud("rect", { x: g, y: 0, width: large + d, height: H - b + 10, fill: "transparent" }, svg);
+    const proche = (ev) => {
+      const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * L / r.width;
+      let k = 0;
+      lignes.forEach((_, i) => { if (Math.abs(x(i) - px) < Math.abs(x(k) - px)) k = i; });
+      montrer(k);
+    };
+    zone.addEventListener("pointermove", proche);
+    zone.addEventListener("pointerdown", proche);
+    zone.addEventListener("pointerleave", (ev) => { if (ev.pointerType === "mouse") cacher(); });
+    svg.addEventListener("focus", () => montrer(courant));
+    svg.addEventListener("blur", cacher);
+    svg.addEventListener("keydown", (ev) => {
+      if (ev.key === "ArrowLeft" || ev.key === "ArrowRight") {
+        ev.preventDefault();
+        montrer(Math.min(n - 1, Math.max(0, courant + (ev.key === "ArrowRight" ? 1 : -1))));
+      }
+    });
+  }
+
+  function statistiques() {
+    const zone = document.getElementById("roiStatsChiffres");
+    if (!zone) return;
+    const lignes = soirees(), n = lignes.length;
+    const moy = (cle) => n ? lignes.reduce((t, l) => t + l[cle], 0) / n : 0;
+    const record = (cle) => lignes.reduce((a, l) => (!a || l[cle] > a[cle] ? l : a), null);
+    const rp = record("participants"), rm = record("matchs");
+    zone.innerHTML = metric(n, "lundis joués") + metric(nombre(moy("participants")), "participants en moyenne")
+      + metric(nombre(moy("matchs")), "matchs en moyenne")
+      + (rp ? metric(rp.participants, "participants au plus (" + date(rp.date).slice(0, 5) + ")") : "")
+      + (rm ? metric(rm.matchs, "matchs au plus (" + date(rm.date).slice(0, 5) + ")") : "");
+    courbe(document.getElementById("roiStatsParticipants"), lignes, "participants", "Participants");
+    courbe(document.getElementById("roiStatsMatchs"), lignes, "matchs", "Matchs");
+    document.getElementById("roiStatsTableau").innerHTML = '<div class="scroll"><table><thead><tr><th>Lundi</th>'
+      + "<th>Participants</th><th>Matchs</th></tr></thead><tbody>"
+      + lignes.map((l) => "<tr><td>" + esc(date(l.date)) + (l.bonus ? ' <span class="tag">bonus</span>' : "") + "</td><td>"
+        + l.participants + "</td><td>" + l.matchs + "</td></tr>").join("")
+      + "<tr><td><b>Moyenne</b></td><td><b>" + esc(nombre(moy("participants"))) + "</b></td><td><b>"
+      + esc(nombre(moy("matchs"))) + "</b></td></tr></tbody></table></div>";
+  }
+
+  let attente = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(attente);
+    attente = setTimeout(() => { if (!document.getElementById("stats").hidden) statistiques(); }, 200);
+  });
+
+  window.roiImages = { afficher, imageClassement, imageOfficiel, imageComparaison, statistiques, soirees };
   document.addEventListener("click", (e) => {
     if (e.target.closest('[data-tab="images"]')) setTimeout(afficher, 0);
+    if (e.target.closest('[data-tab="stats"]')) setTimeout(statistiques, 0);
     if (e.target.closest("#roiImagesTout")) {
       for (const a of document.querySelectorAll("#roiImagesListe a[download]")) a.click();
     }
   });
   if (!document.getElementById("images").hidden) afficher();
+  if (!document.getElementById("stats").hidden) statistiques();
 })();

@@ -592,6 +592,10 @@ chaque semaine par Claude au lieu de ChatGPT. /lundi/ reste tel quel (rien n'y e
   l'onglet Classement, « Moy. / présence (bonus ramené) » (chaque soirée bonus recomptée au barème normal :
   victoire 2, défaite 1, présence 2 ; un soir bonus à 42 points = 40 de matchs + 2 de présence compte 20 + 2
   = 22) et « Matchs / présence ». Contrôle : `verifier --joueur GG` donne les deux moyennes.
+- **Onglet « 📊 Statistiques »** (01/12/2026) : chiffres (lundis joués, participants et matchs en moyenne,
+  records), courbe des **participants** de chaque lundi (joueurs comptés présents : lignes barrées ou
+  annulées exclues) et courbe des **matchs** (rencontres retenues), soirées bonus signalées ; toucher une
+  courbe affiche la valeur du lundi le plus proche ; tableau de tous les lundis avec la moyenne.
 - Outil des contrôles (sans aucune donnée réelle) : `python -m ttvaires.roi_du_lundi extraire page.html
   donnees.json`, `injecter page.html donnees.json nouvelle.html`, `verifier donnees.json --joueur GG`
   (rencontres et points par soirée, total, officiel estimé, anomalies : rencontre en double, joueur absent

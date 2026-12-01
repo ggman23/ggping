@@ -155,3 +155,23 @@ def test_moyennes_soiree_bonus_ramenee_au_bareme_normal():
     assert '{ titre: "Moy", largeur: 90, valeur: (p) => nombre(p.normalAverage, 1, 1) },' in js
     assert '{ titre: "Moy M", largeur: 100, valeur: (p) => nombre(p.matchAverage, 1, 1) },' in js
 
+
+
+def test_onglet_statistiques_participants_et_matchs():
+    """Onglet « Statistiques » (01/12/2026) : participants et matchs de chaque lundi, en courbes (une mesure par
+    courbe, axe à partir de 0) et en tableau ; ajouté une seule fois avec l'onglet Images."""
+    page = ('<html><head><style>a{}</style></head><body><nav><button data-tab="ranking">Classement</button></nav>'
+            '<main><section id="ranking" class="panel"></section></main><script>let x;</script></body></html>')
+    une = roi.avec_images(page)
+    assert roi.avec_images(une) == une
+    assert une.count('<button data-tab="stats">') == 1 and une.count('<section id="stats"') == 1
+    for ident in ("roiStatsChiffres", "roiStatsParticipants", "roiStatsMatchs", "roiStatsTableau"):
+        assert f'id="{ident}"' in une
+    js = roi.IMAGES_JS.read_text(encoding="utf-8")
+    assert 'participants: s.ids.filter((i) => i && i !== "CANCEL" && !exclus.has(i)).length' in js  # comme presents()
+    assert "matchs: DATA.matches.filter((m) => m.date === s.date).length" in js
+    assert 'courbe(document.getElementById("roiStatsParticipants"), lignes, "participants", "Participants");' in js
+    assert 'courbe(document.getElementById("roiStatsMatchs"), lignes, "matchs", "Matchs");' in js
+    # mêmes comptes que le contrôle Python : présents et rencontres de chaque soirée
+    d = donnees()
+    assert [len(roi.presents(f)) for f in d["sheets"]] == [3, 2]

@@ -924,3 +924,8 @@ Pas d'onglet dans l'application pour l'instant.
   « Moy. / présence (bonus ramené) » (image : Moy) : chaque soirée bonus recomptée au barème normal (victoire 2, défaite
   1) ; la présence vaut 2 même un soir bonus, donc 42 = 40 de matchs + 2 de présence → 20 + 2 = 22 (et non 21).
   Autres onglets inchangés ; vérifié pour les 25 joueurs (page et roi_du_lundi.moyennes identiques).
+- Roi du lundi, onglet Statistiques (01/12) : « le nombre de participants chaque lundi avec une courbe, et le nombre de
+  matchs total de chaque lundi avec une courbe dans le temps ; propose d'autres idées » → onglet « 📊 Statistiques » de
+  /mardi/ (roi_du_lundi_images.js) : chiffres clés, deux courbes SVG (une mesure chacune, axe à partir de 0, valeur au
+  dernier lundi et au record, bulle au doigt), tableau. Au 30/11 : 19, 18, 13, 17, 20 participants ; 52, 56, 42, 58, 55
+  matchs (identiques au contrôle Python).

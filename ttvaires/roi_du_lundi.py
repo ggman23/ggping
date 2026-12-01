@@ -35,18 +35,30 @@ ANNULE = "CANCEL"
 # Onglet « Images » (01/12/2026) : trois images pour le téléphone (classement, officiel estimé, comparaison
 # du top 5), dessinées dans la page par roi_du_lundi_images.js avec les calculs de l'application
 IMAGES_JS = Path(__file__).with_name("roi_du_lundi_images.js")
-BOUTON_IMAGES = '<button data-tab="images">📱 Images</button>'
+BOUTON_IMAGES = '<button data-tab="images">📱 Images</button><button data-tab="stats">📊 Statistiques</button>'
 PANNEAU_IMAGES = (
     '<section id="images" class="panel" hidden><div class="card"><h2>Images pour le téléphone</h2>'
     '<p class="muted">Classement, classement officiel estimé et comparaison des 5 premiers de l’officiel estimé, '
     'faits avec les données de cette page. Elles restent ici (page à mot de passe) : à télécharger pour soi.</p>'
     '<div class="toolbar"><button id="roiImagesTout" type="button" class="primary">Tout télécharger</button></div>'
-    '<div id="roiImagesListe" class="generated"></div></div></section>')
+    '<div id="roiImagesListe" class="generated"></div></div></section>'
+    # Onglet « Statistiques » (01/12/2026) : participants et matchs de chaque lundi, en courbes et en tableau
+    '<section id="stats" class="panel" hidden><div class="card"><h2>Statistiques des lundis</h2>'
+    '<p class="muted">Participants : joueurs comptés présents sur la feuille (lignes barrées ou annulées non comptées). '
+    'Matchs : rencontres retenues de la soirée. Touche une courbe pour lire la valeur d’un lundi.</p>'
+    '<div id="roiStatsChiffres" class="metrics generated"></div>'
+    '<h3>Participants chaque lundi</h3><div id="roiStatsParticipants" class="roi-courbe generated"></div>'
+    '<h3>Matchs chaque lundi</h3><div id="roiStatsMatchs" class="roi-courbe generated"></div>'
+    '<h3>Tous les lundis</h3><div id="roiStatsTableau" class="generated"></div></div></section>')
 STYLE_IMAGES = (
     '<style id="roiImagesStyle">.roi-image{margin:0 0 22px;max-width:560px}.roi-image img{display:block;width:100%;'
     'height:auto;border:1px solid #dbe3ec;border-radius:8px}.roi-image figcaption{display:flex;align-items:center;'
     'justify-content:space-between;gap:10px;margin:0 0 8px}.roi-telecharger{border:1px solid #b8c9d9;border-radius:8px;'
-    'background:white;color:#183c5b;padding:7px 12px;text-decoration:none}.roi-telecharger:hover{background:#e8f2fb}</style>')
+    'background:white;color:#183c5b;padding:7px 12px;text-decoration:none}.roi-telecharger:hover{background:#e8f2fb}'
+    '.roi-courbe{position:relative;max-width:760px;margin:4px 0 8px;touch-action:pan-y}.roi-courbe svg{max-width:100%}'
+    '.roi-bulle{position:absolute;pointer-events:none;background:#fff;border:1px solid #dbe3ec;border-radius:8px;'
+    'padding:6px 10px;box-shadow:0 2px 8px rgba(0,0,0,.12);font-size:13px;color:#52657a;white-space:nowrap}'
+    '.roi-bulle b{display:block;font-size:16px;color:#1e293b}</style>')
 # Corrections de l'application elle-même (code de la page, sans données), appliquées par preparer() : (avant, après).
 # Déjà faites : rien ne change ; texte d'origine introuvable : erreur (la page a changé, à revoir).
 CORRECTIONS = [
@@ -76,7 +88,8 @@ CORRECTIONS = [
      '(victoire 2, défaite 1, présence 2). Matchs / présence : matchs joués divisés par les présences comptées.'),
 ]
 BAREME_NORMAL = {"win": 2, "loss": 1}  # soirée ordinaire (une soirée bonus : 4 et 2 ; présence toujours 2)
-_ANCIENS = [re.compile(r'<button data-tab="images">.*?</button>', re.S), re.compile(r'<section id="images" class="panel".*?</section>', re.S),
+_ANCIENS = [re.compile(r'<button data-tab="stats">.*?</button>', re.S), re.compile(r'<section id="stats" class="panel".*?</section>', re.S),
+            re.compile(r'<button data-tab="images">.*?</button>', re.S), re.compile(r'<section id="images" class="panel".*?</section>', re.S),
             re.compile(r'<style id="roiImagesStyle">.*?</style>', re.S), re.compile(r'<script id="roiImages">.*?</script>', re.S)]
 
 
