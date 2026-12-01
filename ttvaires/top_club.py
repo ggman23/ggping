@@ -346,10 +346,11 @@ def _bas(img, texte):
 
 GABARIT = Path(__file__).with_name("gabarit_top_club.html")
 LOGO_FOURNI = Path(__file__).with_name("logo_club.png")
-# QR code à droite du titre (02/12/2026, à la place du second logo) : ouvre l'affiche dans l'espace club (site GitHub,
-# mot de passe du club). Image faite une fois (segno, correction d'erreur M, version 4 : gros modules, facile à scanner
-# imprimé) : la refaire si l'adresse change.
-ADRESSE_QR = "https://ggman23.github.io/ggping/club/#top_club.png"
+# QR code à droite du titre (02/12/2026, à la place du second logo) : ouvre l'espace club du site de statistiques
+# (copie Cloudflare, pour faire connaître le site ; mot de passe du club, d'où la légende « pour le mdp voir GG ou
+# Titi »). Image faite une fois (segno, correction d'erreur M, version 3 : gros modules, facile à scanner imprimé) :
+# la refaire si l'adresse change.
+ADRESSE_QR = "https://ggping-pap.pages.dev/club/"
 QR = Path(__file__).with_name("qr_top_club.png")
 TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
 NAVIGATEURS = [r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe", r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",

@@ -916,8 +916,9 @@ des données).
   Depuis le 30/11 (choix du club parmi plusieurs maquettes) : en haut, l'**image de la salle** choisie par le club
   (`import/fond_top_club.png` sur le PC, envoyée chiffrée avec les autres fichiers du dossier import ; elle n'est pas
   dans le dépôt, public), « TOP CLUB » entre deux lauriers, le **logo du club** à gauche et, à droite (depuis le
-  02/12), un **QR code « Le classement en ligne »** qui ouvre l'affiche dans l'espace club
-  (https://ggman23.github.io/ggping/club/#top_club.png, mot de passe du club ; `ttvaires/qr_top_club.png`, à refaire
+  02/12), un **QR code** vers l'espace club du site de statistiques, pour le faire connaître
+  (https://ggping-pap.pages.dev/club/, copie Cloudflare ; légende « Pour le mdp, voir GG ou Titi » ;
+  `ttvaires/qr_top_club.png`, à refaire
   si l'adresse change, voir `top_club.ADRESSE_QR` ; lu sans erreur sur l'affiche et sur une impression A4 à 150 dpi),
   le ruban de la date, puis le podium juste dessous (barres un peu transparentes : la salle se voit à travers) ;
   la liste commence tôt pour être bien lisible une fois imprimée (lignes de 30 points environ, noms jusqu'à 17,5). La page `gabarit_top_club.html` (polices, images et données intégrées) est photographiée par le navigateur

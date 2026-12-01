@@ -971,3 +971,7 @@ Pas d'onglet dans l'application pour l'instant.
   site » → QR code (version 4, correction M, 33 modules : lisible une fois imprimé) vers
   https://ggman23.github.io/ggping/club/#top_club.png (l'espace club ouvre directement l'affiche après le mot de passe du
   club), légende « Le classement en ligne » ; vérifié en décodant l'affiche rendue (pleine taille et A4 150 dpi).
+  Changé le même jour : « il ne faut pas mettre l'adresse github, met cette adresse https://ggping-pap.pages.dev/club/
+  car l'idée est de faire la promotion du site de statistiques » et « à la place de classement en ligne met pour le
+  mdp voir GG ou Titi » → QR code version 3 (29 modules, encore plus gros) vers https://ggping-pap.pages.dev/club/,
+  légende « Pour le mdp, voir GG ou Titi ».

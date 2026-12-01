@@ -96,12 +96,13 @@ def test_nom_de_l_image_tolerant(tmp_path):
 
 
 def test_qr_code_a_la_place_du_logo_de_droite():
-    """02/12/2026 : à droite du titre, un QR code qui ouvre l'affiche dans l'espace club (à la place du second logo)."""
+    """02/12/2026 : à droite du titre, un QR code vers l'espace club du site de statistiques (à la place du second logo)."""
     import pytest
     from PIL import Image
     gabarit = top_club.GABARIT.read_text(encoding="utf-8")
     assert gabarit.count('class="logo"') == 1 and gabarit.count('class="qr"') == 1 and "__QR__" in gabarit
-    assert top_club.ADRESSE_QR == "https://ggman23.github.io/ggping/club/#top_club.png"
+    assert top_club.ADRESSE_QR == "https://ggping-pap.pages.dev/club/"
+    assert "voir GG ou Titi" in gabarit  # légende sous le QR code : à qui demander le mot de passe
     assert Image.open(top_club.QR).size[0] == Image.open(top_club.QR).size[1]
     html = top_club.page_html([], "29/11/2026", "CVTT VAIRES", top_club.LOGO_FOURNI, top_club.LOGO_FOURNI)
     assert "__QR__" not in html and html.count("data:image/png;base64,") >= 2
