@@ -287,6 +287,7 @@ def _alleger(html, donnees):
     for motif in NOTES_DANS_LE_CODE:
         html = motif.sub(lambda m: "const opponentNotes={};" if m.group(0).startswith("const") else "''", html)
     html = re.sub(r'<div class="banner">.*?</div>', "", html, count=1, flags=re.S)  # notes de mise à jour
+    html = html.replace("<h2>Classement personnel depuis", "<h2>Classement depuis", 1)  # le suivi n'est plus « le mien »
     jours = sorted(f["date"] for f in donnees["sheets"])
     fr = lambda d: "/".join(reversed(d.split("-")))
     html = re.sub(r"(<header><h1>[^<]*</h1>)<p>.*?</p>", lambda m: m.group(1) + f"<p>Résultats depuis le {fr(jours[0])} · "

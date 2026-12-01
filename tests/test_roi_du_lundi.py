@@ -260,7 +260,7 @@ def _page_application():
             + "const t=x?'Provisoire : A / B exclu en attente. ':'';")
     donnees = donnees_completes()
     return ('<html><head><title>Roi</title><style>a{}</style></head><body><header><h1>Le Roi du lundi</h1><p>Suivi personnel</p>'
-            f'</header><nav>{nav}</nav><main><div class="banner">Note de mise à jour</div>{sections}'
+            f'</header><nav>{nav}</nav><main><div class="banner">Note de mise à jour</div><h2>Classement personnel depuis le 02/11</h2>{sections}'
             '<footer>Version au 30 novembre</footer></main><script id="sourceData" type="application/json">'
             + json.dumps(donnees) + "</script><script>" + code + "</script></body></html>")
 
@@ -296,6 +296,7 @@ def test_version_legere_pour_lundi_sans_mot_de_passe():
     assert "ZZ" not in d["names"] and d["virtualPoints"][0]["points"] == {"AA": 600}
     assert d["scoreAdjustments"] == [{"date": "2026-11-16", "id": "CC", "points": 3}]
     assert '<meta name="robots" content="noindex, nofollow">' in leger and 'content="cvtt-vaires-cle-club"' in leger
+    assert "<h2>Classement depuis le 02/11</h2>" in leger
     assert "<p>Résultats depuis le 09/11/2026 · mise à jour : 16/11/2026</p>" in leger
     assert "window.ROI_LEGER=true;" in leger and '<div id="roiStatsCourse"' not in leger and '<div id="roiStatsNuage"' not in leger
     assert '<div id="roiStatsTop5"' in leger and '<div id="roiStatsExploits"' in leger

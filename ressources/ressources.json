@@ -83,15 +83,6 @@
    "cle_de": "lundi"
   },
   {
-   "chemin": "lundi",
-   "fichier": "espace-lundi.html",
-   "titre": "Le roi du lundi",
-   "taille": 137144,
-   "acces": "MOT_DE_PASSE_LUNDI",
-   "cle_publique": "bttA77kufPV6e6WJSl//vE9tydG59dgKtMphA1pHhjE=",
-   "public": true
-  },
-  {
    "chemin": "mardi",
    "fichier": "espace-mardi.html",
    "titre": "Le roi du lundi – mise à jour du mardi",
@@ -99,6 +90,15 @@
    "acces": "MOT_DE_PASSE_LUNDI",
    "cle_publique": "bttA77kufPV6e6WJSl//vE9tydG59dgKtMphA1pHhjE=",
    "cle_de": "lundi"
+  },
+  {
+   "chemin": "lundi",
+   "fichier": "espace-lundi.html",
+   "titre": "Le roi du lundi",
+   "taille": 137134,
+   "acces": "MOT_DE_PASSE_LUNDI",
+   "cle_publique": "bttA77kufPV6e6WJSl//vE9tydG59dgKtMphA1pHhjE=",
+   "public": true
   }
  ]
 }
