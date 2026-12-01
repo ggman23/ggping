@@ -56,7 +56,8 @@ import java.util.regex.Pattern;
 /**
  * Application CVTT Vaires : huit onglets, chacun avec sa page qui reste ouverte quand on passe
  * de l'un à l'autre : le site GitHub (mise à jour), l'espace club, le championnat de Paris (/paris/),
- * le championnat des jeunes (/jeunes/), /lundi/, les individuels (/indivs/), GoatCounter et Umami.
+ * le championnat des jeunes (/jeunes/), /lundi/ et /mardi/ (page de choix), les individuels (/indivs/),
+ * GoatCounter et Umami.
  * Le bouton « V2 » de la barre du haut ouvre la version 2 du site, à l'essai (/v2/, sans bouton en bas :
  * elle a ses propres onglets) ; « V1 » ramène à l'onglet d'avant, pour comparer. Le
  * club, /paris/, /jeunes/, /lundi/ et /indivs/ sont publiés en trois copies
@@ -87,6 +88,28 @@ public class Principale extends Activity {
             this.chemin = chemin;
             this.temoin = temoin;
             this.hotes = hotes;
+        }
+
+        // Autres pages de l'onglet, au choix sur sa page de départ (Lundi : /lundi/ ou /mardi/, 01/12/2026)
+        String[] autres = {};
+
+        Onglet aussi(String... chemins) {
+            autres = chemins;
+            return this;
+        }
+
+        /** Ses pages : la sienne, puis les autres. */
+        String[] chemins() {
+            String[] tous = new String[autres.length + 1];
+            tous[0] = chemin;
+            System.arraycopy(autres, 0, tous, 1, autres.length);
+            return tous;
+        }
+
+        /** Le chemin est-il une des pages de l'onglet (la sienne ou une des autres) ? */
+        boolean possede(String c) {
+            for (String x : chemins()) if (x.equals(c)) return true;
+            return false;
         }
 
         String depart(int copie) {
@@ -123,8 +146,9 @@ public class Principale extends Activity {
                 "ggman23.github.io", "ggping-pap.pages.dev", "ggping.netlify.app"),
         new Onglet("jeunes", "Jeunes", "🧒", COPIES, NOMS_COPIES, "jeunes/", TEMOIN_CLUB,
                 "ggman23.github.io", "ggping-pap.pages.dev", "ggping.netlify.app"),
+        // Lundi : une page de choix, /lundi/ ou /mardi/ (même mot de passe, même témoin ; 01/12/2026)
         new Onglet("lundi", "Lundi", "👑", COPIES, NOMS_COPIES, "lundi/", TEMOIN_CLUB,
-                "ggman23.github.io", "ggping-pap.pages.dev", "ggping.netlify.app"),
+                "ggman23.github.io", "ggping-pap.pages.dev", "ggping.netlify.app").aussi("mardi/"),
         new Onglet("indivs", "Indivs", "🎯", COPIES, NOMS_COPIES, "indivs/", TEMOIN_CLUB,
                 "ggman23.github.io", "ggping-pap.pages.dev", "ggping.netlify.app"),
         new Onglet("goatcounter", "GoatCounter", "📊", new String[]{"https://ggman23.goatcounter.com/"},
@@ -137,6 +161,7 @@ public class Principale extends Activity {
     };
     static final String[] ANCIEN_ORDRE = {"maj", "club", "goatcounter", "umami"};  // version 1.3 (réglages)
     static final String REESSAYER = "cvtt-appli://reessayer";  // bouton de la page d'erreur
+    static final String OUVRIR = "cvtt-appli://ouvrir/";  // lien de la page de choix : OUVRIR + chemin (ex. mardi/)
     static final String DEPART_PERSO = "depart_";  // réglage : page de départ choisie (lien de partage Umami)
     static final int DELAI_CONNEXION = 5000, DELAI_LECTURE = 8000, LECTURE_MAX = 4 * 1024 * 1024;
     static final String DOSSIER = "CVTT Vaires";  // dans Téléchargements
@@ -150,6 +175,7 @@ public class Principale extends Activity {
     private final int[] generation = new int[ONGLETS.length];  // la dernière demande l'emporte
     private final boolean[] recherche = new boolean[ONGLETS.length];  // copie qui répond : en cours
     private final boolean[] enErreur = new boolean[ONGLETS.length];
+    private final boolean[] surChoix = new boolean[ONGLETS.length];  // page de choix affichée (Lundi)
     private final String[] echec = new String[ONGLETS.length];  // adresse que la page d'erreur réessaie
     // Après un passage sur une autre copie ou par la page d'erreur : historique de l'onglet vidé une fois
     // la page affichée (sinon Retour ramènerait à la page en échec, qui renverrait aussitôt ici)
@@ -207,6 +233,7 @@ public class Principale extends Activity {
         barre.addView(maison);
         barre.addView(action("↻", "Recharger", v -> {
             if (enErreur[courant]) reessayer(courant);
+            else if (surChoix[courant]) afficherChoix(courant);
             else pageCourante().reload();
         }));
         barre.addView(action("↗", "Ouvrir dans le navigateur", v -> ouvrirAilleurs(Uri.parse(adresseCourante(courant)))));
@@ -351,8 +378,17 @@ public class Principale extends Activity {
     /** Titre de la barre : l'onglet, et pour le club la copie affichée (« Club · Cloudflare »). */
     private void majTitre() {
         Onglet o = ONGLETS[courant];
+        if (surChoix[courant]) {
+            titre.setText(o.titre + " · choisir la page");
+            return;
+        }
         int k = enErreur[courant] || pages[courant] == null ? -1 : o.copie(pages[courant].getUrl());
-        titre.setText(o.racines.length > 1 && k >= 0 ? o.titre + " · " + o.noms[k] : o.titre);
+        String nom = o.titre;
+        if (k >= 0) {  // une des autres pages de l'onglet : son nom (« Mardi · GitHub »)
+            String chemin = pages[courant].getUrl().substring(o.racines[k].length());
+            for (String a : o.autres) if (chemin.startsWith(a)) nom = nomDePage(a);
+        }
+        titre.setText(o.racines.length > 1 && k >= 0 ? nom + " · " + o.noms[k] : nom);
     }
 
     private void majAvancement() {
@@ -380,8 +416,70 @@ public class Principale extends Activity {
     /** Page de départ : pour le club, celle de la première copie qui répond ; sinon chargée directement
      * (si le site ne répond pas, la page d'erreur de l'application s'affiche). */
     private void demarrer(int n) {
-        if (ONGLETS[n].racines.length > 1) rechercher(n, ONGLETS[n].chemin, 0, true);
+        if (ONGLETS[n].autres.length > 0) afficherChoix(n);  // Lundi : choisir /lundi/ ou /mardi/
+        else if (ONGLETS[n].racines.length > 1) rechercher(n, ONGLETS[n].chemin, 0, true);
         else ouvrir(n, departDe(n, 0));
+    }
+
+    /** « mardi/ » → « Mardi ». */
+    static String nomDePage(String chemin) {
+        String c = chemin.replace("/", "");
+        return c.isEmpty() ? chemin : Character.toUpperCase(c.charAt(0)) + c.substring(1);
+    }
+
+    /** Symbole, titre et explication d'une page proposée sur la page de choix. */
+    static String[] presentation(String chemin) {
+        switch (chemin) {
+            case "lundi/":
+                return new String[]{"👑", "Lundi", "Le roi du lundi : la page d'origine (/lundi/)."};
+            case "mardi/":
+                return new String[]{"📱", "Mardi", "Le roi du lundi tenu à jour chaque semaine, avec les images "
+                        + "pour le téléphone (/mardi/)."};
+            default:
+                return new String[]{"📄", nomDePage(chemin), "/" + chemin};
+        }
+    }
+
+    /**
+     * Page de départ d'un onglet à plusieurs pages (Lundi) : un bouton par page. La page choisie est
+     * cherchée sur les copies comme les autres (GitHub, sinon Cloudflare, sinon Netlify) ; Retour ou ⌂
+     * ramène ici.
+     */
+    private void afficherChoix(int n) {
+        Onglet o = ONGLETS[n];
+        generation[n]++;  // une recherche de copie en cours ne l'emporte plus
+        recherche[n] = false;
+        enErreur[n] = false;
+        surChoix[n] = true;
+        StringBuilder boutonsHtml = new StringBuilder();
+        for (String chemin : o.chemins()) {
+            String[] p = presentation(chemin);
+            boutonsHtml.append("<a href='").append(OUVRIR).append(chemin).append("' style='display:block;background:#fff;")
+                    .append("border:1px solid #d5dfea;border-left:6px solid #cc1028;border-radius:12px;padding:18px 18px;")
+                    .append("margin:0 0 16px;text-decoration:none;color:#1b2a4a;box-shadow:0 1px 3px rgba(0,0,0,.08)'>")
+                    .append("<div style='font-size:24px;font-weight:bold'>").append(p[0]).append(" ").append(p[1]).append("</div>")
+                    .append("<div style='color:#5b6576;margin-top:4px'>").append(p[2]).append("</div></a>");
+        }
+        String page = "<!doctype html><html lang=fr><meta charset=utf-8>"
+                + "<meta name=viewport content='width=device-width,initial-scale=1'>"
+                + "<body style='font-family:sans-serif;margin:0;padding:26px 18px;color:#1b2a4a;background:#f1f5f9;line-height:1.45'>"
+                + "<div style='font-size:42px'>" + o.symbole + "</div>"
+                + "<h2 style='margin:.2em 0 1em'>Le roi du lundi</h2>"
+                + boutonsHtml
+                + "<p style='color:#5b6576;font-size:14px'>Même mot de passe pour les deux pages : retenu (« Se souvenir ») "
+                + "sur l'une, l'autre s'ouvre directement. Retour ou ⌂ ramène à ce choix.</p>";
+        pages[n].loadDataWithBaseURL(null, page, "text/html", "utf-8", null);
+        if (n == courant) {
+            majTitre();
+            majAvancement();
+        }
+    }
+
+    /** Bouton de la page de choix : la page de l'onglet sur la première copie qui répond, sans garder le choix
+     * dans l'historique (Retour ramène au choix par onBackPressed). */
+    private void ouvrirChoix(int n, String chemin) {
+        viderSur[n] = "https://";
+        rechercher(n, chemin, 0, true);
     }
 
     /** Bouton « Réessayer » de la page d'erreur (et ↻ sur cette page). */
@@ -402,7 +500,7 @@ public class Principale extends Activity {
         int demande = ++generation[n];
         recherche[n] = true;
         if (n == courant) majAvancement();
-        String temoin = chemin.equals(o.chemin) ? o.temoin : null;
+        String temoin = o.possede(chemin) ? o.temoin : null;
         new Thread(() -> {
             int trouve = -1;
             for (int k = debut; k < o.racines.length && trouve < 0; k++) if (repond(o.racines[k] + chemin, temoin)) trouve = k;
@@ -471,7 +569,7 @@ public class Principale extends Activity {
         Onglet o = ONGLETS[n];
         int k = o.copie(adresse);
         String chemin = k >= 0 ? adresse.substring(o.racines[k].length()) : null;
-        if (code == 404 && !o.chemin.equals(chemin)) return;
+        if (code == 404 && !o.possede(chemin)) return;
         if (k >= 0 && k + 1 < o.racines.length) rechercher(n, chemin, k + 1, code == 0);
         else if (code == 0) afficherErreur(n, adresse);
     }
@@ -589,10 +687,12 @@ public class Principale extends Activity {
         int choisi = -1, longueur = -1;
         for (int i = 0; i < ONGLETS.length; i++) {
             for (int k = 0; k < ONGLETS[i].racines.length; k++) {
-                String depart = ONGLETS[i].depart(k);
-                if (texte.startsWith(depart) && depart.length() > longueur) {
-                    choisi = i;
-                    longueur = depart.length();
+                for (String chemin : ONGLETS[i].chemins()) {  // Lundi : /lundi/ et /mardi/
+                    String depart = ONGLETS[i].racines[k] + chemin;
+                    if (texte.startsWith(depart) && depart.length() > longueur) {
+                        choisi = i;
+                        longueur = depart.length();
+                    }
                 }
             }
         }
@@ -642,6 +742,12 @@ public class Principale extends Activity {
                 if (n >= 0) reessayer(n);
                 return true;
             }
+            if (adresse.toString().startsWith(OUVRIR)) {  // bouton de la page de choix (Lundi)
+                int n = indice(vue);
+                String chemin = adresse.toString().substring(OUVRIR.length());
+                if (n >= 0 && ONGLETS[n].possede(chemin)) ouvrirChoix(n, chemin);
+                return true;
+            }
             if (!demande.isForMainFrame()) return false;
             int ici = indice(vue);
             String hote = adresse.getHost();
@@ -669,7 +775,10 @@ public class Principale extends Activity {
         @Override
         public void onPageStarted(WebView vue, String adresse, android.graphics.Bitmap icone) {
             int n = indice(vue);
-            if (n >= 0 && adresse != null && adresse.startsWith("https://")) enErreur[n] = false;
+            if (n >= 0 && adresse != null && adresse.startsWith("https://")) {
+                enErreur[n] = false;
+                surChoix[n] = false;
+            }
         }
 
         @Override
@@ -826,12 +935,17 @@ public class Principale extends Activity {
     }
 
     /** Retour : page précédente de l'onglet ; au début de l'onglet (ou sur la page d'erreur), l'appli
-     * passe en arrière-plan. */
+     * passe en arrière-plan, sauf dans Lundi : retour à la page de choix (/lundi/ ou /mardi/). */
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
-        if (pageCourante() != null && !enErreur[courant] && pageCourante().canGoBack()) {
-            pageCourante().goBack();
+        WebView page = pageCourante();
+        if (page != null && surChoix[courant]) {
+            moveTaskToBack(true);
+        } else if (page != null && !enErreur[courant] && page.canGoBack()) {
+            page.goBack();
+        } else if (page != null && ONGLETS[courant].autres.length > 0) {
+            afficherChoix(courant);
         } else {
             moveTaskToBack(true);
         }

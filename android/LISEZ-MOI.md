@@ -8,7 +8,7 @@ Tout sous la main dans une seule application, en huit onglets (en bas de l'écra
 | 🏓 **Club** | l'espace club, sur GitHub (https://ggman23.github.io/ggping/club/), sinon Cloudflare, sinon Netlify (voir plus bas) |
 | 🗼 **Paris** | le championnat de Paris /paris/ (les trois équipes de Vaires, leurs adversaires et leurs joueurs), sur GitHub (https://ggman23.github.io/ggping/paris/), sinon Cloudflare, sinon Netlify |
 | 🧒 **Jeunes** | le championnat des jeunes /jeunes/ (les équipes −15 et −13 ans, leurs adversaires et leurs jeunes), sur GitHub (https://ggman23.github.io/ggping/jeunes/), sinon Cloudflare, sinon Netlify |
-| 👑 **Lundi** | l'espace /lundi/ (« Le roi du lundi »), sur GitHub (https://ggman23.github.io/ggping/lundi/), sinon Cloudflare, sinon Netlify |
+| 👑 **Lundi** | une page de choix : **Lundi** (l'espace /lundi/, « Le roi du lundi » d'origine) ou **Mardi** (/mardi/, le roi du lundi tenu à jour chaque semaine, avec ses images) ; la page choisie s'ouvre sur GitHub (https://ggman23.github.io/ggping/lundi/ ou …/mardi/), sinon Cloudflare, sinon Netlify ; Retour ou ⌂ ramène au choix |
 | 🎯 **Indivs** | les individuels /indivs/ (poules du critérium et forme des adversaires), sur GitHub (https://ggman23.github.io/ggping/indivs/), sinon Cloudflare, sinon Netlify |
 | 📊 **Goat** | les statistiques GoatCounter (https://ggman23.goatcounter.com/) |
 | 📈 **Umami** | les statistiques Umami (https://cloud.umami.is/, ou ton lien de partage : voir plus bas) |
@@ -37,7 +37,8 @@ affiche « site indisponible ».
 ## Onglets Club, Paris, Jeunes, Lundi et Indivs : trois copies du même espace
 
 Les espaces club, /paris/, /jeunes/, /lundi/ et /indivs/ sont publiés à trois adresses, avec le même contenu et le même
-mot de passe (celui du club ; /lundi/ a le sien depuis le 17/11/2026, retenu à part par la page). À l'ouverture de l'onglet (et avec ⌂ ou un appui long sur l'onglet),
+mot de passe (celui du club ; /lundi/ a le sien depuis le 17/11/2026, retenu à part par la page ; /mardi/
+a le même que /lundi/ : saisi et retenu dans l'un, l'autre s'ouvre seul sur la même copie). À l'ouverture de l'onglet (et avec ⌂ ou un appui long sur l'onglet),
 l'application vérifie l'une après l'autre que la page répond et ouvre la première qui marche :
 
 1. **GitHub** : https://ggman23.github.io/ggping/club/ (ou …/paris/, …/jeunes/, …/lundi/), mis à jour à chaque mise à jour ;

@@ -68,3 +68,23 @@ def test_bouton_v2_pour_comparer_avec_le_site_actuel():
     assert 'choisir(indiceDe(reglages.getString(AVANT_V2, "club")))' in java and 'bascule.setText(dansV2 ? "V1" : "V2")' in java
     assert all('<meta name="cvtt-cle" content="cvtt-vaires-cle-club">' in p.read_text(encoding="utf-8")
                for p in v2.STATIQUE.rglob("index.html"))  # témoin trouvé par l'application
+
+
+def test_onglet_lundi_page_de_choix_lundi_ou_mardi():
+    """Onglet Lundi (01/12/2026) : garde son nom, mais ouvre une page de choix entre /lundi/ et /mardi/ ; la page
+    choisie est cherchée sur les trois copies avec le témoin du club ; Retour et ⌂ ramènent au choix."""
+    from ttvaires import ressources
+
+    java = (Path(__file__).resolve().parent.parent / "android/src/fr/cvtt/vaires/Principale.java").read_text(encoding="utf-8")
+    assert ('new Onglet("lundi", "Lundi", "👑", COPIES, NOMS_COPIES, "lundi/", TEMOIN_CLUB,\n'
+            '                "ggman23.github.io", "ggping-pap.pages.dev", "ggping.netlify.app").aussi("mardi/"),') in java
+    assert "if (ONGLETS[n].autres.length > 0) afficherChoix(n);" in java  # départ de l'onglet : le choix
+    assert 'static final String OUVRIR = "cvtt-appli://ouvrir/";' in java
+    assert "if (n >= 0 && ONGLETS[n].possede(chemin)) ouvrirChoix(n, chemin);" in java  # seulement ses pages
+    assert "String temoin = o.possede(chemin) ? o.temoin : null;" in java  # /mardi/ : témoin vérifié aussi
+    assert "for (String chemin : ONGLETS[i].chemins())" in java  # un lien vers /mardi/ ouvre l'onglet Lundi
+    assert "} else if (page != null && ONGLETS[courant].autres.length > 0) {\n            afficherChoix(courant);" in java
+    # /mardi/ garde la clé du navigateur sous le nom de /lundi/, qui commence par le témoin de l'application
+    mardi = next(e for e in ressources.lire()["espaces"] if e["chemin"] == "mardi")
+    assert ressources.stockage_a_part(mardi["cle_de"]).startswith("cvtt-vaires-cle-club")
+

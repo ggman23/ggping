@@ -903,3 +903,8 @@ Pas d'onglet dans l'application pour l'instant.
   /mardi/ (roi_du_lundi_images.js : canvas, calculs de l'application, téléchargement ; ajouté par roi_du_lundi.avec_images),
   donc derrière le mot de passe de /lundi/. Officiel estimé : 25 joueurs avec des points listés, les 49 du PDF à 0 point
   seulement comptés. Vérifié dans Chromium (téléphone et ordinateur, aucune erreur, téléchargement).
+- Application Android (01/12) : « refais un apk qui garde l'intitulé Lundi mais qui ouvre une page qui me permet d'ouvrir
+  /lundi/ ou /mardi/ » → l'onglet Lundi ouvre une page de choix (Lundi, Mardi) ; la page choisie est cherchée sur les
+  trois copies comme les autres (témoin du club) ; Retour et ⌂ ramènent au choix ; titre « Mardi · GitHub » sur /mardi/ ;
+  un lien vers /mardi/ (v2, lien partagé) ouvre l'onglet Lundi. Principale.java : Onglet.aussi("mardi/"), afficherChoix,
+  lien cvtt-appli://ouvrir/<chemin>. Compilé contre la plateforme android-35 avant l'envoi.
