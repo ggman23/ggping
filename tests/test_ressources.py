@@ -189,3 +189,49 @@ def test_apercus_du_depot_lisibles():
         for d in r["documents"]:
             if d.get("apercu"):
                 assert (ressources.DOSSIER / f"{d['apercu']}.chiffre").exists(), d["apercu"]
+
+
+def test_espace_avec_la_cle_d_un_autre(tmp_path, monkeypatch):
+    """/mardi/ (01/12/2026) : même mot de passe et même clé que /lundi/. Scellé tout de suite avec la clé
+    publique de /lundi/ ; publié avec le même secret ; même stockage dans le navigateur (ouvrir /lundi/
+    ouvre /mardi/) ; une nouvelle clé de /lundi/ vaut aussi pour /mardi/."""
+    import base64
+    depot, page = tmp_path / "ressources", tmp_path / "roi.html"
+    page.write_text("<!doctype html><title>Roi</title><p>Lundi</p>", encoding="utf-8")
+    ressources.ajouter_espace("lundi", page, "club", titre="Le roi du lundi", dossier=depot)
+    ressources.regler_acces("lundi", "MOT_DE_PASSE_LUNDI", dossier=depot)
+    ressources.regler_cle_publique("lundi", ressources.cle_publique("secret-lundi", "lundi"), "club", dossier=depot)
+    # Sans --comme, un espace inconnu est au mot de passe du club ; avec, il prend tout de /lundi/
+    page.write_text("<!doctype html><title>Roi</title><p>Mardi</p>", encoding="utf-8")
+    try:
+        ressources.ajouter_espace("mardi", page, "", dossier=depot, comme="gg")
+        raise AssertionError("/gg/ n'est pas un espace à mot de passe à part")
+    except ValueError:
+        pass
+    ressources.ajouter_espace("mardi", page, "", titre="Le roi du lundi (suivi)", dossier=depot, comme="lundi")
+    (lundi, mardi) = ressources.lire(depot)["espaces"]
+    assert mardi["acces"] == "MOT_DE_PASSE_LUNDI" and mardi["cle_de"] == "lundi"
+    assert mardi["cle_publique"] == lundi["cle_publique"]
+    assert (depot / "espace-mardi.html.scelle").exists() and not (depot / "espace-mardi.html.chiffre").exists()
+    assert b"Mardi" not in (depot / "espace-mardi.html.scelle").read_bytes()
+    monkeypatch.setenv("MOT_DE_PASSE_LUNDI", "secret-lundi")
+    assert ressources.publier_espaces(tmp_path / "s", publier.cle("club"), depot) == ["lundi", "mardi"]
+    html = (tmp_path / "s" / "mardi" / "index.html").read_text(encoding="utf-8")
+    chiffre = base64.b64decode(re.search(r'<script id="chiffre" type="text/plain">(.*?)</script>', html, re.S)[1].strip())
+    assert b"Mardi" in publier.dechiffrer(chiffre, publier.cle("secret-lundi"))
+    assert 'STOCKAGE = "cvtt-vaires-cle-club-lundi"' in html  # même clé gardée que /lundi/
+    assert (tmp_path / "s" / "mardi" / "cle-publique.txt").read_text().strip() == lundi["cle_publique"]
+    # Nouvelle version de /mardi/ : garde tout (sans --comme)
+    page.write_text("<!doctype html><title>Roi</title><p>Mardi 2</p>", encoding="utf-8")
+    ressources.ajouter_espace("mardi", page, "", dossier=depot)
+    assert ressources.lire(depot)["espaces"][1]["cle_de"] == "lundi"
+    assert ressources.publier_espaces(tmp_path / "s2", publier.cle("club"), depot) == ["lundi", "mardi"]
+    # Nouvelle clé de /lundi/ : enregistrée aussi pour /mardi/ ; celle de /mardi/ ne s'enregistre pas seule
+    autre = ressources.cle_publique("autre", "lundi")
+    ressources.regler_cle_publique("lundi", autre, dossier=depot)
+    assert {e["cle_publique"] for e in ressources.lire(depot)["espaces"]} == {autre}
+    try:
+        ressources.regler_cle_publique("mardi", autre, dossier=depot)
+        raise AssertionError("la clé de /mardi/ est celle de /lundi/")
+    except ValueError:
+        pass

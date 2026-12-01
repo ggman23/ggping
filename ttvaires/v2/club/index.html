@@ -164,7 +164,8 @@ function accueil(club, eq) {
       V2_PAGES[e.chemin] ? "" : "site actuel", false)).join("")}</div>`;
   if (V2.admin()) html += `<div class="section"><h2>Administration</h2></div><div class="liste">
     <a href="https://ggman23.github.io/ggping/" target="_blank" rel="noopener">${svg("externe")}<span class="grow nom">Lancer une mise à jour du site</span></a>
-    <a href="../../lundi/">${svg("etoile")}<span class="grow nom">Le roi du lundi</span></a></div>`;
+    <a href="../../lundi/">${svg("etoile")}<span class="grow nom">Le roi du lundi</span></a>
+    <a href="../../mardi/">${svg("etoile")}<span class="grow nom">Le roi du lundi (mise à jour du mardi)</span></a></div>`;
   return html + `<div class="boutons" style="margin-top:16px"><button class="bouton second" type="button" id="tout">${svg("telecharger")} Tout télécharger (${docs.length} fichiers)</button></div>
     <div class="section"><h2>Réglages</h2></div><div class="liste"><button type="button" id="ouvrir-reglages">${svg("reglages")}<span class="grow nom">Mon espace, taille du texte, apparence</span></button>
     <a href="../../club/">${svg("retour")}<span class="grow nom">Revenir au site actuel</span></a></div>`;

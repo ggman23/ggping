@@ -888,3 +888,12 @@ Pas d'onglet dans l'application pour l'instant.
   60 secondes (synchro.question_avec_delai).
 - « Relancer une option 5 puis 27 minutes en ligne, juste pour une image ? » (30/11) → la mise à jour en ligne lancée par
   le PC refait seulement la page faite sur le PC (__main__.choix_en_ligne) : option 4 → « virtuel », quelques minutes.
+- /mardi/ (01/12) : « une page /mardi/ sur le même principe que /lundi/, accessible par le même mot de passe ; les pages
+  de /lundi/ sont faites par ChatGPT, c'est contraignant d'utiliser deux IA » (dossier de reprise fourni : page,
+  données, guide, consignes, dernier classement officiel en PDF, photo d'une feuille). Vérifié sur les données de
+  référence : 5 soirées du 2 au 30 novembre, 263 rencontres, 1 092 points, 25 joueurs ayant joué, points par soirée et
+  officiel estimé identiques à la page ; 13 onglets sans erreur (ordinateur et téléphone). Réalisation : entrée
+  « cle_de » de ressources.json (même secret MOT_DE_PASSE_LUNDI, même clé publique, même clé retenue par le navigateur
+  que /lundi/ ; `espace mardi page.html --comme lundi`) ; liens administrateur de la v2 ; roi_du_lundi.py (extraire et
+  remettre les données de la page, refaire les calculs, anomalies) pour la mise à jour de chaque semaine. Aucune donnée
+  réelle dans le dépôt : page scellée seulement, tests sur données fictives.

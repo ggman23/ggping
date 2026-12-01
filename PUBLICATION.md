@@ -499,7 +499,7 @@ ordinateur) :
 En haut de chaque page : la **recherche** (joueur, club adverse, équipe, page) et les **réglages** : « C'est moi »
 (Mon espace : prochaine rencontre de son équipe, ses points, son objectif ; gardé sur l'appareil seulement),
 taille du texte (normale, grande, très grande), apparence (claire, sombre ou comme le téléphone), mode
-administrateur (lien vers la mise à jour du site, /lundi/), déconnexion.
+administrateur (lien vers la mise à jour du site, /lundi/, /mardi/), déconnexion.
 
 **Application installable** : sur Android (Chrome : menu → « Installer l'application » ou « Ajouter à l'écran
 d'accueil ») et sur iPhone (Safari : Partager → « Sur l'écran d'accueil »), avec l'icône du club ; la dernière
@@ -524,7 +524,7 @@ et des jeunes, comparaison des clubs et poules du 77 ; simulateur « que faut-il
 disponibilités cochées par les joueurs eux-mêmes et covoiturage (il faudrait un stockage partagé en ligne : à
 décider).
 
-## Espaces à leur propre adresse : /lundi/ (le roi du lundi)
+## Espaces à leur propre adresse : /lundi/ et /mardi/ (le roi du lundi)
 
 Une page HTML fournie peut avoir sa propre adresse, à côté de /club/ : **/lundi/** sur chaque site
 (https://ggping.netlify.app/lundi/, https://ggman23.github.io/ggping/lundi/,
@@ -547,6 +547,37 @@ puis envoyer le dossier `ressources/` sur GitHub (ou m'envoyer la page). Si le m
 change, la page déposée ne s'ouvre plus : la mise à jour le signale ; enregistrer la nouvelle clé
 publique (`python -m ttvaires.ressources cle lundi <clé>`) et déposer de nouveau la page. Les versions
 d'avant le 17/11 restent dans l'historique du dépôt, chiffrées avec le mot de passe du club.
+
+### /mardi/ : le roi du lundi tenu à jour chaque semaine (depuis le 01/12/2026)
+
+**/mardi/** (https://ggping-pap.pages.dev/mardi/, …/ggping/mardi/, https://ggping.netlify.app/mardi/) : la
+même application « Roi du lundi » (13 onglets : classement depuis le 2 novembre, officiel estimé, soirées,
+joueurs, fiches, confrontations, comparaison mobile, contrôles, projections, parcours, mémo…), mise à jour
+chaque semaine par Claude au lieu de ChatGPT. /lundi/ reste tel quel (rien n'y est cassé).
+
+- **Même mot de passe que /lundi/** (secret `MOT_DE_PASSE_LUNDI`) et même clé : l'entrée de
+  `ressources.json` a « cle_de » : « lundi ». Une fois /lundi/ ouvert avec « se souvenir », /mardi/ s'ouvre
+  directement (et inversement). Si la clé de /lundi/ change (`… cle lundi <clé>`), elle vaut aussi pour /mardi/.
+- Page scellée dans le dépôt (`ressources/espace-mardi.html.scelle`) : les noms et les notes ne sont jamais
+  en clair dans le dépôt public. Un nouvel espace au mot de passe d'un autre :
+
+      python -m ttvaires.ressources espace mardi "C:\chemin\roi.html" --comme lundi
+
+  (les fois suivantes, sans `--comme` : tout est gardé).
+- **Chaque semaine**, il suffit d'envoyer à Claude : la **photo de la feuille** du lundi ; les **participants
+  dans l'ordre vertical** de la feuille (avec les surnoms, et les lignes barrées ou à enlever) ; le **dernier
+  classement officiel en PDF** s'il y en a un nouveau ; si c'est une **soirée bonus** (sinon le calendrier
+  le dit). Claude lit chaque case et sa symétrique, présente les anomalies et les cases douteuses (joueurs,
+  coordonnées, lecture dans chaque sens, incidence sur les points) et attend la décision avant de compter ;
+  puis il met à jour les données (soirée, rencontres, officiel estimé = base du PDF + soirées suivantes
+  seulement, prochaines dates), contrôle les totaux et les doublons, scelle la nouvelle page et renvoie le
+  fichier HTML à garder (la copie de travail : Claude ne peut pas rouvrir la page scellée). Une
+  **« Publication seule »** la met en ligne.
+- Outil des contrôles (sans aucune donnée réelle) : `python -m ttvaires.roi_du_lundi extraire page.html
+  donnees.json`, `injecter page.html donnees.json nouvelle.html`, `verifier donnees.json --joueur GG`
+  (rencontres et points par soirée, total, officiel estimé, anomalies : rencontre en double, joueur absent
+  de la feuille, joueur contre lui-même, identifiant inconnu, ajustement sans soirée). Importer deux fois la
+  même soirée ne double rien (les données sont remplacées, pas ajoutées).
 
 ## Individuels : /indivs/ (poules du critérium et forme des adversaires)
 

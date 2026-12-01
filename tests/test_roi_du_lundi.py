@@ -1,0 +1,88 @@
+"""Roi du lundi (01/12/2026) : données de la page /mardi/, contrôles d'une mise à jour. Données fictives."""
+
+import json
+
+import pytest
+
+from ttvaires import roi_du_lundi as roi
+
+
+def donnees():
+    return {
+        "names": {"AA": "Joueur A", "BB": "Joueur B", "CC": "Joueur C", "DD": "Joueur D"},
+        "officialDate": "2026-11-09",
+        "official": [{"id": "AA", "base": 20}, {"id": "BB", "base": 15}, {"id": "CC", "base": 9}],
+        "officialIncrementDates": ["2026-11-16"],
+        "sheets": [
+            {"date": "2026-11-09", "ids": ["AA", "BB", "CC"], "win": 2, "loss": 1, "presence": 2},
+            {"date": "2026-11-16", "ids": ["AA", "BB", "CANCEL", "DD"], "win": 4, "loss": 2, "presence": 2,
+             "zeroPresence": ["DD"]},
+        ],
+        "matches": [
+            {"date": "2026-11-09", "winner": "AA", "loser": "BB"},
+            {"date": "2026-11-09", "winner": "CC", "loser": "AA"},
+            {"date": "2026-11-16", "winner": "BB", "loser": "AA"},
+            {"date": "2026-11-16", "winner": "DD", "loser": "BB"},
+        ],
+        "scoreAdjustments": [{"date": "2026-11-16", "id": "CC", "points": 3, "note": "fictif"}],
+    }
+
+
+def test_points_soiree_ordinaire_et_bonus():
+    p = roi.points_par_date(donnees())
+    # 09/11 : 2 par victoire, 1 par défaite, 2 de présence
+    assert p["2026-11-09"] == {"AA": 2 + 1 + 2, "BB": 1 + 2, "CC": 2 + 2}
+    # 16/11 bonus : 4/2, présence toujours 2 ; CANCEL et zeroPresence sans présence ; ajustement sans match
+    assert p["2026-11-16"] == {"AA": 2 + 2, "BB": 4 + 2 + 2, "DD": 4, "CC": 3}
+
+
+def test_officiel_estime_base_du_pdf_plus_soirees_suivantes():
+    off = roi.officiel_estime(donnees())
+    assert off == {"AA": 20 + 4, "BB": 15 + 8, "CC": 9 + 3, "DD": 4}  # 09/11 déjà dans le PDF : pas recompté
+    d = donnees()
+    d["officialIncrementDates"] = ["2026-11-09", "2026-11-16"]
+    with pytest.raises(ValueError):
+        roi.officiel_estime(d)
+
+
+def test_anomalies():
+    assert roi.anomalies(donnees()) == []
+    d = donnees()
+    d["matches"] += [{"date": "2026-11-09", "winner": "BB", "loser": "AA"},  # même paire, même soir
+                     {"date": "2026-11-09", "winner": "DD", "loser": "AA"},  # DD absent le 09/11
+                     {"date": "2026-11-16", "winner": "AA", "loser": "AA"}]
+    d["sheets"][0]["ids"].append("ZZ")
+    d["scoreAdjustments"].append({"date": "2026-11-23", "id": "AA", "points": 1})
+    a = roi.anomalies(d)
+    assert "2026-11-09 : rencontre en double (AA-BB)" in a
+    assert "2026-11-09 : rencontre d'un joueur absent de la feuille (DD-AA)" in a
+    assert "2026-11-16 : joueur contre lui-même (AA)" in a
+    assert "2026-11-09 : identifiant inconnu ZZ" in a
+    assert "ajustement d'une soirée sans feuille : 2026-11-23" in a
+
+
+def test_extraire_injecter_aller_retour(tmp_path):
+    page = ('<!doctype html><script id="sourceData" type="application/json">{"a":1}</script>'
+            "<script>let x = 1;</script>")
+    d = donnees()
+    d["names"]["AA"] = "Nom </script> piégé"
+    nouvelle = roi.injecter(page, d)
+    assert nouvelle.endswith("<script>let x = 1;</script>") and nouvelle.count("</script>") == 2
+    assert roi.extraire(nouvelle) == d
+    assert roi.extraire(roi.injecter(nouvelle, d)) == d  # deux fois : rien n'est doublé
+    with pytest.raises(ValueError):
+        roi.extraire("<p>pas de données</p>")
+    # En ligne de commande
+    (tmp_path / "p.html").write_text(page, encoding="utf-8")
+    (tmp_path / "d.json").write_text(json.dumps(donnees()), encoding="utf-8")
+    roi.main(["injecter", str(tmp_path / "p.html"), str(tmp_path / "d.json"), str(tmp_path / "n.html")])
+    roi.main(["extraire", str(tmp_path / "n.html"), str(tmp_path / "e.json")])
+    assert json.loads((tmp_path / "e.json").read_text(encoding="utf-8")) == donnees()
+
+
+def test_bilan(capsys):
+    lignes = roi.bilan(donnees(), "BB")
+    assert lignes[0] == "2026-11-09 : 2 rencontres, 3 présents, 12 points (barème 2/1, présence 2)"
+    assert "total : 4 rencontres, 31 points, 4 joueurs ayant joué, 2 soirées" in lignes
+    assert "BB : 3 matchs, 1 victoires, 2 défaites, 11 points" in lignes
+    assert lignes[-1] == "officiel estimé (tête) : AA 24, BB 23, CC 12, DD 4"

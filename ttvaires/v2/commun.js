@@ -347,7 +347,7 @@ const V2 = (() => {
       <label class="reglage"><span>Taille du texte</span><select class="champ" id="r-taille">${choix("taille", [["", "Normale"], ["grand", "Grande"], ["tres-grand", "Très grande"]], lire(R.taille))}</select></label>
       <label class="reglage"><span>Apparence</span><select class="champ" id="r-theme">${choix("theme", [["", "Comme le téléphone"], ["clair", "Claire"], ["sombre", "Sombre"]], lire(R.theme))}</select></label>
       <label class="reglage" style="grid-template-columns:auto 1fr;align-items:center"><input type="checkbox" id="r-admin" ${lire(R.admin) ? "checked" : ""}>
-        <span>Mode administrateur (mise à jour du site, /lundi/, statistiques)</span></label>
+        <span>Mode administrateur (mise à jour du site, /lundi/, /mardi/, statistiques)</span></label>
       <div class="boutons" style="margin-top:16px"><a class="bouton second" href="${RACINE}../club/">Site actuel</a><button class="bouton second" type="button" id="r-sortir">Se déconnecter</button></div>
       <p class="petit">Version ${esc(VERSION)} · données du ${MAJ ? esc(dateLongue(MAJ)) + " à " + esc(MAJ.slice(11, 16)) : "?"}</p>`);
     const r = f.racine;

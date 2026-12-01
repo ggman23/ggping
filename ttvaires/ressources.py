@@ -33,6 +33,11 @@ tirée du mot de passe ; le mot de passe du club ne l'ouvre pas). La mise à jou
     python -m ttvaires.ressources acces lundi MOT_DE_PASSE_LUNDI            (une fois)
     python -m ttvaires.ressources cle lundi <clé de …/lundi/cle-publique.txt>   (une fois)
     python -m ttvaires.ressources espace lundi chemin/page.html             (chaque nouvelle version)
+
+Un espace peut prendre le mot de passe et la clé d'un autre (« cle_de », 01/12/2026 : /mardi/ avec ceux
+de /lundi/) : scellé tout de suite avec la clé publique de l'autre, même clé retenue par le navigateur.
+
+    python -m ttvaires.ressources espace mardi chemin/page.html --comme lundi   (la première fois)
 """
 
 import argparse
@@ -250,7 +255,7 @@ def _chemin_espace(chemin_url):
     return chemin_url
 
 
-def ajouter_espace(chemin_url, page, mot_de_passe_club, titre=None, dossier=None):
+def ajouter_espace(chemin_url, page, mot_de_passe_club, titre=None, dossier=None, comme=None):
     """Espace protégé à une adresse à lui (ex. /lundi/) : une page HTML fournie, affichée telle quelle
     après le mot de passe du club, ou après son mot de passe à part s'il en a un (voir le début du
     module : la page est alors scellée avec sa clé publique, sans mot de passe). Un espace du même
@@ -263,6 +268,11 @@ def ajouter_espace(chemin_url, page, mot_de_passe_club, titre=None, dossier=None
         raise ValueError("un espace est une page .html")
     liste = lire(dossier)
     ancien = next((e for e in liste["espaces"] if e["chemin"] == chemin_url), {})
+    if comme and not ancien.get("acces"):  # nouvel espace au même mot de passe et à la même clé qu'un autre (ex. /lundi/)
+        modele = next((e for e in liste["espaces"] if e["chemin"] == _chemin_espace(comme)), None)
+        if not (modele and modele.get("acces") and modele.get("cle_publique")):
+            raise ValueError(f"/{comme}/ n'est pas un espace à mot de passe à part avec une clé publique")
+        ancien = {"acces": modele["acces"], "cle_publique": modele["cle_publique"], "cle_de": modele.get("cle_de") or modele["chemin"]}
     fichier = f"espace-{chemin_url}.html"
     dossier.mkdir(parents=True, exist_ok=True)
     entree = {"chemin": chemin_url, "fichier": fichier, "titre": titre or ancien.get("titre") or page.stem,
@@ -273,7 +283,8 @@ def ajouter_espace(chemin_url, page, mot_de_passe_club, titre=None, dossier=None
                              f"puis : python -m ttvaires.ressources cle {chemin_url} <clé de …/{chemin_url}/cle-publique.txt>")
         (dossier / f"{fichier}.scelle").write_bytes(sceller(page.read_bytes(), ancien["cle_publique"]))
         (dossier / f"{fichier}.chiffre").unlink(missing_ok=True)  # ancienne version au mot de passe du club
-        entree.update(acces=ancien["acces"], cle_publique=ancien["cle_publique"])
+        entree.update(acces=ancien["acces"], cle_publique=ancien["cle_publique"],
+                      **({"cle_de": ancien["cle_de"]} if ancien.get("cle_de") else {}))
     else:
         if not mot_de_passe_club:
             raise ValueError("mot de passe du club manquant")
@@ -307,7 +318,12 @@ def regler_cle_publique(chemin_url, cle, mot_de_passe_club=None, dossier=None):
     e = next((e for e in liste["espaces"] if e["chemin"] == chemin_url), None)
     if e is None or not e.get("acces"):
         raise ValueError(f"/{chemin_url}/ n'a pas de mot de passe à part (commande acces)")
+    if e.get("cle_de"):
+        raise ValueError(f"/{chemin_url}/ prend la clé de /{e['cle_de']}/ : enregistrer la clé de /{e['cle_de']}/")
     e["cle_publique"] = cle
+    for autre in liste["espaces"]:  # espaces qui prennent la clé de celui-ci (/mardi/ avec celle de /lundi/)
+        if autre.get("cle_de") == chemin_url:
+            autre["cle_publique"] = cle
     ancien = dossier / f"{e['fichier']}.chiffre"
     if ancien.exists():
         if not mot_de_passe_club:
@@ -325,11 +341,12 @@ def _espace_a_part(e, site, cle_club, dossier):
     if not mot_de_passe:
         print(f"  ! espace /{e['chemin']}/ non publié : secret {e['acces']} absent (mot de passe à part)", flush=True)
         return None
-    publique = cle_publique(mot_de_passe, e["chemin"])
+    cle_de = e.get("cle_de") or e["chemin"]  # /mardi/ : la clé de /lundi/ (même mot de passe, 01/12/2026)
+    publique = cle_publique(mot_de_passe, cle_de)
     scelle, ancien = dossier / f"{e['fichier']}.scelle", dossier / f"{e['fichier']}.chiffre"
     try:
         if scelle.exists():
-            clair = desceller(scelle.read_bytes(), mot_de_passe, e["chemin"])
+            clair = desceller(scelle.read_bytes(), mot_de_passe, cle_de)
         elif ancien.exists():  # version au mot de passe du club, en attendant d'être scellée
             clair = publier.dechiffrer(ancien.read_bytes(), cle_club)
         else:
@@ -343,7 +360,7 @@ def _espace_a_part(e, site, cle_club, dossier):
     (Path(site) / e["chemin"] / "cle-publique.txt").write_text(publique + "\n", encoding="ascii")
     if e.get("cle_publique") != publique:
         print(f"  espace /{e['chemin']}/ : clé publique à enregistrer dans le dépôt (python -m ttvaires.ressources cle "
-              f"{e['chemin']} …), publiée à {e['chemin']}/cle-publique.txt", flush=True)
+              f"{cle_de} …), publiée à {e['chemin']}/cle-publique.txt", flush=True)
     return None if clair is None else chiffrer_stable(clair, publier.cle(mot_de_passe))
 
 
@@ -357,7 +374,8 @@ def publier_espaces(site, cle_club, dossier=None):
             chiffre = _espace_a_part(e, site, cle_club, dossier)
             if chiffre is not None:
                 page = Path(site) / e["chemin"] / "index.html"
-                page.write_text(publier.page_verrouillee_chiffree(chiffre, e["titre"], stockage_a_part(e["chemin"]),
+                # même stockage que l'espace dont il prend la clé : /lundi/ ouvert et retenu ouvre /mardi/
+                page.write_text(publier.page_verrouillee_chiffree(chiffre, e["titre"], stockage_a_part(e.get("cle_de") or e["chemin"]),
                                                                   CONSIGNE_A_PART), encoding="utf-8")
                 publies.append(e["chemin"])
             continue
@@ -388,10 +406,12 @@ def main(arguments=None):
     a.add_argument("--titre")
     a.add_argument("--description", default="")
     a.add_argument("--fichier", help="nom publié (par défaut : celui du fichier, sans accent ni espace)")
-    e = sous.add_parser("espace", help="page .html à une adresse à elle (ex. lundi -> /lundi/), mot de passe du club")
+    e = sous.add_parser("espace", help="page .html à une adresse à elle (ex. lundi -> /lundi/), mot de passe du club "
+                                        "(ou celui d'un autre espace avec --comme)")
     e.add_argument("adresse", help="par exemple lundi")
     e.add_argument("chemin", type=Path)
     e.add_argument("--titre")
+    e.add_argument("--comme", help="même mot de passe et même clé qu'un espace existant (ex. --comme lundi pour /mardi/)")
     sous.add_parser("liste", help="afficher les rubriques, leurs documents et les espaces")
     c = sous.add_parser("acces", help="protéger un espace par un mot de passe à part (secret GitHub, ex. MOT_DE_PASSE_LUNDI)")
     c.add_argument("adresse")
@@ -417,11 +437,11 @@ def main(arguments=None):
         for x in liste["espaces"]:
             print(f"/{x['chemin']}/ : {x['titre']}" + (f" (mot de passe à part : {x['acces']})" if x.get("acces") else ""))
         return 0
-    a_part = args.action == "espace" and next((x for x in lire()["espaces"] if x["chemin"] == args.adresse.strip("/").lower()
-                                               and x.get("acces")), None)
+    a_part = args.action == "espace" and (getattr(args, "comme", None) or next(
+        (x for x in lire()["espaces"] if x["chemin"] == args.adresse.strip("/").lower() and x.get("acces")), None))
     mdp = "" if a_part else (os.environ.get("MOT_DE_PASSE_CLUB") or getpass.getpass("Mot de passe de l'espace club : "))
     if args.action == "espace":
-        ajouter_espace(args.adresse, args.chemin, mdp, args.titre)
+        ajouter_espace(args.adresse, args.chemin, mdp, args.titre, comme=args.comme)
         print(f"Espace /{args.adresse.strip('/').lower()}/ ajouté. À envoyer sur GitHub (commit du dossier ressources/).")
         return 0
     fichier = ajouter(args.rubrique, args.chemin, mdp, args.titre, args.description, args.fichier)
