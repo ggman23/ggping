@@ -1002,6 +1002,44 @@
     zone.innerHTML = html;
   }
 
+  /* ---------- Onglet « Par période » (01/12/2026, /mardi/ seulement) ----------
+     L'onglet Classement reste le classement unique de tous les lundis ; ici, le même calcul limité aux lundis d'une
+     période du calendrier. */
+  let periodeChoisie = null;
+  function classementPeriodes() {
+    const zone = $("roiPeriodes");
+    if (!zone) return;
+    const cal = DATA.calendrier || CALENDRIER, feuilles = DATA.sheets.slice().sort(parDate), suivi = feuilles[0].date;
+    const dansPeriode = (p) => feuilles.filter((f) => f.date >= p[1] && f.date <= p[2]);
+    const enCours = cal.periodes.find((p) => p[1] <= derniere() && derniere() <= p[2]) || cal.periodes[0];
+    const p = cal.periodes.find((x) => x[0] === periodeChoisie) || enCours;
+    let html = '<div class="roi-aller">' + cal.periodes.map((x) => '<button type="button" data-periode="' + esc(x[0]) + '"'
+      + (x === p ? ' class="primary"' : "") + ">" + esc(x[0]) + "</button>").join("") + "</div>";
+    const fs = dansPeriode(p), restants = lundisPrevus().filter((l) => l.periode === p[0] && !l.exclu && l.date > derniere()).length;
+    html += '<p class="muted">' + esc(p[0]) + " : du " + esc(date(p[1])) + " au " + esc(date(p[2])) + " · " + fs.length
+      + (fs.length > 1 ? " lundis joués" : " lundi joué") + (restants ? " · " + restants + (restants > 1 ? " lundis restants" : " lundi restant") : "") + ".";
+    if (p[1] < suivi) html += " Résultats suivis depuis le " + esc(date(suivi)) + " : les lundis d’avant ne sont pas dans ce tableau (ils sont dans le classement officiel estimé).";
+    html += " Le classement unique de tous les lundis est dans l’onglet Classement.</p>";
+    if (!fs.length) {
+      zone.innerHTML = html + '<p class="notice">Période pas encore commencée.</p>';
+      return;
+    }
+    const t = {}, normaux = soireesDe();
+    for (const f of fs) for (const r of stats(f.date)) {
+      const x = t[r.id] || (t[r.id] = { id: r.id, points: 0, v: 0, d: 0, lundis: 0, normaux: 0 });
+      x.points += r.points; x.v += r.wins; x.d += r.losses; x.lundis += r.presence;
+    }
+    for (const [id, s] of Object.entries(normaux)) if (t[id]) t[id].normaux = s.filter((x) => fs.some((f) => f.date === x.date)).reduce((a, x) => a + x.points, 0);
+    const lignes = Object.values(t).filter((x) => x.points > 0 || x.v + x.d > 0)
+      .sort((a, b) => b.points - a.points || nomDe(a.id).localeCompare(nomDe(b.id), "fr"));
+    const rang = (x) => 1 + lignes.filter((y) => y.points > x.points).length;
+    html += tableauHtml(["Rang", "Joueur", "Points", "Moy", "Lundis", "Matchs", "V", "D", "%V"], lignes.map((x) => [cls(x.id), [rang(x), nomCell(x.id),
+      "<b>" + x.points + "</b>", x.lundis ? esc(nombre(x.normaux / x.lundis, 1, 1)) : "—", x.lundis, x.v + x.d, x.v, x.d,
+      x.v + x.d ? Math.round(100 * x.v / (x.v + x.d)) : "—"]]))
+      + '<p class="muted">Moy : points par présence, chaque soirée bonus ramenée au barème normal. Rangs ex æquo à égalité de points.</p>';
+    zone.innerHTML = html;
+  }
+
   function statistiques() {
     if (!$("roiStatsChiffres")) return;
     const etapes = [lundis.bind(null, soirees()), effetBonus, course, ecartLeader, evolutionRangs, sectionExploits, niveau, bilanTop5,
@@ -1097,12 +1135,15 @@
   });
 
   window.roiImages = { afficher, imageClassement, imageOfficiel, imageComparaison, imageStatistiques, statistiques, soirees,
-    badges, lundisPrevus, calendrier,
+    badges, lundisPrevus, calendrier, classementPeriodes,
     officielDansLeTemps, duels, exploitsTries };
   document.addEventListener("click", (e) => {
     if (e.target.closest('[data-tab="images"]')) setTimeout(afficher, 0);
     if (e.target.closest('[data-tab="stats"]')) setTimeout(statistiques, 0);
     if (e.target.closest('[data-tab="calendrier"]')) setTimeout(calendrier, 0);
+    if (e.target.closest('[data-tab="periodes"]')) setTimeout(classementPeriodes, 0);
+    const per = e.target.closest("[data-periode]");
+    if (per) { periodeChoisie = per.dataset.periode; classementPeriodes(); }
     const aller = e.target.closest("[data-aller]");
     if (aller) document.getElementById(aller.dataset.aller).scrollIntoView({ behavior: "smooth", block: "start" });
     if (e.target.closest("#roiImagesTout")) {

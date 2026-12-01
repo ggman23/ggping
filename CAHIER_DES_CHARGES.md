@@ -963,3 +963,7 @@ Pas d'onglet dans l'application pour l'instant.
   dans les statistiques et la fiche joueur), le Marathonien du mois, le plus sociable, onglet Calendrier (périodes et
   soirées bonus du guide de reprise ; vacances de la Toussaint, lundis de Pâques et de Pentecôte sans séance, sous
   réserve du club ; contrôle : 9 lundis joués du 21/09 au 30/11, comme la présence maximale du PDF officiel).
+- Périodes (01/12) : « bien qu'il y ait plusieurs périodes, la page Classement tiendra compte de tous les lundis dans un
+  classement unique ; dans /mardi/ on pourra faire des classements par période » → Classement inchangé (déjà unique) ;
+  onglet « Par période » sur /mardi/ seulement (roi_du_lundi_images.js classementPeriodes). Contrôle : période 1 =
+  onglet Classement au 30/11 (25 joueurs, mêmes points et matchs) ; période 2 « pas encore commencée ».

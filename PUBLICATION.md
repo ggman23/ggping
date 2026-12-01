@@ -650,6 +650,12 @@ chaque semaine par Claude au lieu de ChatGPT. /lundi/ reste tel quel (rien n'y e
   (un exploit de plus de 200 points virtuels) ; chaque joueur voit aussi ses badges dans sa fiche (onglet Fiche
   joueur). Le Marathonien du mois : le plus de points du mois (barème de la compétition), podium et le plus de
   matchs. Le plus sociable : le nombre d'adversaires différents affrontés.
+- **Classement unique et classement par période** (01/12/2026) : l'onglet Classement compte tous les lundis dans
+  un seul classement, sans remise à zéro entre les périodes (/lundi/ et /mardi/). /mardi/ seulement : onglet
+  **« 🗓️ Par période »**, juste après Classement : le même calcul limité aux lundis d'une période (boutons
+  Période 1 à 4, la période en cours par défaut ; Rang, Joueur, Points, Moy bonus ramené, Lundis, Matchs, V, D,
+  %V). La période 1 n'y compte que les lundis suivis depuis le 02/11 (septembre et octobre sont dans le
+  classement officiel estimé).
 - **Onglet « 📅 Calendrier »** (01/12/2026, /lundi/ et /mardi/) : prochain lundi, lundis restants dans la période,
   prochaine soirée bonus ; chaque période (1 : 21/09 → 18/12/2026, 2 : 04/01 → 05/02/2027, 3 : 22/02 → 02/04,
   4 : 19/04 → 04/06) avec ses lundis : joués (participants, matchs), à venir, soirées bonus (16/11, 11/01, 22/02,

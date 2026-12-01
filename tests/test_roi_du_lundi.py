@@ -347,3 +347,17 @@ def test_badges_marathonien_du_mois_sociable_et_calendrier():
     assert '["Période 1", "2026-09-21", "2026-12-18"]' in js and '"2027-05-24"' in js and '"2026-10-19": "vacances de la Toussaint"' in js
     assert "new MutationObserver(badgesFiche).observe(fiche, { childList: true });" in js
 
+
+
+def test_classement_par_periode_sur_mardi_seulement():
+    """01/12/2026 : l'onglet Classement reste le classement unique de tous les lundis ; /mardi/ a en plus un onglet
+    « Par période » (juste après Classement), /lundi/ non."""
+    page = ('<html><head><style>a{}</style></head><body><nav><button data-tab="ranking">Classement</button><button data-tab="days">S</button>'
+            '</nav><main><section id="ranking" class="panel"></section><section id="players" class="panel">'
+            '<div id="playerMetrics" class="metrics generated"></div></section></main><script>let x;</script></body></html>')
+    complet, leger = roi.avec_images(page), roi.avec_images(page, leger=True)
+    assert re.findall(r'<button data-tab="(\w+)">', complet) == ["images", "stats", "calendrier", "ranking", "periodes", "days"]
+    assert roi.avec_images(complet) == complet and complet.count('<section id="periodes"') == 1
+    assert '<button data-tab="periodes">' not in leger and 'id="roiPeriodes"' not in leger
+    js = roi.IMAGES_JS.read_text(encoding="utf-8")
+    assert "const dansPeriode = (p) => feuilles.filter((f) => f.date >= p[1] && f.date <= p[2]);" in js

@@ -43,6 +43,10 @@ BOUTON_IMAGES = ('<button data-tab="images">📱 Images</button><button data-tab
 # Onglet « Calendrier » (01/12/2026) : lundis de la saison, soirées bonus, fin des périodes (roi_du_lundi_images.js)
 PANNEAU_CALENDRIER = ('<section id="calendrier" class="panel" hidden><div class="card"><h2>Calendrier des lundis</h2>'
                       '<div id="roiCalendrier" class="generated"></div></div></section>')
+# Onglet « Par période » (01/12/2026, /mardi/ seulement : /lundi/ garde le seul classement unique), après Classement
+BOUTON_PERIODES = '<button data-tab="periodes">🗓️ Par période</button>'
+PANNEAU_PERIODES = ('<section id="periodes" class="panel" hidden><div class="card"><h2>Classement par période</h2>'
+                    '<div id="roiPeriodes" class="generated"></div></div></section>')
 # Fiche joueur : ses badges, sous ses chiffres
 BADGES_FICHE = '<div id="roiBadgesJoueur" class="generated"></div>'
 PANNEAU_IMAGES_SEUL = (
@@ -156,7 +160,8 @@ CORRECTIONS = [
      '(victoire 2, défaite 1, présence 2). Matchs / présence : matchs joués divisés par les présences comptées.'),
 ]
 BAREME_NORMAL = {"win": 2, "loss": 1}  # soirée ordinaire (une soirée bonus : 4 et 2 ; présence toujours 2)
-_ANCIENS = [re.compile(r'<button data-tab="calendrier">.*?</button>', re.S), re.compile(r'<section id="calendrier" class="panel".*?</section>', re.S),
+_ANCIENS = [re.compile(r'<button data-tab="periodes">.*?</button>', re.S), re.compile(r'<section id="periodes" class="panel".*?</section>', re.S),
+            re.compile(r'<button data-tab="calendrier">.*?</button>', re.S), re.compile(r'<section id="calendrier" class="panel".*?</section>', re.S),
             re.compile(r'<div id="roiBadgesJoueur" class="generated"></div>'),
             re.compile(r'<button data-tab="stats">.*?</button>', re.S), re.compile(r'<section id="stats" class="panel".*?</section>', re.S),
             re.compile(r'<button data-tab="images">.*?</button>', re.S), re.compile(r'<section id="images" class="panel".*?</section>', re.S),
@@ -211,12 +216,16 @@ def avec_images(html, leger=False):
         raise ValueError("roi_du_lundi_images.js ne doit pas contenir </script>")
     for motif in _ANCIENS:
         html = motif.sub("", html, count=1)
-    panneaux = PANNEAU_IMAGES_SEUL + panneau_stats(leger) + PANNEAU_CALENDRIER
+    panneaux = PANNEAU_IMAGES_SEUL + panneau_stats(leger) + PANNEAU_CALENDRIER + ("" if leger else PANNEAU_PERIODES)
     for repere, avant in [('<button data-tab="ranking">', BOUTON_IMAGES), ('<section id="ranking"', panneaux),
                           ("</head>", STYLE_IMAGES)]:
         if html.count(repere) != 1:
             raise ValueError(f"repère introuvable dans la page : {repere}")
         html = html.replace(repere, avant + repere, 1)
+    if not leger:  # bouton juste après celui du Classement
+        html, n = re.subn(r'(<button data-tab="ranking">.*?</button>)', lambda m: m.group(1) + BOUTON_PERIODES, html, count=1, flags=re.S)
+        if not n:
+            raise ValueError("repère introuvable dans la page : bouton Classement")
     fiche = '<div id="playerMetrics" class="metrics generated"></div>'
     if html.count(fiche) != 1:
         raise ValueError("repère introuvable dans la page : fiche joueur")
