@@ -1,6 +1,7 @@
 """Roi du lundi (01/12/2026) : données de la page /mardi/, contrôles d'une mise à jour. Données fictives."""
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -246,3 +247,62 @@ def test_neuf_statistiques_de_plus():
     assert "presences[id] >= 2" in js  # habitués
     assert "l.mr - l.ms >= 2" in js  # forme : ▲ à partir de 2 points
 
+
+
+def _page_application():
+    """Page factice qui a tout ce que la version légère retire ou corrige (même textes que la vraie application)."""
+    onglets = ["ranking", "days", "roster", "players", "h2h", "mobile"] + roi.ONGLETS_RETIRES
+    nav = "".join(f'<button data-tab="{o}">{o}</button>' for o in onglets)
+    sections = "".join(f'<section id="{o}" class="panel" hidden><p>Notes {o}</p><input id="champ_{o}"></section>' for o in onglets)
+    fonctions = "".join(f"function {f}(a){{if(a){{return '{{}}';}}const x=\"}}\";return x;}}\n" for f in roi.FONCTIONS_VIDEES)
+    code = ("\n".join(a for a, _ in roi.CORRECTIONS) + "\n" + "\n".join(a for a, _ in roi.CORRECTIONS_LEGERES) + "\n"
+            + fonctions + 'const opponentNotes={"RR":[20,"À éviter"],"SG":[25,"Durée normale"]};\n'
+            + "const t=x?'Provisoire : A / B exclu en attente. ':'';")
+    donnees = donnees_completes()
+    return ('<html><head><title>Roi</title><style>a{}</style></head><body><header><h1>Le Roi du lundi</h1><p>Suivi personnel</p>'
+            f'</header><nav>{nav}</nav><main><div class="banner">Note de mise à jour</div>{sections}'
+            '<footer>Version au 30 novembre</footer></main><script id="sourceData" type="application/json">'
+            + json.dumps(donnees) + "</script><script>" + code + "</script></body></html>")
+
+
+def donnees_completes():
+    d = donnees()
+    d.update(decisions=[["2026-11-16", 1, 2, "note"]], routePrefs={"excluded": ["BB"]}, projectionPrefs={"BB": 1}, audit30=["x"],
+             pending23="pending", officialHistory={"2026-11-02": []}, mobileComparison={"players": ["AA"]})
+    d["names"]["ZZ"] = "Joueur jamais venu"
+    d["sheets"][0].update(photo="data:image/jpeg;base64,AAAA", source="Lecture de la photo, note")
+    d["scoreAdjustments"][0]["note"] = "décision privée"
+    d["virtualPoints"] = [{"date": "2026-12-01", "source": "x", "points": {"AA": 600, "ZZ": 700}}]
+    return d
+
+
+def test_version_legere_pour_lundi_sans_mot_de_passe():
+    """/lundi/ (01/12/2026) : même page que /mardi/ sans les onglets officiel estimé, projections, parcours, mémo,
+    feuilles, contrôles et sauvegarde ; personne mis en avant ; aucune note privée ni dans les données ni dans le code ;
+    invisible pour les moteurs de recherche ; témoin du club pour l'application."""
+    leger = roi.version_legere(_page_application())
+    assert re.findall(r'<button data-tab="(\w+)">', leger) == ["images", "stats", "ranking", "days", "roster", "players", "h2h", "mobile"]
+    for o in roi.ONGLETS_RETIRES:  # panneau gardé vide (le code de l'application attend ses repères)
+        assert f'<section id="{o}" class="panel" hidden><div id="champ_{o}"></div></section>' in leger
+        assert f"Notes {o}" not in leger
+    for f in roi.FONCTIONS_VIDEES:
+        assert f"function {f}(){{}}" in leger
+    for prive in ("Durée normale", "À éviter", "Provisoire", "Note de mise à jour", "Suivi personnel", "data:image/jpeg",
+                  "Lecture de la photo", "décision privée", "Joueur jamais venu", 'excluded:["RR"]', "points de GG"):
+        assert prive not in leger, prive
+    d = roi.extraire(leger)
+    assert d["official"] == [] and d["decisions"] == [] and d["officialIncrementDates"] == []
+    assert not {"routePrefs", "projectionPrefs", "audit30", "pending23", "officialHistory", "mobileComparison"} & set(d)
+    assert "ZZ" not in d["names"] and d["virtualPoints"][0]["points"] == {"AA": 600}
+    assert d["scoreAdjustments"] == [{"date": "2026-11-16", "id": "CC", "points": 3}]
+    assert '<meta name="robots" content="noindex, nofollow">' in leger and 'content="cvtt-vaires-cle-club"' in leger
+    assert "<p>Résultats depuis le 09/11/2026 · mise à jour : 16/11/2026</p>" in leger
+    assert "window.ROI_LEGER=true;" in leger and '<div id="roiStatsCourse"' not in leger and '<div id="roiStatsNuage"' not in leger
+    assert '<div id="roiStatsTop5"' in leger and '<div id="roiStatsExploits"' in leger
+    assert 'const storeKey="roi-lundi-leger-' in leger
+    # La version complète (/mardi/) garde tout
+    complet = roi.preparer(_page_application())
+    assert "window.ROI_LEGER=true;" not in complet and '<div id="roiStatsCourse"' in complet
+    js = roi.IMAGES_JS.read_text(encoding="utf-8")
+    assert '.filter(([nom]) => !(LEGER && nom === "officiel-estime"));' in js  # pas d'image de l'officiel estimé
+    assert 'const cls = (id) => (!LEGER && id === "GG" ? "gg" : "");' in js

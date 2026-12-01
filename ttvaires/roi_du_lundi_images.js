@@ -5,6 +5,9 @@
 (() => {
   "use strict";
   const L = 1080, M = 24, POLICE = "system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
+  // Version légère (/lundi/ sans mot de passe, 01/12/2026) : rien sur le classement officiel estimé, personne mis en avant
+  const LEGER = !!window.ROI_LEGER;
+  const cls = (id) => (!LEGER && id === "GG" ? "gg" : "");  // ligne surlignée (GG) : /mardi/ seulement
   const C = {
     fond: "#ffffff", bandeau: "#16324f", sousTitre: "#dbe7f3", entete: "#194b73", texte: "#1e293b",
     doux: "#52657a", zebre: "#f4f7fa", gg: "#e2f1ff", bord: "#dce5ee", diagonale: "#465165", vide: "#607184",
@@ -73,7 +76,7 @@
     }
     y += HE;
     lignes.forEach((p, i) => {
-      g.fillStyle = p.id === "GG" ? C.gg : i % 2 ? C.zebre : C.fond;
+      g.fillStyle = cls(p.id) ? C.gg : i % 2 ? C.zebre : C.fond;
       g.fillRect(M, y, L - 2 * M, H);
       g.fillStyle = C.bord; g.fillRect(M, y + H - 1, L - 2 * M, 1);
       let x = M;
@@ -129,7 +132,7 @@
   }
 
   function imageComparaison() {
-    const off = officialStats(), joueurs = sportStats().filter((p) => p.matches > 0);
+    const off = LEGER ? stats() : officialStats(), joueurs = sportStats().filter((p) => p.matches > 0);
     const top = trier(off).map((o) => joueurs.find((p) => p.id === o.id)).filter(Boolean).slice(0, 5);
     const compte = {};
     for (const m of sportMatches()) compte[m.winner + "|" + m.loser] = (compte[m.winner + "|" + m.loser] || 0) + 1;
@@ -137,7 +140,7 @@
       .filter((o) => top.some((p) => (compte[p.id + "|" + o.id] || 0) + (compte[o.id + "|" + p.id] || 0) > 0));
     const H = 54, HE = 118, PREM = 300, col = (L - 2 * M - PREM) / Math.max(top.length, 1);
     const notes = ["Chaque case : victoires–défaites du joueur en haut de la colonne contre l'adversaire de la ligne.",
-                   "Joueurs : les 5 premiers du classement officiel estimé. — : jamais rencontré. Case foncée : lui-même."];
+                   "Joueurs : les 5 premiers du classement" + (LEGER ? "" : " officiel estimé") + ". — : jamais rencontré. Case foncée : lui-même."];
     const [c, g] = toile(150 + 20 + 46 + 16 + HE + adv.length * H + 24 + notes.length * 34 + 20);
     let y = bandeau(g, "Comparaison du top 5", "du " + date(DATA.sheets[0].date) + " au " + date(derniere())) + 20;
     // Légende des couleurs (taux de victoire), comme l'onglet
@@ -151,14 +154,14 @@
     ecrire(g, "Adversaire", M + 12, y + HE / 2, PREM - 24, 25, true, "#ffffff");
     top.forEach((p, i) => {
       const x = M + PREM + i * col;
-      if (p.id === "GG") { g.fillStyle = "#2a6aa0"; g.fillRect(x, y, col, HE); }
+      if (cls(p.id)) { g.fillStyle = "#2a6aa0"; g.fillRect(x, y, col, HE); }
       ecrire(g, matrixNicknames[p.id] || p.name.split(" ")[0], x + 6, y + 30, col - 12, 27, true, "#ffffff", "center", 18);
       ecrire(g, p.matches + " matchs", x + 6, y + 68, col - 12, 21, false, C.sousTitre, "center", 15);
       ecrire(g, nombre(p.rate) + " % V", x + 6, y + 96, col - 12, 21, false, C.sousTitre, "center", 15);
     });
     y += HE;
     adv.forEach((o, i) => {
-      g.fillStyle = o.id === "GG" ? C.gg : i % 2 ? C.zebre : C.fond; g.fillRect(M, y, PREM, H);
+      g.fillStyle = cls(o.id) ? C.gg : i % 2 ? C.zebre : C.fond; g.fillRect(M, y, PREM, H);
       ecrire(g, o.name, M + 12, y + H / 2 + 1, PREM - 20, 23, true, C.texte, "left", 15);
       top.forEach((p, j) => {
         const x = M + PREM + j * col, v = compte[p.id + "|" + o.id] || 0, d = compte[o.id + "|" + p.id] || 0;
@@ -184,7 +187,7 @@
     ["officiel-estime", "Classement officiel estimé", imageOfficiel],
     ["comparaison-top5", "Comparaison du top 5", imageComparaison],
     ["statistiques", "Statistiques", imageStatistiques],
-  ];
+  ].filter(([nom]) => !(LEGER && nom === "officiel-estime"));
 
   function afficher() {
     const zone = document.getElementById("roiImagesListe");
@@ -253,7 +256,7 @@
     });
   }
 
-  const top5 = () => trier(officialStats()).slice(0, 5).map((p) => p.id);
+  const top5 = () => trier(LEGER ? stats() : officialStats()).slice(0, 5).map((p) => p.id);  // léger : top 5 du classement
 
   function rangsDe(points) {
     const v = Object.values(points);
@@ -480,12 +483,14 @@
   }
 
   function course() {
+    if (!$("roiStatsCourse")) return;  // pas dans la version légère
     const etapes = officielDansLeTemps(), top = top5(), ids = top.includes("GG") || !DATA.names.GG ? top : top.concat("GG");
     graphique($("roiStatsCourse"), { dates: etapes.map((e) => e.date), estime: etapes.map((e) => e.estime), unite: "points",
       series: ids.map((id, i) => ({ nom: nomDe(id), couleur: PALETTE[i], valeurs: etapes.map((e) => e.points[id] || 0) })) });
   }
 
   function evolutionRangs() {
+    if (!$("roiStatsRangs")) return;
     const etapes = officielDansLeTemps(), der = etapes.at(-1), avant = etapes.at(-2);
     const debut = etapes.find((e) => (new Date(der.date) - new Date(e.date)) / 864e5 <= 28) || etapes[0];
     const ids = Object.keys(der.points).filter((id) => der.points[id] > 0)
@@ -502,7 +507,7 @@
     let html = '<div class="metrics">' + (m4 ? tuile(m4, "depuis le " + court(debut.date)) : "")
       + (m1 ? tuile(m1, "au dernier lundi") : "") + "</div>";
     html += tableauHtml(["Joueur"].concat(etapes.map((e) => court(e.date) + (e.estime ? " (est.)" : ""))).concat(["Depuis le " + court(debut.date)]),
-      ids.map((id) => [id === "GG" ? "gg" : "", [nomCell(id)].concat(etapes.map((e) => rang(e, id) === null ? "—" : String(rang(e, id)))).concat([evol(gain(debut, id))])]));
+      ids.map((id) => [cls(id), [nomCell(id)].concat(etapes.map((e) => rang(e, id) === null ? "—" : String(rang(e, id)))).concat([evol(gain(debut, id))])]));
     $("roiStatsRangs").innerHTML = html;
   }
 
@@ -537,11 +542,11 @@
     const pv = pointsVirtuels(), ids = Object.keys(parJoueur).sort((a, b) => parJoueur[b].exploits - parJoueur[a].exploits || parJoueur[b].max - parJoueur[a].max);
     if (ids.length) {
       html += "<h4>Par joueur</h4>" + tableauHtml(["Joueur", "Points virtuels", "Exploits", "Victoires contre mieux classé", "Plus gros écart"],
-        ids.map((id) => [id === "GG" ? "gg" : "", [nomCell(id), esc(pts(pv(id, dernier))), parJoueur[id].exploits, parJoueur[id].perfs, "+" + esc(pts(parJoueur[id].max))]]));
+        ids.map((id) => [cls(id), [nomCell(id), esc(pts(pv(id, dernier))), parJoueur[id].exploits, parJoueur[id].perfs, "+" + esc(pts(parJoueur[id].max))]]));
     }
     if (ex.length) {
       html += "<details><summary>Tous les exploits (" + ex.length + ")</summary>" + tableauHtml(["Lundi", "Vainqueur", "Battu", "Écart"],
-        ex.map((e) => [e.gagnant === "GG" ? "gg" : "", [esc(court(e.date)), esc(nomDe(e.gagnant)) + " (" + esc(pts(e.pg)) + ")", esc(nomDe(e.perdant)) + " (" + esc(pts(e.pp)) + ")",
+        ex.map((e) => [cls(e.gagnant), [esc(court(e.date)), esc(nomDe(e.gagnant)) + " (" + esc(pts(e.pg)) + ")", esc(nomDe(e.perdant)) + " (" + esc(pts(e.pp)) + ")",
           "<b>+" + esc(pts(e.ecart)) + "</b>"]])) + "</details>";
     }
     zone.innerHTML = html;
@@ -555,14 +560,14 @@
     }
     const pct = (r) => r.v / (r.v + r.d);
     const ids = Object.keys(b).sort((a, c) => pct(b[c]) - pct(b[a]) || (b[c].v + b[c].d) - (b[a].v + b[a].d) || nomDe(a).localeCompare(nomDe(c), "fr"));
-    $("roiStatsTop5").innerHTML = '<p class="muted">Top 5 de l’officiel estimé : ' + [...top].map((id) => esc(nomDe(id))).join(", ") + ".</p>"
-      + tableauHtml(["Joueur", "V", "D", "% V"], ids.map((id) => [id === "GG" ? "gg" : "", [nomCell(id, top.has(id) ? "top 5" : ""), b[id].v, b[id].d,
+    $("roiStatsTop5").innerHTML = '<p class="muted">Top 5 ' + (LEGER ? "du classement" : "de l’officiel estimé") + " : " + [...top].map((id) => esc(nomDe(id))).join(", ") + ".</p>"
+      + tableauHtml(["Joueur", "V", "D", "% V"], ids.map((id) => [cls(id), [nomCell(id, top.has(id) ? "top 5" : ""), b[id].v, b[id].d,
         "<b>" + Math.round(100 * pct(b[id])) + " %</b>"]]));
   }
 
   function assiduite() {
     const feuilles = DATA.sheets.slice().sort(parDate), presents = feuilles.map((f) => new Set(presentsDe(f)));
-    const off = Object.fromEntries(officialStats().map((p) => [p.id, p]));
+    const off = LEGER ? {} : Object.fromEntries(officialStats().map((p) => [p.id, p]));
     const ids = [...new Set(Object.keys(off).filter((id) => off[id].presence > 0).concat(presents.flatMap((s) => [...s])))];
     const lignes = ids.map((id) => {
       const la = presents.map((s) => s.has(id));
@@ -570,10 +575,11 @@
       for (const p of la) { run = p ? run + 1 : 0; max = Math.max(max, run); }
       return { id, saison: off[id] ? off[id].presence : la.filter(Boolean).length, depuis: la.filter(Boolean).length, la, max, enCours: run };
     }).sort((a, b) => b.saison - a.saison || b.depuis - a.depuis || nomDe(a.id).localeCompare(nomDe(b.id), "fr"));
-    $("roiStatsAssiduite").innerHTML = '<p class="muted">Lundis : présences de la saison (classement officiel estimé). Depuis le '
+    $("roiStatsAssiduite").innerHTML = '<p class="muted">Lundis : ' + (LEGER ? "présences depuis le " + esc(court(feuilles[0].date))
+      : "présences de la saison (classement officiel estimé)") + ". Depuis le "
       + esc(court(feuilles[0].date)) + " : ● présent, ○ absent, une marque par lundi ; séries de lundis d’affilée.</p>"
       + tableauHtml(["Joueur", "Lundis", "Depuis le " + court(feuilles[0].date), "Plus longue série", "Série en cours"],
-        lignes.map((l) => [l.id === "GG" ? "gg" : "", [nomCell(l.id), "<b>" + l.saison + "</b>", '<span class="roi-points">' + l.la.map((p) => (p ? "●" : "○")).join("") + "</span>",
+        lignes.map((l) => [cls(l.id), [nomCell(l.id), "<b>" + l.saison + "</b>", '<span class="roi-points">' + l.la.map((p) => (p ? "●" : "○")).join("") + "</span>",
           l.max, l.enCours || "—"]]));
   }
 
@@ -593,7 +599,7 @@
       return { id, max, enCours: run, sans: s.filter((x) => x.v > 0 && x.d === 0).length, best };
     }).sort((a, b) => b.max - a.max || b.sans - a.sans || b.best.v - a.best.v || nomDe(a.id).localeCompare(nomDe(b.id), "fr"));
     $("roiStatsSeries").innerHTML = tableauHtml(["Joueur", "Soirées gagnantes d’affilée", "En cours", "Soirées sans défaite", "Meilleure soirée"],
-      lignes.map((l) => [l.id === "GG" ? "gg" : "", [nomCell(l.id), "<b>" + l.max + "</b>", l.enCours || "—", l.sans,
+      lignes.map((l) => [cls(l.id), [nomCell(l.id), "<b>" + l.max + "</b>", l.enCours || "—", l.sans,
         esc(l.best.v + " V – " + l.best.d + " D (" + court(l.best.date) + ")")]]));
   }
 
@@ -649,6 +655,7 @@
 
   // 8. Écart au leader (classement officiel, dernière date)
   function ecartLeader() {
+    if (!$("roiStatsEcart")) return;
     const der = officielDansLeTemps().at(-1), ids = Object.keys(der.points).filter((id) => der.points[id] > 0)
       .sort((a, b) => der.points[b] - der.points[a] || nomDe(a).localeCompare(nomDe(b), "fr"));
     if (!ids.length) return;
@@ -657,7 +664,7 @@
       + '<p class="muted">Victoires pour rattraper : sur une soirée normale (2 points la victoire), sans que le leader marque.</p>'
       + tableauHtml(["Joueur", "Points", "Écart au 1er", "Victoires pour rattraper", "Écart avec celui devant"], ids.map((id) => {
         const p = der.points[id], devant = valeurs.filter((v) => v > p).pop();
-        return [id === "GG" ? "gg" : "", [nomCell(id), "<b>" + p + "</b>", p === tete ? "leader" : "−" + (tete - p), p === tete ? "—" : Math.ceil((tete - p) / 2),
+        return [cls(id), [nomCell(id), "<b>" + p + "</b>", p === tete ? "leader" : "−" + (tete - p), p === tete ? "—" : Math.ceil((tete - p) / 2),
           devant === undefined ? "—" : "−" + (devant - p)]];
       }));
   }
@@ -677,7 +684,7 @@
       const adv = Object.entries(b[id]);
       const noire = adv.filter(([, r]) => r.v === 0 && r.d >= 2).sort((x, y) => y[1].d - x[1].d || nomDe(x[0]).localeCompare(nomDe(y[0]), "fr"))[0];
       const client = adv.filter(([, r]) => r.d === 0 && r.v >= 2).sort((x, y) => y[1].v - x[1].v || nomDe(x[0]).localeCompare(nomDe(y[0]), "fr"))[0];
-      if (noire || client) lignes.push([id === "GG" ? "gg" : "", [nomCell(id), noire ? esc(nomDe(noire[0])) + " (0–" + noire[1].d + ")" : "—",
+      if (noire || client) lignes.push([cls(id), [nomCell(id), noire ? esc(nomDe(noire[0])) + " (0–" + noire[1].d + ")" : "—",
         client ? esc(nomDe(client[0])) + " (" + client[1].v + "–0)" : "—"]]);
     }
     html += "<h4>Bêtes noires et clients</h4>" + '<p class="muted">Bête noire : jamais battu en 2 matchs ou plus. Client : toujours battu en 2 matchs ou plus.</p>'
@@ -690,7 +697,7 @@
     html += "<h4>Jamais rencontrés</h4>" + '<p class="muted">Entre habitués (présents au moins 2 lundis) : ' + habitues.length + " joueurs.</p>"
       + tableauHtml(["Joueur", "Habitués affrontés", "Jamais affrontés"], habitues.map((id) => {
         const jamais = habitues.filter((o) => o !== id && !joue(id, o));
-        return [id === "GG" ? "gg" : "", [nomCell(id), (habitues.length - 1 - jamais.length) + " / " + (habitues.length - 1),
+        return [cls(id), [nomCell(id), (habitues.length - 1 - jamais.length) + " / " + (habitues.length - 1),
           jamais.length ? esc(jamais.map(surnom).join(", ")) : "<b>tous rencontrés</b>"]];
       }));
     $("roiStatsFaceAFace").innerHTML = html;
@@ -724,7 +731,7 @@
       + Math.round(100 * p(100)) + " % du temps ; à 250 points, " + Math.round(100 * p(250)) + " %. Écart : victoires réelles moins victoires attendues.</p>"
       + tableauHtml(["Joueur", "Écart", "Victoires / matchs", "Attendues"], ids.map((id) => {
         const x = r[id], ec = x.v - x.att;
-        return [id === "GG" ? "gg" : "", [nomCell(id), "<b>" + couleurSigne(ec, esc(signe(ec, 1))) + "</b>", x.v + " / " + x.n, esc(nombre(x.att, 1, 1))]];
+        return [cls(id), [nomCell(id), "<b>" + couleurSigne(ec, esc(signe(ec, 1))) + "</b>", x.v + " / " + x.n, esc(nombre(x.att, 1, 1))]];
       }));
     zone.innerHTML = html;
     nuage();
@@ -733,6 +740,7 @@
   // 5. Assiduité ou niveau : points virtuels (axe horizontal), points au roi du lundi (vertical), couleur = lundis
   const BLEUS = ["#84b9f3", "#519ced", "#257de0", "#1b64be", "#0f4a96"];  // de peu de lundis à beaucoup (rampe bleue)
   function nuage() {
+    if (!$("roiStatsNuage")) return;
     const boite = $("roiStatsNuage"), pv = pointsVirtuels(), der = derniere();
     const joueurs = officialStats().filter((o) => o.points > 0).map((o) => ({ id: o.id, y: o.points, lundis: o.presence, x: pv(o.id, der) }))
       .filter((j) => j.x !== null);
@@ -803,7 +811,7 @@
     zone.addEventListener("pointerleave", (ev) => { if (ev.pointerType === "mouse") bulle.hidden = true; });
     const tableau = document.createElement("details");
     tableau.innerHTML = "<summary>Voir le tableau</summary>" + tableauHtml(["Joueur", "Points virtuels", "Points au roi", "Lundis"],
-      joueurs.slice().sort((a, c) => c.y - a.y).map((j) => [j.id === "GG" ? "gg" : "", [nomCell(j.id), esc(nombre(j.x, 1, 1)), j.y, j.lundis]]));
+      joueurs.slice().sort((a, c) => c.y - a.y).map((j) => [cls(j.id), [nomCell(j.id), esc(nombre(j.x, 1, 1)), j.y, j.lundis]]));
     boite.append(tableau);
   }
 
@@ -819,7 +827,7 @@
     const tendance = (l) => l.mr - l.ms >= 2 ? '<span class="roi-monte">▲ en forme</span>' : l.mr - l.ms <= -2 ? '<span class="roi-baisse">▼ en baisse</span>' : '<span class="muted">= stable</span>';
     $("roiStatsForme").innerHTML = '<p class="muted">Points par présence (bonus ramené au barème normal) sur les 2 derniers lundis ('
       + [...recents].map((d) => esc(court(d))).join(" et ") + "), comparés à la moyenne depuis le " + esc(court(feuilles[0].date)) + " ; ▲ ou ▼ à partir de 2 points d’écart.</p>"
-      + tableauHtml(["Joueur", "2 derniers lundis", "Moyenne", "Tendance"], lignes.map((l) => [l.id === "GG" ? "gg" : "", [nomCell(l.id),
+      + tableauHtml(["Joueur", "2 derniers lundis", "Moyenne", "Tendance"], lignes.map((l) => [cls(l.id), [nomCell(l.id),
         "<b>" + esc(nombre(l.mr, 1, 1)) + '</b><br><small class="muted">' + l.v + " V – " + l.d + " D</small>", esc(nombre(l.ms, 1, 1)), tendance(l)]]));
   }
 

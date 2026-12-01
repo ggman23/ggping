@@ -21,6 +21,7 @@ dépôt. Usage :
     python -m ttvaires.roi_du_lundi verifier donnees.json            (bilan en chiffres et initiales seulement)
     python -m ttvaires.roi_du_lundi virtuels donnees.json virtuel.json --date AAAA-MM-JJ   (points virtuels : exploits)
     python -m ttvaires.roi_du_lundi images page.html nouvelle_page.html  (corrections de l'application, onglet Images)
+    python -m ttvaires.roi_du_lundi leger page.html page_lundi.html       (version légère pour /lundi/, sans mot de passe)
 """
 
 import argparse
@@ -37,46 +38,57 @@ ANNULE = "CANCEL"
 # du top 5), dessinées dans la page par roi_du_lundi_images.js avec les calculs de l'application
 IMAGES_JS = Path(__file__).with_name("roi_du_lundi_images.js")
 BOUTON_IMAGES = '<button data-tab="images">📱 Images</button><button data-tab="stats">📊 Statistiques</button>'
-PANNEAU_IMAGES = (
+PANNEAU_IMAGES_SEUL = (
     '<section id="images" class="panel" hidden><div class="card"><h2>Images pour le téléphone</h2>'
-    '<p class="muted">Classement, classement officiel estimé et comparaison des 5 premiers de l’officiel estimé, '
-    'faits avec les données de cette page. Elles restent ici (page à mot de passe) : à télécharger pour soi.</p>'
+    '<p class="muted">Faites avec les données de cette page, à télécharger.</p>'
     '<div class="toolbar"><button id="roiImagesTout" type="button" class="primary">Tout télécharger</button></div>'
-    '<div id="roiImagesListe" class="generated"></div></div></section>'
-    # Onglet « Statistiques » (01/12/2026) : lundis (participants, matchs, intensité), course au titre, évolution du rang,
-    # exploits (points virtuels), bilan contre le top 5, assiduité, séries ; contenu fait par roi_du_lundi_images.js
-    '<section id="stats" class="panel" hidden><div class="card"><h2>Statistiques des lundis</h2>'
-    '<p class="muted">Touche une courbe pour lire la valeur d’un lundi. L’image de cet onglet est dans 📱 Images.</p>'
-    '<div class="roi-aller">' + "".join(f'<button type="button" data-aller="{c}">{t}</button>' for c, t in [
-        ("roiS-lundis", "Lundis"), ("roiS-course", "🏁 Course"), ("roiS-rangs", "📈 Rangs"), ("roiS-exploits", "⭐ Exploits"),
-        ("roiS-niveau", "📊 Niveau"), ("roiS-top5", "🎯 Top 5"), ("roiS-face", "⚔️ Face à face"), ("roiS-forme", "🌡️ Forme"),
-        ("roiS-records", "🏆 Records"), ("roiS-assiduite", "📅 Assiduité"), ("roiS-series", "🔥 Séries")]) + '</div>'
-    '<div id="roiStatsChiffres" class="metrics generated"></div>'
-    '<h3 id="roiS-lundis">Participants chaque lundi</h3><p class="muted">Joueurs comptés présents sur la feuille (lignes barrées '
-    'ou annulées non comptées).</p><div id="roiStatsParticipants" class="roi-courbe generated"></div>'
-    '<h3>Matchs chaque lundi</h3><p class="muted">Rencontres retenues de la soirée.</p>'
-    '<div id="roiStatsMatchs" class="roi-courbe generated"></div>'
-    '<h3>Intensité : matchs joués par participant</h3><p class="muted">Un match compte pour ses deux joueurs : '
-    '2 × matchs ÷ participants.</p><div id="roiStatsIntensite" class="roi-courbe generated"></div>'
-    '<h3>Tous les lundis</h3><div id="roiStatsTableau" class="generated"></div><div id="roiStatsBonus" class="generated"></div>'
-    '<h3 id="roiS-course">🏁 Course au titre</h3><p class="muted">Points au classement officiel du top 5 de l’officiel estimé '
-    '(et GG) : PDF publiés, puis estimation (points creux).</p><div id="roiStatsCourse" class="roi-courbe generated"></div>'
-    '<div id="roiStatsEcart" class="generated"></div>'
-    '<h3 id="roiS-rangs">📈 Évolution du rang</h3><p class="muted">Rang au classement officiel à chaque date (ex æquo à égalité '
-    'de points, « est. » : estimation) ; évolution sur les 4 dernières semaines.</p><div id="roiStatsRangs" class="generated"></div>'
-    '<h3 id="roiS-exploits">⭐ Exploits (classement virtuel)</h3><div id="roiStatsExploits" class="generated"></div>'
-    '<h3 id="roiS-niveau">📊 Niveau et lundi</h3><h4>Surperformance</h4><div id="roiStatsNiveau" class="generated"></div>'
-    '<h4>Assiduité ou niveau</h4><p class="muted">Chaque joueur selon ses points virtuels et ses points au roi du lundi : en haut à '
-    'gauche, les assidus qui grimpent grâce à leur présence ; en bas à droite, les forts joueurs qui viennent peu. Touche un point '
-    'pour le détail.</p><div id="roiStatsNuage" class="roi-courbe generated"></div>'
-    '<h3 id="roiS-top5">🎯 Bilan contre le top 5</h3><div id="roiStatsTop5" class="generated"></div>'
-    '<h3 id="roiS-face">⚔️ Face à face</h3><div id="roiStatsFaceAFace" class="generated"></div>'
-    '<h3 id="roiS-forme">🌡️ Forme du moment</h3><div id="roiStatsForme" class="generated"></div>'
-    '<h3 id="roiS-records">🏆 Records sur une soirée</h3><div id="roiStatsRecords" class="generated"></div>'
-    '<h3 id="roiS-assiduite">📅 Assiduité</h3><div id="roiStatsAssiduite" class="generated"></div>'
-    '<h3 id="roiS-series">🔥 Séries</h3><p class="muted">L’ordre des matchs dans la soirée n’est pas sur la feuille : les séries '
-    'se comptent en soirées (une absence ne coupe pas la série). Soirée gagnante : plus de victoires que de défaites.</p>'
-    '<div id="roiStatsSeries" class="generated"></div></div></section>')
+    '<div id="roiImagesListe" class="generated"></div></div></section>')
+# Onglet « Statistiques » (01/12/2026), contenu fait par roi_du_lundi_images.js : (bouton du haut, bloc, version complète
+# seulement). La version légère (/lundi/ sans mot de passe) n'a rien qui montre le classement officiel estimé.
+BLOCS_STATS = [
+    (("roiS-lundis", "Lundis"), '<div id="roiStatsChiffres" class="metrics generated"></div>'
+     '<h3 id="roiS-lundis">Participants chaque lundi</h3><p class="muted">Joueurs comptés présents sur la feuille (lignes barrées '
+     'ou annulées non comptées).</p><div id="roiStatsParticipants" class="roi-courbe generated"></div>'
+     '<h3>Matchs chaque lundi</h3><p class="muted">Rencontres retenues de la soirée.</p>'
+     '<div id="roiStatsMatchs" class="roi-courbe generated"></div>'
+     '<h3>Intensité : matchs joués par participant</h3><p class="muted">Un match compte pour ses deux joueurs : '
+     '2 × matchs ÷ participants.</p><div id="roiStatsIntensite" class="roi-courbe generated"></div>'
+     '<h3>Tous les lundis</h3><div id="roiStatsTableau" class="generated"></div><div id="roiStatsBonus" class="generated"></div>', False),
+    (("roiS-course", "🏁 Course"), '<h3 id="roiS-course">🏁 Course au titre</h3><p class="muted">Points au classement officiel du top 5 '
+     'de l’officiel estimé (et GG) : PDF publiés, puis estimation (points creux).</p>'
+     '<div id="roiStatsCourse" class="roi-courbe generated"></div><div id="roiStatsEcart" class="generated"></div>', True),
+    (("roiS-rangs", "📈 Rangs"), '<h3 id="roiS-rangs">📈 Évolution du rang</h3><p class="muted">Rang au classement officiel à chaque date '
+     '(ex æquo à égalité de points, « est. » : estimation) ; évolution sur les 4 dernières semaines.</p>'
+     '<div id="roiStatsRangs" class="generated"></div>', True),
+    (("roiS-exploits", "⭐ Exploits"), '<h3 id="roiS-exploits">⭐ Exploits (classement virtuel)</h3>'
+     '<div id="roiStatsExploits" class="generated"></div>', False),
+    (("roiS-niveau", "📊 Niveau"), '<h3 id="roiS-niveau">📊 Niveau et lundi</h3><h4>Surperformance</h4>'
+     '<div id="roiStatsNiveau" class="generated"></div>', False),
+    (None, '<h4>Assiduité ou niveau</h4><p class="muted">Chaque joueur selon ses points virtuels et ses points au roi du lundi : en '
+     'haut à gauche, les assidus qui grimpent grâce à leur présence ; en bas à droite, les forts joueurs qui viennent peu. Touche '
+     'un point pour le détail.</p><div id="roiStatsNuage" class="roi-courbe generated"></div>', True),
+    (("roiS-top5", "🎯 Top 5"), '<h3 id="roiS-top5">🎯 Bilan contre le top 5</h3><div id="roiStatsTop5" class="generated"></div>', False),
+    (("roiS-face", "⚔️ Face à face"), '<h3 id="roiS-face">⚔️ Face à face</h3><div id="roiStatsFaceAFace" class="generated"></div>', False),
+    (("roiS-forme", "🌡️ Forme"), '<h3 id="roiS-forme">🌡️ Forme du moment</h3><div id="roiStatsForme" class="generated"></div>', False),
+    (("roiS-records", "🏆 Records"), '<h3 id="roiS-records">🏆 Records sur une soirée</h3>'
+     '<div id="roiStatsRecords" class="generated"></div>', False),
+    (("roiS-assiduite", "📅 Assiduité"), '<h3 id="roiS-assiduite">📅 Assiduité</h3><div id="roiStatsAssiduite" class="generated"></div>', False),
+    (("roiS-series", "🔥 Séries"), '<h3 id="roiS-series">🔥 Séries</h3><p class="muted">L’ordre des matchs dans la soirée n’est pas sur '
+     'la feuille : les séries se comptent en soirées (une absence ne coupe pas la série). Soirée gagnante : plus de victoires que '
+     'de défaites.</p><div id="roiStatsSeries" class="generated"></div>', False),
+]
+
+
+def panneau_stats(leger=False):
+    blocs = [(b, h) for b, h, complet in BLOCS_STATS if not (leger and complet)]
+    return ('<section id="stats" class="panel" hidden><div class="card"><h2>Statistiques des lundis</h2>'
+            '<p class="muted">Touche une courbe pour lire la valeur d’un lundi. L’image de cet onglet est dans 📱 Images.</p>'
+            '<div class="roi-aller">' + "".join(f'<button type="button" data-aller="{c}">{t}</button>' for (c, t), _ in
+                                                (x for x in blocs if x[0])) + '</div>'
+            + "".join(h for _, h in blocs) + '</div></section>')
+
+
+PANNEAU_IMAGES = PANNEAU_IMAGES_SEUL + panneau_stats()
 STYLE_IMAGES = (
     '<style id="roiImagesStyle">.roi-image{margin:0 0 22px;max-width:560px}.roi-image img{display:block;width:100%;'
     'height:auto;border:1px solid #dbe3ec;border-radius:8px}.roi-image figcaption{display:flex;align-items:center;'
@@ -164,20 +176,135 @@ def preparer(html):
     return avec_images(corriger(html))
 
 
-def avec_images(html):
-    """La page avec l'onglet « Images » (ajouté, ou remplacé s'il y est déjà : deux fois de suite, même page)."""
+def avec_images(html, leger=False):
+    """La page avec les onglets « Images » et « Statistiques » (ajoutés, ou remplacés s'ils y sont déjà : deux fois de
+    suite, même page). `leger` : version de /lundi/ sans mot de passe (rien sur le classement officiel estimé)."""
     js = IMAGES_JS.read_text(encoding="utf-8")
     if "</script" in js.lower():
         raise ValueError("roi_du_lundi_images.js ne doit pas contenir </script>")
     for motif in _ANCIENS:
         html = motif.sub("", html, count=1)
-    for repere, avant in [('<button data-tab="ranking">', BOUTON_IMAGES), ('<section id="ranking"', PANNEAU_IMAGES),
+    panneaux = PANNEAU_IMAGES_SEUL + panneau_stats(leger)
+    for repere, avant in [('<button data-tab="ranking">', BOUTON_IMAGES), ('<section id="ranking"', panneaux),
                           ("</head>", STYLE_IMAGES)]:
         if html.count(repere) != 1:
             raise ValueError(f"repère introuvable dans la page : {repere}")
         html = html.replace(repere, avant + repere, 1)
     fin = html.rindex("</body>")
-    return html[:fin] + '<script id="roiImages">' + js + "</script>" + html[fin:]
+    drapeau = "window.ROI_LEGER=true;" if leger else ""
+    return html[:fin] + '<script id="roiImages">' + drapeau + js + "</script>" + html[fin:]
+
+
+# ---------------------------------------------------------------- /lundi/ : version légère, sans mot de passe
+# (01/12/2026) La même page que /mardi/ sans les onglets ci-dessous, sans personne mis en avant (pas de surlignage de
+# GG), sans rien du classement officiel estimé ; les notes personnelles (mémo, parcours, notes sur les adversaires,
+# décisions, photos des feuilles) sont retirées des données ET du code de la page (elle est publique).
+ONGLETS_RETIRES = ["official", "projection", "route", "memo", "sheets", "audit", "backup"]
+# Fonctions de l'application vidées : elles ne servent qu'aux onglets retirés (et contiennent des notes)
+FONCTIONS_VIDEES = ["renderOfficial", "renderSheet", "sheetTotals", "renderAudit", "projectionModel", "renderProjection",
+                    "routeModel", "chooseRoute", "renderRoute", "applyDecision23", "renderStatus23", "exportHTML"]
+CORRECTIONS_LEGERES = [
+    # Personne mis en avant : ni étiquette « GG » à côté du nom, ni ligne surlignée, ni chiffres de GG en tête
+    ('(p.id==="GG"?\' <span class="tag">GG</span>\':"")', '""'),
+    ("'<tr class=\"'+(p.id===\"GG\"?\"gg\":\"\")+'\">'", "'<tr>'"),
+    ('metric(gg.points,"points de GG")+metric(rank(gg,all),"rang de GG")',
+     'metric(Math.max(0,...all.map(p=>p.points)),"points du 1er")+metric(all.length,"joueurs classés")'),
+    # Choix de départ (fiche joueur, confrontations, comparaison mobile) : les premiers du classement, pas GG
+    ('$(id).value=DATA.names[old]?old:id==="h2hB"?"SG":"GG";',
+     '$(id).value=DATA.names[old]?old:(stats().sort((a,b)=>b.points-a.points)[id==="h2hB"?1:0]||{}).id;'),
+    ("players:['GG','SG','FR','FP','JL']", "players:stats().sort((a,b)=>b.points-a.points).slice(0,5).map(p=>p.id)"),
+    # Notes personnelles écrites dans le code
+    ('excluded:["RR"]', "excluded:[]"),
+    ('[...(p.excluded||[]),"RR"]', "[...(p.excluded||[])]"),
+    # Copie gardée par le navigateur : à part de celle de /mardi/
+    ('const storeKey="roi-lundi-complet-', 'const storeKey="roi-lundi-leger-'),
+]
+NOTES_DANS_LE_CODE = [re.compile(r"const opponentNotes=\{.*?\};", re.S), re.compile(r"'Provisoire : [^']*'")]
+DONNEES_PRIVEES = ["routePrefs", "projectionPrefs", "audit30", "pending23", "officialHistory", "mobileComparison"]
+
+
+def donnees_legeres(donnees):
+    """Les données de la version légère : résultats seulement (pas de notes, décisions, photos ni classement officiel)."""
+    d = json.loads(json.dumps(donnees))
+    for cle in DONNEES_PRIVEES:
+        d.pop(cle, None)
+    d["decisions"], d["official"], d["officialIncrementDates"] = [], [], []
+    for f in d["sheets"]:
+        f.pop("photo", None)
+        f.pop("source", None)
+    d["scoreAdjustments"] = [{k: a[k] for k in ("date", "id", "points")} for a in d.get("scoreAdjustments") or []]
+    utiles = {i for f in d["sheets"] for i in f["ids"]} | {m[c] for m in d["matches"] for c in ("winner", "loser")}
+    d["names"] = {i: n for i, n in d["names"].items() if i in utiles}
+    for r in d.get("virtualPoints") or []:
+        r["points"] = {i: v for i, v in r["points"].items() if i in utiles}
+    return d
+
+
+def _fin_de_bloc(code, debut):
+    """Indice juste après l'accolade qui ferme le bloc ouvert en code[debut] (chaînes et commentaires sautés)."""
+    i, prof = debut, 0
+    while i < len(code):
+        c = code[i]
+        if c in "\"'`":
+            i += 1
+            while code[i] != c:
+                i += 2 if code[i] == "\\" else 1
+        elif code.startswith("//", i):
+            i = code.index("\n", i)
+        elif code.startswith("/*", i):
+            i = code.index("*/", i) + 1
+        elif c == "{":
+            prof += 1
+        elif c == "}":
+            prof -= 1
+            if prof == 0:
+                return i + 1
+        i += 1
+    raise ValueError("bloc non fermé")
+
+
+def _vider_fonction(html, nom):
+    m = re.search(r"function " + nom + r"\([^)]*\)\s*\{", html)
+    if not m:
+        raise ValueError(f"fonction {nom} introuvable")
+    return html[:m.start()] + f"function {nom}(){{}}" + html[_fin_de_bloc(html, m.end() - 1):]
+
+
+def _alleger(html, donnees):
+    for onglet in ONGLETS_RETIRES:  # bouton retiré ; panneau remplacé par ses seuls repères vides (le code les attend)
+        html, n = re.subn(r'<button data-tab="%s">.*?</button>' % onglet, "", html, count=1, flags=re.S)
+        m = re.search(r'<section id="%s" class="panel".*?</section>' % onglet, html, re.S)
+        if not n or not m:
+            raise ValueError(f"onglet {onglet} introuvable")
+        reperes = "".join(f'<div id="{i}"></div>' for i in re.findall(r'\bid="([^"]+)"', m.group(0)) if i != onglet)
+        html = html[:m.start()] + f'<section id="{onglet}" class="panel" hidden>{reperes}</section>' + html[m.end():]
+    for nom in FONCTIONS_VIDEES:
+        html = _vider_fonction(html, nom)
+    for avant, apres in CORRECTIONS_LEGERES:
+        if html.count(avant) != 1:
+            raise ValueError(f"version légère : texte introuvable : {avant[:60]}")
+        html = html.replace(avant, apres, 1)
+    for motif in NOTES_DANS_LE_CODE:
+        html = motif.sub(lambda m: "const opponentNotes={};" if m.group(0).startswith("const") else "''", html)
+    html = re.sub(r'<div class="banner">.*?</div>', "", html, count=1, flags=re.S)  # notes de mise à jour
+    jours = sorted(f["date"] for f in donnees["sheets"])
+    fr = lambda d: "/".join(reversed(d.split("-")))
+    html = re.sub(r"(<header><h1>[^<]*</h1>)<p>.*?</p>", lambda m: m.group(1) + f"<p>Résultats depuis le {fr(jours[0])} · "
+                  f"mise à jour : {fr(jours[-1])}</p>", html, count=1, flags=re.S)
+    html = re.sub(r"<footer>.*?</footer>", '<footer><span id="matchFooter"></span> rencontres retenues.</footer>', html,
+                  count=1, flags=re.S)
+    # Page publique sans lien : pas dans les moteurs de recherche ; témoin du club pour l'application Android
+    html = html.replace("<head>", '<head><meta name="robots" content="noindex, nofollow">'
+                        '<meta name="cvtt-cle" content="cvtt-vaires-cle-club">', 1)
+    return html
+
+
+def version_legere(html):
+    """/lundi/ (01/12/2026) : à partir de la page de travail (données et application), la version sans mot de passe pour
+    les joueurs du roi du lundi. Voir ONGLETS_RETIRES, FONCTIONS_VIDEES, CORRECTIONS_LEGERES, donnees_legeres."""
+    d = donnees_legeres(extraire(html))
+    html = corriger(injecter(html, d))
+    return avec_images(_alleger(html, d), leger=True)
 
 
 def presents(feuille):
@@ -340,6 +467,9 @@ def main(arguments=None):
     i.add_argument("page", type=Path)
     i.add_argument("donnees", type=Path)
     i.add_argument("sortie", type=Path)
+    lg = s.add_parser("leger", help="version légère pour /lundi/ (sans mot de passe) à partir de la page de travail")
+    lg.add_argument("page", type=Path)
+    lg.add_argument("sortie", type=Path)
     g = s.add_parser("images", help="corrections de l'application et onglet Images (page prête à publier)")
     g.add_argument("page", type=Path)
     g.add_argument("sortie", type=Path)
@@ -353,6 +483,8 @@ def main(arguments=None):
     a = p.parse_args(arguments)
     if a.action == "extraire":
         a.donnees.write_text(json.dumps(extraire(a.page.read_text(encoding="utf-8")), ensure_ascii=False, indent=1), encoding="utf-8")
+    elif a.action == "leger":
+        a.sortie.write_text(version_legere(a.page.read_text(encoding="utf-8")), encoding="utf-8")
     elif a.action == "images":
         a.sortie.write_text(preparer(a.page.read_text(encoding="utf-8")), encoding="utf-8")
     elif a.action == "virtuels":

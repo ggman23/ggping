@@ -943,3 +943,12 @@ Pas d'onglet dans l'application pour l'instant.
   noires et clients, jamais rencontrés, surperformance (modèle logistique 1/(1+10^(−écart/s)), s calé par vraisemblance
   sur les matchs : s = 300 au 30/11), nuage assiduité ou niveau, forme du moment, records, écart au leader, effet bonus.
   Tableaux lisibles sur téléphone (noms et textes à la ligne). Vérifié dans Chromium (390 et 1280 points, aucune erreur).
+- /lundisav/ et /lundi/ des joueurs (01/12) : « garder /lundi/ dans /lundisav/ (mot de passe défini) ; remplacer /lundi/
+  par une version légère de /mardi/ sans les onglets classement officiel estimé, projections, parcours de soirée, mémo
+  téléphone, feuilles & photos, contrôles, sauvegarde ; sans mot de passe ; pas de surlignage sur moi (garder celui de
+  /mardi/) ; pas de bouton ni de raccourci sur l'outil : destinée aux compétiteurs du roi du lundi ». Réponses aux
+  questions : garder les images sauf celle de l'officiel estimé ; retirer les statistiques fondées sur l'officiel estimé
+  (top 5 du Classement) ; noms complets ; ne pas toucher à l'APK. Réalisation : roi_du_lundi.version_legere (onglets
+  retirés, fonctions de l'application vidées, notes retirées du code et des données, choix de départ neutres,
+  noindex, témoin du club), ressources : espaces « public » (scellé dans le dépôt, publié en clair) et copier_espace.
+  Vérifié dans Chromium : 8 onglets, 3 images, aucun surlignage, aucune erreur ; /mardi/ inchangée (15 onglets).

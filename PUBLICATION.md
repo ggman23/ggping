@@ -524,7 +524,30 @@ et des jeunes, comparaison des clubs et poules du 77 ; simulateur « que faut-il
 disponibilités cochées par les joueurs eux-mêmes et covoiturage (il faudrait un stockage partagé en ligne : à
 décider).
 
-## Espaces à leur propre adresse : /lundi/ et /mardi/ (le roi du lundi)
+## Espaces à leur propre adresse : /lundi/, /mardi/ et /lundisav/ (le roi du lundi)
+
+**Depuis le 01/12/2026 :**
+
+- **/mardi/** : la version complète, tenue à jour chaque semaine (tous les onglets, ton surlignage), avec le
+  mot de passe de /lundi/ (secret `MOT_DE_PASSE_LUNDI`).
+- **/lundi/** : la version pour les joueurs du roi du lundi, **sans mot de passe** : la même page que /mardi/
+  sans les onglets classement officiel estimé, projections, parcours de soirée, mémo téléphone, feuilles &
+  photos, contrôles et sauvegarde ; personne n'y est surligné ; dans les images et les statistiques, rien qui
+  montre le classement officiel estimé (pas d'image de l'officiel estimé, ni course au titre, écart au leader,
+  évolution du rang ou nuage ; le top 5 est celui de l'onglet Classement ; l'assiduité compte les lundis
+  depuis le 02/11). Les notes personnelles (mémo, parcours, notes sur les adversaires, décisions, photos et
+  lectures des feuilles, classement officiel) sont retirées des données **et du code** de la page.
+  Aucun lien n'y mène depuis le site (ni France, Paris, Jeunes…) et elle demande aux moteurs de recherche de ne
+  pas l'indexer (`noindex`) : elle est pour les compétiteurs à qui on donne l'adresse. Dans le dépôt, elle reste
+  scellée ; la mise à jour l'ouvre avec le secret et la publie en clair (entrée « public » de
+  `ressources.json`). Fabrication : `python -m ttvaires.roi_du_lundi leger page_de_travail.html lundi.html`, puis
+  `python -m ttvaires.ressources espace lundi lundi.html --public`.
+- **/lundisav/** : l'ancienne /lundi/ (version du 30/11 faite avec ChatGPT) gardée telle quelle, avec le mot de
+  passe de /lundi/ (`python -m ttvaires.ressources copie lundi lundisav` : la page scellée est copiée, même clé).
+- L'application Android n'a pas changé : l'onglet Lundi propose toujours /lundi/ (maintenant la version des
+  joueurs, qui garde le témoin du club pour l'application) et /mardi/.
+
+Historique :
 
 Une page HTML fournie peut avoir sa propre adresse, à côté de /club/ : **/lundi/** sur chaque site
 (https://ggping.netlify.app/lundi/, https://ggman23.github.io/ggping/lundi/,

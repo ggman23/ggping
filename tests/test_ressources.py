@@ -235,3 +235,43 @@ def test_espace_avec_la_cle_d_un_autre(tmp_path, monkeypatch):
         raise AssertionError("la clé de /mardi/ est celle de /lundi/")
     except ValueError:
         pass
+
+
+def test_espace_public_et_copie(tmp_path, monkeypatch):
+    """01/12/2026 : /lundi/ devient publique (scellée dans le dépôt, publiée en clair sans page de mot de passe) et
+    l'ancienne est gardée en /lundisav/ (copie scellée, même mot de passe et même clé que /lundi/)."""
+    import base64
+    depot, page = tmp_path / "ressources", tmp_path / "roi.html"
+    page.write_text("<!doctype html><title>Roi</title><p>Ancienne version</p>", encoding="utf-8")
+    ressources.ajouter_espace("lundi", page, "club", titre="Le roi du lundi", dossier=depot)
+    ressources.regler_acces("lundi", "MOT_DE_PASSE_LUNDI", dossier=depot)
+    ressources.regler_cle_publique("lundi", ressources.cle_publique("secret-lundi", "lundi"), "club", dossier=depot)
+    ancienne = (depot / "espace-lundi.html.scelle").read_bytes()
+    ressources.copier_espace("lundi", "lundisav", titre="Sauvegarde", dossier=depot)
+    assert (depot / "espace-lundisav.html.scelle").read_bytes() == ancienne
+    page.write_text("<!doctype html><title>Roi</title><p>Version des joueurs</p>", encoding="utf-8")
+    ressources.ajouter_espace("lundi", page, "", dossier=depot, public=True)
+    espaces = {e["chemin"]: e for e in ressources.lire(depot)["espaces"]}
+    lundi, sav = espaces["lundi"], espaces["lundisav"]
+    assert lundi["public"] is True and lundi["acces"] == "MOT_DE_PASSE_LUNDI" and sav["cle_de"] == "lundi"
+    assert b"joueurs" not in (depot / "espace-lundi.html.scelle").read_bytes()  # scellée dans le dépôt
+    # Sans le secret : rien n'est publié ; avec : /lundi/ en clair, /lundisav/ derrière le mot de passe de /lundi/
+    monkeypatch.delenv("MOT_DE_PASSE_LUNDI", raising=False)
+    assert ressources.publier_espaces(tmp_path / "s0", publier.cle("club"), depot) == []
+    monkeypatch.setenv("MOT_DE_PASSE_LUNDI", "secret-lundi")
+    assert sorted(ressources.publier_espaces(tmp_path / "s", publier.cle("club"), depot)) == ["lundi", "lundisav"]
+    clair = (tmp_path / "s" / "lundi" / "index.html").read_text(encoding="utf-8")
+    assert clair == "<!doctype html><title>Roi</title><p>Version des joueurs</p>" and "chiffre" not in clair
+    html = (tmp_path / "s" / "lundisav" / "index.html").read_text(encoding="utf-8")
+    chiffre = base64.b64decode(re.search(r'<script id="chiffre" type="text/plain">(.*?)</script>', html, re.S)[1].strip())
+    assert b"Ancienne version" in publier.dechiffrer(chiffre, publier.cle("secret-lundi"))
+    assert 'STOCKAGE = "cvtt-vaires-cle-club-lundi"' in html
+    # Une nouvelle version garde « public » ; un espace sans mot de passe à part ne peut pas être public
+    page.write_text("<!doctype html><p>Semaine 2</p>", encoding="utf-8")
+    ressources.ajouter_espace("lundi", page, "", dossier=depot)
+    assert next(e for e in ressources.lire(depot)["espaces"] if e["chemin"] == "lundi")["public"] is True
+    try:
+        ressources.ajouter_espace("club2", page, "club", dossier=depot, public=True)
+        raise AssertionError("public sans mot de passe à part")
+    except ValueError:
+        pass
