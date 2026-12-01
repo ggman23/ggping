@@ -349,7 +349,7 @@
       noeud("line", { x1: g, x2: L - d, y1: y(v), y2: y(v), stroke: GRILLE, "stroke-width": 1 }, svg);
       texte(svg, g - 8, y(v) + 4, nombre(v), { "text-anchor": "end" });
     }
-    const pas = Math.max(1, Math.ceil(n / Math.max(1, Math.floor(large / 52))));
+    const pas = Math.max(1, Math.ceil(n / Math.max(1, Math.floor(large / 40))));  // une date au moins tous les 40 points
     o.dates.forEach((dt, i) => {
       if (i % pas && i !== n - 1) return;
       texte(svg, x(i), H - b + 20, court(dt), { "text-anchor": "middle" });
@@ -368,14 +368,26 @@
         noeud("circle", { cx: x(i), cy: y(v), r: creux ? 3.5 : 4.5, fill: creux ? "#fff" : s.couleur, stroke: creux ? s.couleur : "#fff", "stroke-width": 2 }, svg);
       });
     }
-    // Valeurs écrites : au dernier lundi (seulement celles qui ne se chevauchent pas) et au record d'une courbe seule
+    // Courbe seule et peu de lundis (12 au plus, assez de place) : la valeur de chaque lundi, au-dessus du point
+    // s'il est plus haut que ses voisins, sinon en dessous (jamais sur le trait ni sur les dates)
+    if (!plusieurs && toutesLesValeurs(n, large)) {
+      const vs = o.series[0].valeurs;
+      vs.forEach((v, i) => {
+        const dessus = audessus(vs, i) || y(v) + 20 > H - b - 4;
+        // premier lundi : valeur à droite de l'axe (pas sur les graduations)
+        texte(svg, i ? x(i) : x(i) + 3, dessus ? y(v) - 10 : y(v) + 21, val(v),
+              { fill: TEXTE, "font-weight": 700, "font-size": 13, "text-anchor": i ? "middle" : "start" });
+      });
+    }
+    // Sinon : au dernier lundi (seulement celles qui ne se chevauchent pas) et au record d'une courbe seule
     let dernierY = -99;
+    if (!plusieurs && toutesLesValeurs(n, large)) dernierY = Infinity;
     o.series.map((s) => ({ v: s.valeurs[n - 1] })).sort((a, b2) => b2.v - a.v).forEach(({ v }) => {
-      if (y(v) - dernierY < 15) return;
+      if (dernierY === Infinity || y(v) - dernierY < 15) return;
       texte(svg, x(n - 1) + 8, y(v) + 4, val(v), { fill: TEXTE, "font-weight": 700, "font-size": 13 });
       dernierY = y(v);
     });
-    if (!plusieurs) {
+    if (!plusieurs && !toutesLesValeurs(n, large)) {
       const vs = o.series[0].valeurs, rec = vs.reduce((k, v, i) => (v > vs[k] ? i : k), 0);
       if (rec !== n - 1) texte(svg, x(rec), y(vs[rec]) - 10, val(vs[rec]), { fill: TEXTE, "font-weight": 700, "font-size": 13, "text-anchor": "middle" });
     }
@@ -431,6 +443,13 @@
         montrer(Math.min(n - 1, Math.max(0, courant + (ev.key === "ArrowRight" ? 1 : -1))));
       }
     });
+  }
+
+  // Toutes les valeurs écrites sur une courbe seule : jusqu'à 12 lundis, au moins 34 points d'écart entre deux
+  const toutesLesValeurs = (n, large) => n <= 12 && (n < 2 || large / (n - 1) >= 34);
+  function audessus(vs, i) {  // point au moins aussi haut que la moyenne de ses voisins : valeur au-dessus
+    const voisins = [vs[i - 1], vs[i + 1]].filter((v) => v !== undefined);
+    return !voisins.length || vs[i] >= voisins.reduce((t, v) => t + v, 0) / voisins.length;
   }
 
   // Tableau : entêtes, lignes (cellules déjà échappées), classe de chaque ligne (gg)
@@ -495,12 +514,10 @@
     const zone = $("roiStatsExploits"), tous = duels(), releves = (DATA.virtualPoints || []).slice().sort(parDate);
     if (!releves.length) { zone.innerHTML = '<p class="notice">Points virtuels pas encore relevés : les exploits s’afficheront à la prochaine mise à jour.</p>'; return; }
     const ex = exploitsTries(), pts = (v) => nombre(v, 1, 1);
-    const sans = Object.keys(DATA.names).filter((id) => sportMatches().some((m) => m.winner === id || m.loser === id)
-      && releves.every((r) => typeof r.points[id] !== "number"));
     const departages = tous.filter((e) => e.ecart !== 0), favoris = departages.filter((e) => e.ecart < 0).length;
     const dernier = derniere(), duJour = ex.filter((e) => e.date === dernier);
     let html = '<p class="muted">Victoire contre un joueur qui a au moins ' + SEUIL_EXPLOIT + " points virtuels de plus. Points virtuels du club relevés le "
-      + releves.map((r) => esc(date(r.date))).join(", ") + (sans.length ? " ; sans points virtuels : " + sans.map((id) => esc(nomDe(id))).join(", ") : "") + ".</p>";
+      + releves.map((r) => esc(date(r.date))).join(", ") + ".</p>";
     html += '<div class="metrics">' + metric(ex.length, "exploits (sur " + tous.length + " matchs)")
       + (departages.length ? metric(Math.round(100 * favoris / departages.length) + " %", "des matchs gagnés par le mieux classé") : "")
       + (duJour.length ? metric("+" + pts(duJour[0].ecart), "plus gros exploit du " + court(dernier) + " : " + nomDe(duJour[0].gagnant)) : "") + "</div>";
@@ -591,7 +608,7 @@
   /* Image de l'onglet (téléchargeable avec les autres) : chiffres, participants, matchs, plus gros exploits */
   function courbeToile(g, x0, y0, w, h, dates, bonus, valeurs, titre) {
     ecrire(g, titre, x0, y0 + 18, w, 30, true, TEXTE);
-    const top = y0 + 56, bas = y0 + h - 56, gauche = x0 + 56, droite = x0 + w - 60, n = dates.length;
+    const top = y0 + 78, bas = y0 + h - 56, gauche = x0 + 56, droite = x0 + w - 60, n = dates.length;  // place des valeurs sous le titre
     const [ticks, haut] = graduations(Math.max(...valeurs)), X = (i) => gauche + (n > 1 ? i * (droite - gauche) / (n - 1) : (droite - gauche) / 2);
     const Y = (v) => top + (bas - top) * (1 - v / haut);
     for (const v of ticks) {
@@ -615,6 +632,13 @@
       g.beginPath(); g.arc(X(i), Y(v), 9, 0, 2 * Math.PI); g.fillStyle = "#fff"; g.fill();
       g.beginPath(); g.arc(X(i), Y(v), 6.5, 0, 2 * Math.PI); g.fillStyle = SERIE; g.fill();
     });
+    if (toutesLesValeurs(n, (droite - gauche) / 2)) {
+      valeurs.forEach((v, i) => {
+        const dessus = audessus(valeurs, i) || Y(v) + 30 > bas - 6;
+        ecrire(g, nombre(v), i ? X(i) - 40 : X(i) + 4, dessus ? Y(v) - 24 : Y(v) + 28, 80, 24, true, TEXTE, i ? "center" : "left");
+      });
+      return;
+    }
     const rec = valeurs.reduce((k, v, i) => (v > valeurs[k] ? i : k), 0);
     ecrire(g, nombre(valeurs[n - 1]), X(n - 1) + 14, Y(valeurs[n - 1]), 50, 24, true, TEXTE);
     if (rec !== n - 1) ecrire(g, nombre(valeurs[rec]), X(rec) - 40, Y(valeurs[rec]) - 24, 80, 24, true, TEXTE, "center");

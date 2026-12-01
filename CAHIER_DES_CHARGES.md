@@ -935,3 +935,7 @@ Pas d'onglet dans l'application pour l'instant.
   virtuels ; relevé du 01/12 : 24 des 25 joueurs ayant joué trouvés dans le classement virtuel du club ; 28 exploits sur
   261 matchs, 82 % gagnés par le mieux classé ; plus gros : +394), bilan contre le top 5, assiduité, séries (en soirées),
   image « Statistiques ». Vérifié dans Chromium (téléphone et ordinateur, aucune erreur).
+- Courbes des lundis (01/12) : « vu qu'il n'y a pas trop de lundis, mets toutes les valeurs sur les 5 points » → valeur de
+  chaque lundi (jusqu'à 12 lundis ; au-delà, le dernier et le record), toutes les dates, dans la page et l'image. « Pour
+  Sabine, enlève le texte : elle ne fait pas de matchs (pas de classement virtuel) » → plus de liste « sans points
+  virtuels ».

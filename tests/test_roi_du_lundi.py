@@ -214,3 +214,13 @@ def test_huit_statistiques_dans_l_onglet():
               "function assiduite()", "function seriesSoirees()", "function officielDansLeTemps()"):
         assert f in js
 
+
+def test_courbes_avec_toutes_les_valeurs_tant_qu_il_y_a_peu_de_lundis():
+    """Courbes des lundis (01/12/2026) : la valeur de chaque lundi tant qu'il y en a 12 au plus (au-dessus du point s'il
+    est plus haut que ses voisins, sinon en dessous), toutes les dates ; plus de liste « sans points virtuels »."""
+    js = roi.IMAGES_JS.read_text(encoding="utf-8")
+    assert "const toutesLesValeurs = (n, large) => n <= 12 && (n < 2 || large / (n - 1) >= 34);" in js
+    assert "if (!plusieurs && toutesLesValeurs(n, large)) {" in js and "if (toutesLesValeurs(n, (droite - gauche) / 2)) {" in js
+    assert "Math.floor(large / 40)" in js
+    assert "sans points virtuels" not in js
+
