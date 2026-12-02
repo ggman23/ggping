@@ -1061,7 +1061,7 @@
   // Tri du tableau (02/12/2026) : clic sur un titre ; un second clic inverse. Chiffres : le plus grand d'abord.
   // (valeur, sens du premier clic, titre, titre court sur téléphone)
   const TRI_INTERACTIF = { rang: [(x) => x.rank, 1, "Rang", "Pos"], joueur: [(x) => nomDe(x.id), 1, "Joueur", "Joueur"],
-    interactif: [(x) => x.interactif, -1, "Interactif", "Int."], lundis: [(x) => x.gains, -1, "Lundis", "Lundis"],
+    interactif: [(x) => x.interactif, -1, "Interactif", "Int."], lundis: [(x) => x.gains, -1, "Lundis", "Lun."],
     virtuel: [(x) => x.virtuel, -1, "Virtuel", "Virt."], matchs: [(x) => x.matchs, -1, "Matchs", "NB"] };
   let triInteractif = { cle: "rang", sens: 1 };
 
@@ -1125,7 +1125,8 @@
     listeInteractif = liste;
     html += '<div id="roiInterTableau">' + tableauInteractif() + "</div>";
     html += '<p class="muted">Cliquer sur le titre d’une colonne pour trier (un second clic inverse l’ordre). '
-      + '<span class="roi-court">Pos : position, Int. : interactif, Virt. : virtuel, NB : nombre de matchs. </span>'
+      + '<span class="roi-court">Pos : position, Int. : interactif, Lun. : points des lundis, Virt. : virtuel, NB : nombre de matchs ; '
+      + "prénom et initiale du nom (noms complets sur ordinateur). </span>"
       + "Rang : ▲ ou ▼ places gagnées ou perdues par rapport au classement des seuls points virtuels. "
       + "Lundis : total gagné ou perdu les lundis. Virtuel : points virtuels du jour (classement virtuel du club)."
       + (liste.some((x) => x.sansVirtuel) ? " * Sans points virtuels (pas de licence trouvée) : 500 points, comme un nouveau licencié." : "") + "</p>";
@@ -1138,6 +1139,32 @@
     joueurChoisi(liste);
   }
 
+  /* Téléphone (02/12/2026) : « Paul M. », prénom et initiale du nom (le nom est en majuscules : « Paul MARTIN »,
+     « Anne-Lise DURAND ») ; deux joueurs au même prénom et à la même initiale : plus de lettres (« Marc Gu. » /
+     « Marc Go. »). Sans nom en majuscules : premier mot = prénom, la suite = nom. */
+  function nomsCourts(ids) {
+    const maj = (m) => /\p{L}/u.test(m) && m === m.toLocaleUpperCase("fr");
+    const p = ids.map((id) => {
+      const mots = nomDe(id).trim().split(/\s+/);
+      let prenom = mots.filter((m) => !maj(m)), nom = mots.filter(maj);
+      if (!prenom.length || !nom.length) { prenom = mots.slice(0, 1); nom = mots.slice(1); }
+      return { id, prenom: prenom.join(" "), nom: nom.join("").replace(/[^\p{L}]/gu, "") };
+    });
+    const res = {}, bas = (s) => s.toLocaleLowerCase("fr");
+    for (const x of p) {
+      let n = 1;
+      while (n < x.nom.length && p.some((y) => y !== x && y.prenom === x.prenom && bas(y.nom) !== bas(x.nom)
+             && bas(y.nom.slice(0, n)) === bas(x.nom.slice(0, n)))) n++;
+      const debut = x.nom.slice(0, n);
+      res[x.id] = x.nom ? x.prenom + " " + debut.charAt(0).toLocaleUpperCase("fr") + bas(debut.slice(1)) + "." : x.prenom;
+    }
+    return res;
+  }
+
+  // Places gagnées ou perdues, serrées (« ▲2 ») : la colonne du rang reste étroite sur téléphone
+  const flecheCourte = (k) => k > 0 ? '<span class="roi-monte">▲' + k + "</span>" : k < 0 ? '<span class="roi-baisse">▼' + (-k) + "</span>"
+    : '<span class="muted">=</span>';
+
   // Une ligne par joueur : le rang et, à côté, les places gagnées ou perdues sur le classement des seuls virtuels
   function tableauInteractif() {
     const [cle, sensDefaut] = [triInteractif.cle, triInteractif.sens], f = TRI_INTERACTIF[cle][0];
@@ -1145,13 +1172,15 @@
       const va = f(a), vb = f(b), c = typeof va === "string" ? va.localeCompare(vb, "fr") : va - vb;
       return sensDefaut * c || a.rank - b.rank || nomDe(a.id).localeCompare(nomDe(b.id), "fr");
     });
+    const courts = nomsCourts(listeInteractif.map((x) => x.id));
     return '<div class="scroll"><table class="roi-tableau"><thead><tr>' + Object.entries(TRI_INTERACTIF).map(([k, [, , titre, court]]) => {
       const actif = k === cle, nom = court === titre ? esc(titre)
         : '<span class="roi-long">' + esc(titre) + '</span><span class="roi-court" aria-hidden="true">' + esc(court) + "</span>";
       return "<th" + (actif ? ' aria-sort="' + (sensDefaut > 0 ? "ascending" : "descending") + '"' : "") + '><button type="button" data-tri="'
         + k + '" title="Trier par ' + esc(titre.toLowerCase()) + '">' + nom + (actif ? (sensDefaut > 0 ? " ▴" : " ▾") : "") + "</button></th>";
-    }).join("") + "</tr></thead><tbody>" + lignes.map((x) => '<tr class="' + cls(x.id) + '"><td>' + x.rank + " " + evol(x.rangVirtuel - x.rank)
-      + "</td><td>" + nomCell(x.id) + "</td><td><b>" + esc(pts(x.interactif)) + "</b></td><td>" + couleurSigne(x.gains, esc(pm(x.gains)))
+    }).join("") + "</tr></thead><tbody>" + lignes.map((x) => '<tr class="' + cls(x.id) + '"><td>' + x.rank + " " + flecheCourte(x.rangVirtuel - x.rank)
+      + '</td><td><b><span class="roi-long">' + esc(nomDe(x.id)) + '</span><span class="roi-court">' + esc(courts[x.id]) + "</span></b>"
+      + "</td><td><b>" + esc(pts(x.interactif)) + "</b></td><td>" + couleurSigne(x.gains, esc(pm(x.gains)))
       + "</td><td>" + esc(pts(x.virtuel)) + (x.sansVirtuel ? " *" : "") + "</td><td>" + x.matchs + "</td></tr>").join("") + "</tbody></table></div>";
   }
 
@@ -1319,7 +1348,7 @@
   });
 
   window.roiImages = { afficher, imageClassement, imageOfficiel, imageComparaison, imageStatistiques, statistiques, soirees,
-    badges, lundisPrevus, calendrier, classementPeriodes, interactif, ongletInteractif, imageInteractif, pointsPartie, trierInteractif,
+    badges, lundisPrevus, calendrier, classementPeriodes, interactif, ongletInteractif, imageInteractif, pointsPartie, trierInteractif, nomsCourts,
     officielDansLeTemps, duels, exploitsTries };
   document.addEventListener("click", (e) => {
     if (e.target.closest('[data-tab="images"]')) setTimeout(afficher, 0);

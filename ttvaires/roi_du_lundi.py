@@ -149,11 +149,11 @@ STYLE_IMAGES = (
     # titres courts sur téléphone (Pos, Int., Virt., NB), expliqués sous le tableau
     '.roi-court{display:none}@media(max-width:650px){.roi-long{display:none}.roi-court{display:inline}}'
     '@media(max-width:650px){#roiInterTableau .roi-tableau{font-size:13px}#roiInterTableau .roi-tableau td,'
-    '#roiInterTableau .roi-tableau th{padding:7px 5px}#roiInterTableau td:nth-child(-n+2),#roiInterTableau th:nth-child(-n+2)'
+    '#roiInterTableau .roi-tableau th{padding:7px 4px}#roiInterTableau td:nth-child(-n+2),#roiInterTableau th:nth-child(-n+2)'
     '{position:sticky;z-index:1;background:#fff}#roiInterTableau tbody tr:nth-child(even) td:nth-child(-n+2){background:#f8fafc}'
     '#roiInterTableau tr.gg td:nth-child(-n+2){background:#e2f1ff}#roiInterTableau th:nth-child(-n+2){background:#eaf0f6}'
-    '#roiInterTableau td:first-child,#roiInterTableau th:first-child{left:0;width:4.4em;min-width:4.4em;max-width:4.4em;'
-    'box-sizing:border-box}#roiInterTableau td:nth-child(2),#roiInterTableau th:nth-child(2){left:4.4em;'
+    '#roiInterTableau td:first-child,#roiInterTableau th:first-child{left:0;width:3.7em;min-width:3.7em;max-width:3.7em;'
+    'box-sizing:border-box}#roiInterTableau td:nth-child(2),#roiInterTableau th:nth-child(2){left:3.7em;'
     'box-shadow:inset -1px 0 0 #dce5ee}}'
     # logo à gauche du titre et de la ligne des dates (pastille blanche : le logo est bleu foncé, comme l'en-tête)
     'header{display:grid;grid-template-columns:auto 1fr;column-gap:20px;align-items:center}header h1{align-self:end}'

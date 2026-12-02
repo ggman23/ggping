@@ -995,3 +995,5 @@ Pas d'onglet dans l'application pour l'instant.
   Puis : « change le nom des colonnes sur téléphone : Pos, Int., Virt., NB » → titres courts sur téléphone
   (expliqués sous le tableau) ; le tableau passe de 455 à 416 pixels pour 340 disponibles : les noms complets
   les plus longs gardent un petit défilement de côté.
+  Puis : « sur téléphone mets [prénom + initiale du nom], Lundis tu peux mettre Lun. » → prénom + initiale du nom sur téléphone
+  (plus de lettres si deux joueurs se ressemblent), Lun., flèche serrée (« ▲2 ») : 340 pixels, tout tient dès 390.

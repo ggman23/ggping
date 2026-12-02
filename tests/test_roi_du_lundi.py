@@ -421,10 +421,12 @@ def test_onglet_et_image_du_classement_interactif():
     assert f"const SANS_VIRTUEL = {roi.POINTS_SANS_VIRTUEL};" in js
     assert '["classement-interactif", "Classement interactif", imageInteractif],' in js
     # 02/12 : une ligne par joueur (rang et places gagnées côte à côte) et colonnes triables d'un clic sur le titre
-    assert "<td>' + x.rank + \" \" + evol(x.rangVirtuel - x.rank)" in js and 'data-tri="' in js
+    assert "<td>' + x.rank + \" \" + flecheCourte(x.rangVirtuel - x.rank)" in js and 'data-tri="' in js
     assert re.search(r"const TRI_INTERACTIF = \{ rang: .*?interactif: .*?lundis: .*?virtuel: .*?matchs: ", js, re.S)
-    for long, court in (("Rang", "Pos"), ("Interactif", "Int."), ("Virtuel", "Virt."), ("Matchs", "NB")):  # titres courts sur téléphone
+    for long, court in (("Rang", "Pos"), ("Interactif", "Int."), ("Lundis", "Lun."), ("Virtuel", "Virt."), ("Matchs", "NB")):  # téléphone
         assert f'"{long}", "{court}"]' in js
     assert ".roi-court{display:none}@media(max-width:650px){.roi-long{display:none}.roi-court{display:inline}}" in roi.STYLE_IMAGES
+    # noms sur téléphone : prénom et initiale du nom (plus de lettres si deux joueurs se ressemblent)
+    assert "function nomsCourts(ids)" in js and 'esc(nomDe(x.id)) + \'</span><span class="roi-court">\' + esc(courts[x.id])' in js
     for page in (roi.preparer(_page_application()), roi.version_legere(_page_application())):
         assert page.count('<button data-tab="interactif">') == 1 and page.count('<div id="roiInteractif" class="generated">') == 1
