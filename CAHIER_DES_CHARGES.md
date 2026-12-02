@@ -992,3 +992,6 @@ Pas d'onglet dans l'application pour l'instant.
   ligne » et « pouvoir trier les colonnes en cliquant sur le titre » → rang et flèche côte à côte, une ligne par
   joueur (sur téléphone : défilement de côté, rang et nom fixes à gauche), tri par Rang, Joueur, Interactif,
   Lundis, Virtuel, Matchs (second clic : ordre inverse).
+  Puis : « change le nom des colonnes sur téléphone : Pos, Int., Virt., NB » → titres courts sur téléphone
+  (expliqués sous le tableau) ; le tableau passe de 455 à 416 pixels pour 340 disponibles : les noms complets
+  les plus longs gardent un petit défilement de côté.

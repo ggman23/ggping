@@ -1059,9 +1059,10 @@
   const pm = (v) => { const r = arrondi(v); return (r > 0 ? "+" : r < 0 ? "−" : "") + nombre(Math.abs(r), 2); };  // +48,5 / −121
   let joueurInteractif = null, listeInteractif = [];
   // Tri du tableau (02/12/2026) : clic sur un titre ; un second clic inverse. Chiffres : le plus grand d'abord.
-  const TRI_INTERACTIF = { rang: [(x) => x.rank, 1, "Rang"], joueur: [(x) => nomDe(x.id), 1, "Joueur"],
-    interactif: [(x) => x.interactif, -1, "Interactif"], lundis: [(x) => x.gains, -1, "Lundis"],
-    virtuel: [(x) => x.virtuel, -1, "Virtuel"], matchs: [(x) => x.matchs, -1, "Matchs"] };
+  // (valeur, sens du premier clic, titre, titre court sur téléphone)
+  const TRI_INTERACTIF = { rang: [(x) => x.rank, 1, "Rang", "Pos"], joueur: [(x) => nomDe(x.id), 1, "Joueur", "Joueur"],
+    interactif: [(x) => x.interactif, -1, "Interactif", "Int."], lundis: [(x) => x.gains, -1, "Lundis", "Lundis"],
+    virtuel: [(x) => x.virtuel, -1, "Virtuel", "Virt."], matchs: [(x) => x.matchs, -1, "Matchs", "NB"] };
   let triInteractif = { cle: "rang", sens: 1 };
 
   function pointsPartie(moi, lui, victoire) {
@@ -1124,6 +1125,7 @@
     listeInteractif = liste;
     html += '<div id="roiInterTableau">' + tableauInteractif() + "</div>";
     html += '<p class="muted">Cliquer sur le titre d’une colonne pour trier (un second clic inverse l’ordre). '
+      + '<span class="roi-court">Pos : position, Int. : interactif, Virt. : virtuel, NB : nombre de matchs. </span>'
       + "Rang : ▲ ou ▼ places gagnées ou perdues par rapport au classement des seuls points virtuels. "
       + "Lundis : total gagné ou perdu les lundis. Virtuel : points virtuels du jour (classement virtuel du club)."
       + (liste.some((x) => x.sansVirtuel) ? " * Sans points virtuels (pas de licence trouvée) : 500 points, comme un nouveau licencié." : "") + "</p>";
@@ -1143,10 +1145,11 @@
       const va = f(a), vb = f(b), c = typeof va === "string" ? va.localeCompare(vb, "fr") : va - vb;
       return sensDefaut * c || a.rank - b.rank || nomDe(a.id).localeCompare(nomDe(b.id), "fr");
     });
-    return '<div class="scroll"><table class="roi-tableau"><thead><tr>' + Object.entries(TRI_INTERACTIF).map(([k, [, , titre]]) => {
-      const actif = k === cle;
+    return '<div class="scroll"><table class="roi-tableau"><thead><tr>' + Object.entries(TRI_INTERACTIF).map(([k, [, , titre, court]]) => {
+      const actif = k === cle, nom = court === titre ? esc(titre)
+        : '<span class="roi-long">' + esc(titre) + '</span><span class="roi-court" aria-hidden="true">' + esc(court) + "</span>";
       return "<th" + (actif ? ' aria-sort="' + (sensDefaut > 0 ? "ascending" : "descending") + '"' : "") + '><button type="button" data-tri="'
-        + k + '" title="Trier par ' + esc(titre.toLowerCase()) + '">' + esc(titre) + (actif ? (sensDefaut > 0 ? " ▴" : " ▾") : "") + "</button></th>";
+        + k + '" title="Trier par ' + esc(titre.toLowerCase()) + '">' + nom + (actif ? (sensDefaut > 0 ? " ▴" : " ▾") : "") + "</button></th>";
     }).join("") + "</tr></thead><tbody>" + lignes.map((x) => '<tr class="' + cls(x.id) + '"><td>' + x.rank + " " + evol(x.rangVirtuel - x.rank)
       + "</td><td>" + nomCell(x.id) + "</td><td><b>" + esc(pts(x.interactif)) + "</b></td><td>" + couleurSigne(x.gains, esc(pm(x.gains)))
       + "</td><td>" + esc(pts(x.virtuel)) + (x.sansVirtuel ? " *" : "") + "</td><td>" + x.matchs + "</td></tr>").join("") + "</tbody></table></div>";

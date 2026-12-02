@@ -146,6 +146,8 @@ STYLE_IMAGES = (
     '#roiInterTableau .roi-tableau td:first-child,#roiInterTableau .roi-tableau th:first-child{min-width:0}'
     '#roiInterTableau th button{cursor:pointer;font:inherit;font-weight:650;white-space:nowrap}'
     '#roiInterTableau th[aria-sort] button{color:#0b5cad}'
+    # titres courts sur téléphone (Pos, Int., Virt., NB), expliqués sous le tableau
+    '.roi-court{display:none}@media(max-width:650px){.roi-long{display:none}.roi-court{display:inline}}'
     '@media(max-width:650px){#roiInterTableau .roi-tableau{font-size:13px}#roiInterTableau .roi-tableau td,'
     '#roiInterTableau .roi-tableau th{padding:7px 5px}#roiInterTableau td:nth-child(-n+2),#roiInterTableau th:nth-child(-n+2)'
     '{position:sticky;z-index:1;background:#fff}#roiInterTableau tbody tr:nth-child(even) td:nth-child(-n+2){background:#f8fafc}'
