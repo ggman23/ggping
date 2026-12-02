@@ -52,6 +52,10 @@ PANNEAU_CALENDRIER = ('<section id="calendrier" class="panel" hidden><div class=
 BOUTON_PERIODES = '<button data-tab="periodes">🗓️ Par période</button>'
 PANNEAU_PERIODES = ('<section id="periodes" class="panel" hidden><div class="card"><h2>Classement par période</h2>'
                     '<div id="roiPeriodes" class="generated"></div></div></section>')
+# Onglet « Classement interactif » (02/12/2026, /lundi/ et /mardi/) : après Classement (et Par période sur /mardi/)
+BOUTON_INTERACTIF = '<button data-tab="interactif">📈 Classement interactif</button>'
+PANNEAU_INTERACTIF = ('<section id="interactif" class="panel" hidden><div class="card"><h2>Classement interactif</h2>'
+                      '<div id="roiInteractif" class="generated"></div></div></section>')
 # Fiche joueur : ses badges, sous ses chiffres
 BADGES_FICHE = '<div id="roiBadgesJoueur" class="generated"></div>'
 PANNEAU_IMAGES_SEUL = (
@@ -136,6 +140,10 @@ STYLE_IMAGES = (
     '.roi-jour small{display:block;color:#52657a;font-size:12px;line-height:1.3}.roi-jour.joue{background:#e9f6ee;border-color:#b9e0c8}'
     '.roi-jour.exclu{background:#f3f4f6;color:#8a94a3;border-style:dashed}.roi-jour.avant{background:#f8fafc;color:#8a94a3}'
     '.roi-jour.bonus{box-shadow:inset 0 0 0 2px #f2c94c}.roi-jour.prochain{border:2px solid #194b73;background:#eaf3fc}'
+    # classement interactif : colonne du rang étroite (le rang, et dessous les places gagnées sur les virtuels)
+    '#roiInterTableau .roi-tableau td:first-child,#roiInterTableau .roi-tableau th:first-child{min-width:0;white-space:nowrap}'
+    '@media(max-width:480px){#roiInterTableau .roi-tableau{font-size:13px}#roiInterTableau .roi-tableau td,'
+    '#roiInterTableau .roi-tableau th{padding:7px 4px}}'
     # logo à gauche du titre et de la ligne des dates (pastille blanche : le logo est bleu foncé, comme l'en-tête)
     'header{display:grid;grid-template-columns:auto 1fr;column-gap:20px;align-items:center}header h1{align-self:end}'
     'header p{align-self:start}.roi-logo{grid-row:1/3;width:108px;height:108px;border-radius:18px;background:#fff;'
@@ -170,7 +178,8 @@ CORRECTIONS = [
      '(victoire 2, défaite 1, présence 2). Matchs / présence : matchs joués divisés par les présences comptées.'),
 ]
 BAREME_NORMAL = {"win": 2, "loss": 1}  # soirée ordinaire (une soirée bonus : 4 et 2 ; présence toujours 2)
-_ANCIENS = [re.compile(r'<button data-tab="periodes">.*?</button>', re.S), re.compile(r'<section id="periodes" class="panel".*?</section>', re.S),
+_ANCIENS = [re.compile(r'<button data-tab="interactif">.*?</button>', re.S), re.compile(r'<section id="interactif" class="panel".*?</section>', re.S),
+            re.compile(r'<button data-tab="periodes">.*?</button>', re.S), re.compile(r'<section id="periodes" class="panel".*?</section>', re.S),
             re.compile(r'<button data-tab="calendrier">.*?</button>', re.S), re.compile(r'<section id="calendrier" class="panel".*?</section>', re.S),
             re.compile(r'<div id="roiBadgesJoueur" class="generated"></div>'),
             re.compile(r'<button data-tab="stats">.*?</button>', re.S), re.compile(r'<section id="stats" class="panel".*?</section>', re.S),
@@ -227,7 +236,8 @@ def avec_images(html, leger=False):
         raise ValueError("roi_du_lundi_images.js ne doit pas contenir </script>")
     for motif in _ANCIENS:
         html = motif.sub("", html, count=1)
-    panneaux = PANNEAU_IMAGES_SEUL + panneau_stats(leger) + PANNEAU_CALENDRIER + ("" if leger else PANNEAU_PERIODES)
+    panneaux = (PANNEAU_IMAGES_SEUL + panneau_stats(leger) + PANNEAU_CALENDRIER + ("" if leger else PANNEAU_PERIODES)
+                + PANNEAU_INTERACTIF)
     for repere, avant in [('<button data-tab="ranking">', BOUTON_IMAGES), ('<section id="ranking"', panneaux),
                           ("</head>", STYLE_IMAGES)]:
         if html.count(repere) != 1:
@@ -237,6 +247,10 @@ def avec_images(html, leger=False):
         html, n = re.subn(r'(<button data-tab="ranking">.*?</button>)', lambda m: m.group(1) + BOUTON_PERIODES, html, count=1, flags=re.S)
         if not n:
             raise ValueError("repère introuvable dans la page : bouton Classement")
+    html, n = re.subn(r'(<button data-tab="ranking">.*?</button>(?:<button data-tab="periodes">.*?</button>)?)',
+                      lambda m: m.group(1) + BOUTON_INTERACTIF, html, count=1, flags=re.S)
+    if not n:
+        raise ValueError("repère introuvable dans la page : bouton Classement")
     if html.count("<header>") != 1:
         raise ValueError("repère introuvable dans la page : <header>")
     logo = "data:image/png;base64," + base64.b64encode(LOGO.read_bytes()).decode()
@@ -294,6 +308,8 @@ def donnees_legeres(donnees):
     d["names"] = {i: n for i, n in d["names"].items() if i in utiles}
     for r in d.get("virtualPoints") or []:
         r["points"] = {i: v for i, v in r["points"].items() if i in utiles}
+    if d.get("competitionGains"):
+        d["competitionGains"]["points"] = {i: v for i, v in d["competitionGains"]["points"].items() if i in utiles}
     return d
 
 
@@ -452,6 +468,68 @@ def ajouter_points_virtuels(donnees, releve):
     return donnees
 
 
+# ---------------------------------------------------------------- Classement interactif (02/12/2026)
+# Chaque match du lundi compté comme un vrai match de championnat de France : barème FFTT (resultats.BAREME),
+# coefficient 1, écart entre les points virtuels des deux joueurs CE lundi-là (pas leur classement interactif).
+# Classement interactif = points virtuels du jour + total gagné ou perdu les lundis depuis le premier lundi suivi
+# (jamais remis à zéro). Sans points virtuels (non licencié, pas trouvé) : 500 points, comme un nouveau licencié.
+# Calcul de référence ici ; la page fait le même (roi_du_lundi_images.js, onglet « Classement interactif »).
+POINTS_SANS_VIRTUEL = 500
+
+
+def releves_des_lundis(donnees, virtuel):
+    """Points virtuels de chaque joueur à chaque lundi : ceux d'aujourd'hui moins les points des parties officielles
+    jouées après ce lundi (virtuels = points de début de saison + points de toutes les parties de la saison, déjà
+    multipliés par le coefficient). Et les points gagnés en compétition depuis le premier lundi : (relevés à mettre
+    dans donnees["virtualPoints"], {"depuis", "points": {id: [points, parties]}})."""
+    lundis = sorted({f["date"] for f in donnees["sheets"]})
+    index = defaultdict(list)
+    for j in virtuel["joueurs"]:
+        if isinstance(j.get("virtuels"), (int, float)):
+            index[_cle_nom(f"{j.get('prenom', '')} {j.get('nom', '')}")].append(j)
+    releves, competition = {d: {} for d in lundis}, {}
+    for i, nom in sorted(donnees["names"].items()):
+        trouve = index.get(_cle_nom(nom), [])
+        if len(trouve) != 1:
+            continue
+        j, parties = trouve[0], trouve[0].get("parties") or []
+        for d in lundis:
+            releves[d][i] = round(j["virtuels"] - sum(p["points"] for p in parties if p["date"] > d), 2)
+        depuis = [p for p in parties if p["date"] >= lundis[0]]
+        competition[i] = [round(sum(p["points"] for p in depuis), 2), len(depuis)]
+    return ([{"date": d, "source": "classement virtuel du club, au soir du lundi", "points": releves[d]} for d in lundis],
+            {"depuis": lundis[0], "points": competition})
+
+
+def classement_interactif(donnees):
+    """{id: {virtuel, lundis, interactif, matchs}} : voir plus haut. Les matchs retirés des confrontations
+    (excludeH2H) ne comptent pas, comme pour les exploits."""
+    from .resultats import points_partie
+
+    releves = sorted(donnees.get("virtualPoints") or [], key=lambda r: r["date"])
+
+    def virtuel(i, jour):  # dernier relevé fait ce jour-là ou avant (sinon le plus ancien)
+        r = next((x for x in reversed(releves) if x["date"] <= jour), releves[0]) if releves else {"points": {}}
+        v = r["points"].get(i)
+        return v if isinstance(v, (int, float)) else POINTS_SANS_VIRTUEL
+
+    joueurs = {i for f in donnees["sheets"] for i in f["ids"] if i and i != ANNULE}
+    gains, matchs = Counter(), Counter()
+    for m in donnees["matches"]:
+        if m.get("excludeH2H"):
+            continue
+        g, p, d = m["winner"], m["loser"], m["date"]
+        vg, vp = virtuel(g, d), virtuel(p, d)
+        gains[g] += points_partie(vg, vp, True)
+        gains[p] += points_partie(vp, vg, False)
+        matchs[g] += 1
+        matchs[p] += 1
+        joueurs |= {g, p}
+    fin = "9999-12-31"  # virtuels du jour : le dernier relevé
+    return {i: {"virtuel": virtuel(i, fin), "lundis": round(gains[i], 2), "interactif": round(virtuel(i, fin) + gains[i], 2),
+                "matchs": matchs[i]} for i in sorted(joueurs)}
+
+
 def officiel_estime(donnees):
     """{id: points} : base du dernier classement officiel + soirées de officialIncrementDates."""
     par_date = points_par_date(donnees)
@@ -547,8 +625,13 @@ def main(arguments=None):
         a.sortie.write_text(preparer(a.page.read_text(encoding="utf-8")), encoding="utf-8")
     elif a.action == "virtuels":
         donnees = json.loads(a.donnees.read_text(encoding="utf-8"))
-        releve, manquants = points_virtuels(donnees, json.loads(a.virtuel.read_text(encoding="utf-8")), a.date)
-        a.donnees.write_text(json.dumps(ajouter_points_virtuels(donnees, releve), ensure_ascii=False, indent=1), encoding="utf-8")
+        virtuel = json.loads(a.virtuel.read_text(encoding="utf-8"))
+        releve, manquants = points_virtuels(donnees, virtuel, a.date)
+        # classement interactif (02/12/2026) : aussi les virtuels au soir de chaque lundi et les points de compétition
+        lundis, donnees["competitionGains"] = releves_des_lundis(donnees, virtuel)
+        for r in lundis + [releve]:
+            donnees = ajouter_points_virtuels(donnees, r)
+        a.donnees.write_text(json.dumps(donnees, ensure_ascii=False, indent=1), encoding="utf-8")
         print(f"{len(releve['points'])} joueurs avec des points virtuels ; sans (identifiants) : {', '.join(manquants) or 'aucun'}")
     elif a.action == "injecter":
         a.sortie.write_text(injecter(a.page.read_text(encoding="utf-8"), json.loads(a.donnees.read_text(encoding="utf-8"))),

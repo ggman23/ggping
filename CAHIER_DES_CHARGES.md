@@ -979,3 +979,12 @@ Pas d'onglet dans l'application pour l'instant.
   sur la page /lundi/ et /mardi/, l'image peut être publique pas besoin de chiffrement » → logo recadré
   (`ttvaires/logo_marathonien.png`, 256 px, 11 Ko) intégré à l'en-tête des deux pages, pastille blanche (le logo
   est bleu foncé comme l'en-tête) ; titre en 22 px sur téléphone pour rester sur une ligne à côté du logo.
+- Marathonien du lundi (02/12) : « faire un classement interactif entre les matchs qui ont lieu le lundi et le
+  classement virtuel … on compte tous mes matchs de lundi comme si c'était des vrais matchs … le lundi d'après les
+  confrontations se font toujours avec le classement virtuel mais les résultats font évoluer le classement
+  interactif … dans un autre onglet » ; réponses : départ « virtuel du jour + gains des lundis », écart « virtuels
+  du lundi », pages « /lundi/ et /mardi/ », contenu « détail match par match, courbe lundi après lundi, lundi
+  contre compétition, image téléphone », nom « Classement interactif », remise à zéro « jamais, toute la
+  saison », sans points virtuels « compté à 500 points », comparaison « depuis le 02/11 » → onglet « 📈
+  Classement interactif » (barème FFTT, coefficient 1), virtuels reconstitués au soir de chaque lundi, image
+  téléphone ; calcul Python et page identiques sur les 25 joueurs.

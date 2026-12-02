@@ -668,11 +668,30 @@ chaque semaine par Claude au lieu de ChatGPT. /lundi/ reste tel quel (rien n'y e
   22/03, 19/04, 24/05), sans séance (vacances de la Toussaint 19 et 26/10, lundi de Pâques 29/03, lundi de
   Pentecôte 17/05 : sous réserve des annonces du club). Le calendrier est dans `roi_du_lundi_images.js`
   (CALENDRIER) : à corriger là si le club change une date.
-- Points virtuels des exploits : relevé dans les données de la page (`virtualPoints`, un par date ; un lundi
-  prend le relevé du jour ou d'avant), fait chaque semaine à partir des données « virtuel » de ggping
-  (`v2/donnees/virtuel.json.chiffre`, clé du club) : `python -m ttvaires.roi_du_lundi virtuels donnees.json
-  virtuel.json --date AAAA-MM-JJ` (noms rapprochés sans accents ni ordre ; homonymes et joueurs hors du club
-  sans points, listés).
+- **Onglet « 📈 Classement interactif »** (02/12/2026, /lundi/ et /mardi/, après Classement et Par période) :
+  chaque match du lundi est compté comme un vrai match de championnat de France : barème FFTT (le même que
+  pour les points virtuels du site, `resultats.BAREME`), coefficient 1, avec l'écart entre les **points
+  virtuels des deux joueurs ce lundi-là** (pas leur classement interactif). **Classement interactif = points
+  virtuels du jour + points gagnés ou perdus les lundis** depuis le premier lundi suivi (02/11), jamais remis
+  à zéro : les vrais matchs de la semaine font bouger les virtuels, les lundis s'ajoutent par-dessus. Joueur
+  sans points virtuels (non licencié, pas trouvé) : 500 points, comme un nouveau licencié (marqué « * »).
+  L'onglet : chiffres (matchs comptés, plus gros gain, plus grosse perte, meilleure soirée), tableau (Rang
+  avec ▲▼ par rapport au classement des seuls virtuels, Joueur, Interactif, Lundis, Virtuel, Matchs), pour un
+  joueur choisi la courbe lundi après lundi (interactif et virtuels) et le détail match par match (adversaire,
+  ses points, écart, résultat, points), et « Lundi contre compétition » : points gagnés en moyenne par match
+  le lundi et en vraie compétition depuis le 02/11 (avec leurs coefficients), qui est plus à l'aise au club
+  qu'en championnat et l'inverse. Image téléphone « Classement interactif » dans l'onglet Images (aussi sur
+  /lundi/). Calcul de référence en Python (`roi_du_lundi.classement_interactif`) : la page donne les mêmes
+  valeurs (contrôlé sur les 25 joueurs au 02/12).
+- Points virtuels (exploits, classement interactif) : relevés dans les données de la page (`virtualPoints`, un
+  par date ; un lundi prend le relevé du jour ou d'avant), faits chaque semaine à partir des données
+  « virtuel » de ggping (`v2/donnees/virtuel.json.chiffre`, clé du club) : `python -m ttvaires.roi_du_lundi
+  virtuels donnees.json virtuel.json --date AAAA-MM-JJ` (noms rapprochés sans accents ni ordre ; homonymes et
+  joueurs hors du club sans points, listés). Depuis le 02/12/2026, la même commande ajoute aussi les virtuels
+  **au soir de chaque lundi** (virtuels du jour moins les points des parties officielles jouées après ce
+  lundi : les virtuels du site = points de début de saison + points de toutes les parties) et les points
+  gagnés en compétition depuis le premier lundi (`competitionGains`). Les exploits des statistiques prennent
+  donc maintenant les virtuels du lundi même.
 - Outil des contrôles (sans aucune donnée réelle) : `python -m ttvaires.roi_du_lundi extraire page.html
   donnees.json`, `injecter page.html donnees.json nouvelle.html`, `verifier donnees.json --joueur GG`
   (rencontres et points par soirée, total, officiel estimé, anomalies : rencontre en double, joueur absent

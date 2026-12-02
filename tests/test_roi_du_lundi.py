@@ -282,7 +282,8 @@ def test_version_legere_pour_lundi_sans_mot_de_passe():
     feuilles, contrôles et sauvegarde ; personne mis en avant ; aucune note privée ni dans les données ni dans le code ;
     invisible pour les moteurs de recherche ; témoin du club pour l'application."""
     leger = roi.version_legere(_page_application())
-    assert re.findall(r'<button data-tab="(\w+)">', leger) == ["images", "stats", "calendrier", "ranking", "days", "roster", "players", "h2h", "mobile"]
+    assert re.findall(r'<button data-tab="(\w+)">', leger) == ["images", "stats", "calendrier", "ranking", "interactif", "days", "roster",
+                                                                "players", "h2h", "mobile"]
     for o in roi.ONGLETS_RETIRES:  # panneau gardé vide (le code de l'application attend ses repères)
         assert f'<section id="{o}" class="panel" hidden><div id="champ_{o}"></div></section>' in leger
         assert f"Notes {o}" not in leger
@@ -356,7 +357,7 @@ def test_classement_par_periode_sur_mardi_seulement():
             '</nav><main><section id="ranking" class="panel"></section><section id="players" class="panel">'
             '<div id="playerMetrics" class="metrics generated"></div></section></main><script>let x;</script></body></html>')
     complet, leger = roi.avec_images(page), roi.avec_images(page, leger=True)
-    assert re.findall(r'<button data-tab="(\w+)">', complet) == ["images", "stats", "calendrier", "ranking", "periodes", "days"]
+    assert re.findall(r'<button data-tab="(\w+)">', complet) == ["images", "stats", "calendrier", "ranking", "periodes", "interactif", "days"]
     assert roi.avec_images(complet) == complet and complet.count('<section id="periodes"') == 1
     assert '<button data-tab="periodes">' not in leger and 'id="roiPeriodes"' not in leger
     js = roi.IMAGES_JS.read_text(encoding="utf-8")
@@ -375,3 +376,49 @@ def test_logo_a_gauche_du_titre_sur_lundi_et_mardi():
         assert ".roi-logo{grid-row:1/3;" in page
     assert roi.avec_images(complet) == complet
     assert "<p>Résultats depuis le 09/11/2026 · mise à jour : 16/11/2026</p>" in roi.version_legere(complet)  # page déjà faite
+
+
+def test_classement_interactif_lundis_comptes_comme_des_matchs_officiels():
+    """02/12/2026 : chaque match du lundi compté comme un match de championnat (barème FFTT, coefficient 1, écart des
+    points virtuels des deux joueurs CE lundi-là) ; interactif = virtuels du jour + total des lundis ; sans points
+    virtuels : 500. Valeurs calculées à la main avec le barème."""
+    d = donnees()
+    d["virtualPoints"] = [{"date": "2026-11-09", "points": {"AA": 900, "BB": 880, "CC": 600}},
+                          {"date": "2026-11-16", "points": {"AA": 905, "BB": 870, "CC": 610}},
+                          {"date": "2026-11-17", "points": {"AA": 910, "BB": 860, "CC": 615}}]
+    # 09/11 : AA (900) bat BB (880), écart 20 : +6 / −5 ; CC (600) bat AA (900), écart 300 : +22 / −16 (anormal)
+    # 16/11 : BB (870) bat AA (905), écart 35 : +7 / −6 (anormal) ; DD (sans virtuels : 500) bat BB (870), écart 370 : +22 / −16
+    c = roi.classement_interactif(d)
+    assert c == {"AA": {"virtuel": 910, "lundis": -16, "interactif": 894, "matchs": 3},
+                 "BB": {"virtuel": 860, "lundis": -14, "interactif": 846, "matchs": 3},
+                 "CC": {"virtuel": 615, "lundis": 22, "interactif": 637, "matchs": 1},
+                 "DD": {"virtuel": 500, "lundis": 22, "interactif": 522, "matchs": 1}}
+    d["matches"][3]["excludeH2H"] = True  # retiré des confrontations : ne compte pas non plus ici
+    assert roi.classement_interactif(d)["DD"] == {"virtuel": 500, "lundis": 0, "interactif": 500, "matchs": 0}
+
+
+def test_virtuels_au_soir_de_chaque_lundi_et_points_de_competition():
+    """Les virtuels d'un lundi = ceux d'aujourd'hui moins les points des parties jouées après ; les points gagnés en
+    compétition depuis le premier lundi (total, nombre de parties)."""
+    virtuel = {"joueurs": [{"prenom": "Joueur", "nom": "A", "virtuels": 950, "parties": [
+        {"date": "2026-11-01", "points": 5}, {"date": "2026-11-12", "points": 3}, {"date": "2026-11-20", "points": -2}]},
+        {"prenom": "Joueur", "nom": "B", "virtuels": None}]}
+    releves, competition = roi.releves_des_lundis(donnees(), virtuel)
+    assert [(r["date"], r["points"]) for r in releves] == [("2026-11-09", {"AA": 949}), ("2026-11-16", {"AA": 952})]
+    assert competition == {"depuis": "2026-11-09", "points": {"AA": [1, 2]}}
+    d = donnees()
+    d["competitionGains"] = {"depuis": "2026-11-09", "points": {"AA": [1, 2], "ZZ": [4, 1]}}
+    assert roi.donnees_legeres(d)["competitionGains"]["points"] == {"AA": [1, 2]}  # /lundi/ : joueurs venus seulement
+
+
+def test_onglet_et_image_du_classement_interactif():
+    """L'onglet sur /lundi/ et /mardi/ (après Classement, et Par période sur /mardi/), l'image téléphone, et le même
+    barème que le calcul des points virtuels du site (resultats.BAREME)."""
+    from ttvaires.resultats import BAREME
+    js = roi.IMAGES_JS.read_text(encoding="utf-8")
+    bareme = json.loads(re.search(r"const BAREME_FFTT = (\[.*?\]\]);", js, re.S).group(1))
+    assert [tuple(None if x is None else x for x in ligne) for ligne in bareme] == BAREME
+    assert f"const SANS_VIRTUEL = {roi.POINTS_SANS_VIRTUEL};" in js
+    assert '["classement-interactif", "Classement interactif", imageInteractif],' in js
+    for page in (roi.preparer(_page_application()), roi.version_legere(_page_application())):
+        assert page.count('<button data-tab="interactif">') == 1 and page.count('<div id="roiInteractif" class="generated">') == 1
