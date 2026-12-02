@@ -533,6 +533,12 @@ les statistiques et les liens administrateur de la v2. Pas changés : /lundisav/
 telle quelle), l'application Android (page de choix de l'onglet Lundi), le PDF officiel du club, et les noms
 internes du code (`roi_du_lundi.py`…).
 
+**Logo (02/12/2026)** : le logo du Marathonien (taureau, raquette, table « Marathon / Lundi », fourni par le club)
+est à gauche du titre sur /lundi/ et /mardi/ (pastille blanche de 108 px, 58 px sur téléphone, où le titre passe en
+22 px pour tenir sur une ligne). Il est public (`ttvaires/logo_marathonien.png`, recadré, 256 px, 16 couleurs,
+11 Ko) et intégré à la page au moment où elle est faite (`roi_du_lundi.avec_images`) : pas de fichier à part à
+publier, la page de travail s'ouvre seule avec son logo.
+
 **Depuis le 01/12/2026 :**
 
 - **/mardi/** : la version complète, tenue à jour chaque semaine (tous les onglets, ton surlignage), avec le

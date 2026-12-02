@@ -92,7 +92,7 @@ def test_bilan(capsys):
 
 def test_onglet_images_ajoute_une_seule_fois():
     """Onglet « Images » (01/12/2026) : bouton, panneau, style et script ajoutés à la page ; refaire ne double rien."""
-    page = ('<html><head><style>a{}</style></head><body><nav><button data-tab="ranking">Classement</button></nav>'
+    page = ('<html><head><style>a{}</style></head><body><header><h1>T</h1></header><nav><button data-tab="ranking">Classement</button></nav>'
             '<main><section id="ranking" class="panel"></section><section id="players" class="panel"><div id="playerMetrics" class="metrics generated"></div></section></main>'
             '<script id="sourceData" type="application/json">{}</script><script>let x;</script></body></html>')
     une = roi.avec_images(page)
@@ -161,7 +161,7 @@ def test_moyennes_soiree_bonus_ramenee_au_bareme_normal():
 def test_onglet_statistiques_participants_et_matchs():
     """Onglet « Statistiques » (01/12/2026) : participants et matchs de chaque lundi, en courbes (une mesure par
     courbe, axe à partir de 0) et en tableau ; ajouté une seule fois avec l'onglet Images."""
-    page = ('<html><head><style>a{}</style></head><body><nav><button data-tab="ranking">Classement</button></nav>'
+    page = ('<html><head><style>a{}</style></head><body><header><h1>T</h1></header><nav><button data-tab="ranking">Classement</button></nav>'
             '<main><section id="ranking" class="panel"></section><section id="players" class="panel"><div id="playerMetrics" class="metrics generated"></div></section></main><script>let x;</script></body></html>')
     une = roi.avec_images(page)
     assert roi.avec_images(une) == une
@@ -199,7 +199,7 @@ def test_points_virtuels_pour_les_exploits():
 def test_huit_statistiques_dans_l_onglet():
     """Les 8 statistiques (01/12/2026) : course au titre, évolution du rang, intensité, assiduité, séries, exploits
     d'après le classement virtuel, bilan contre le top 5, image de l'onglet."""
-    page = ('<html><head><style>a{}</style></head><body><nav><button data-tab="ranking">Classement</button></nav>'
+    page = ('<html><head><style>a{}</style></head><body><header><h1>T</h1></header><nav><button data-tab="ranking">Classement</button></nav>'
             '<main><section id="ranking" class="panel"></section><section id="players" class="panel"><div id="playerMetrics" class="metrics generated"></div></section></main><script>let x;</script></body></html>')
     une = roi.avec_images(page)
     for ident in ("roiStatsIntensite", "roiStatsCourse", "roiStatsRangs", "roiStatsExploits", "roiStatsTop5",
@@ -230,7 +230,7 @@ def test_neuf_statistiques_de_plus():
     """9 statistiques de plus (01/12/2026) : effet bonus, écart au leader, surperformance (courbe calée sur les matchs
     du lundi), nuage assiduité ou niveau, face à face (rivalités, bêtes noires et clients, jamais rencontrés), forme du
     moment, records (une soirée par joueur)."""
-    page = ('<html><head><style>a{}</style></head><body><nav><button data-tab="ranking">Classement</button></nav>'
+    page = ('<html><head><style>a{}</style></head><body><header><h1>T</h1></header><nav><button data-tab="ranking">Classement</button></nav>'
             '<main><section id="ranking" class="panel"></section><section id="players" class="panel"><div id="playerMetrics" class="metrics generated"></div></section></main><script>let x;</script></body></html>')
     une = roi.avec_images(page)
     for ident in ("roiStatsBonus", "roiStatsEcart", "roiStatsNiveau", "roiStatsNuage", "roiStatsFaceAFace", "roiStatsForme",
@@ -330,7 +330,7 @@ def test_nouveau_nom_marathonien_du_lundi():
 def test_badges_marathonien_du_mois_sociable_et_calendrier():
     """01/12/2026 : badges (Fidèle, Marathon, Globe-trotter, Invaincu, Tombeur ; aussi dans la fiche joueur), le
     Marathonien du mois, le plus sociable, onglet Calendrier (périodes, soirées bonus, lundis sans séance)."""
-    page = ('<html><head><style>a{}</style></head><body><nav><button data-tab="ranking">Classement</button></nav>'
+    page = ('<html><head><style>a{}</style></head><body><header><h1>T</h1></header><nav><button data-tab="ranking">Classement</button></nav>'
             '<main><section id="ranking" class="panel"></section><section id="players" class="panel">'
             '<div id="playerMetrics" class="metrics generated"></div></section></main><script>let x;</script></body></html>')
     for leger in (False, True):
@@ -352,7 +352,7 @@ def test_badges_marathonien_du_mois_sociable_et_calendrier():
 def test_classement_par_periode_sur_mardi_seulement():
     """01/12/2026 : l'onglet Classement reste le classement unique de tous les lundis ; /mardi/ a en plus un onglet
     « Par période » (juste après Classement), /lundi/ non."""
-    page = ('<html><head><style>a{}</style></head><body><nav><button data-tab="ranking">Classement</button><button data-tab="days">S</button>'
+    page = ('<html><head><style>a{}</style></head><body><header><h1>T</h1></header><nav><button data-tab="ranking">Classement</button><button data-tab="days">S</button>'
             '</nav><main><section id="ranking" class="panel"></section><section id="players" class="panel">'
             '<div id="playerMetrics" class="metrics generated"></div></section></main><script>let x;</script></body></html>')
     complet, leger = roi.avec_images(page), roi.avec_images(page, leger=True)
@@ -361,3 +361,17 @@ def test_classement_par_periode_sur_mardi_seulement():
     assert '<button data-tab="periodes">' not in leger and 'id="roiPeriodes"' not in leger
     js = roi.IMAGES_JS.read_text(encoding="utf-8")
     assert "const dansPeriode = (p) => feuilles.filter((f) => f.date >= p[1] && f.date <= p[2]);" in js
+
+
+def test_logo_a_gauche_du_titre_sur_lundi_et_mardi():
+    """02/12/2026 : le logo du Marathonien (public, intégré à la page) à gauche du titre, sur /mardi/ et sur /lundi/ ;
+    refaire la page ne le double pas."""
+    from PIL import Image
+    assert Image.open(roi.LOGO).size == (256, 256) and roi.LOGO.stat().st_size < 20_000
+    complet, leger = roi.preparer(_page_application()), roi.version_legere(_page_application())
+    for page in (complet, leger):
+        assert page.count('<img class="roi-logo" src="data:image/png;base64,') == 1
+        assert re.search(r'<header><img class="roi-logo" [^>]*alt="Logo du Marathonien du lundi"><h1>Le Marathonien du lundi</h1>', page)
+        assert ".roi-logo{grid-row:1/3;" in page
+    assert roi.avec_images(complet) == complet
+    assert "<p>Résultats depuis le 09/11/2026 · mise à jour : 16/11/2026</p>" in roi.version_legere(complet)  # page déjà faite

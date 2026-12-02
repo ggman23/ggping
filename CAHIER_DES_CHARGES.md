@@ -975,3 +975,7 @@ Pas d'onglet dans l'application pour l'instant.
   car l'idée est de faire la promotion du site de statistiques » et « à la place de classement en ligne met pour le
   mdp voir GG ou Titi » → QR code version 3 (29 modules, encore plus gros) vers https://ggping-pap.pages.dev/club/,
   légende « Pour le mdp, voir GG ou Titi ».
+- Marathonien du lundi (02/12) : « je voudrais que tu intègres ce logo à gauche du texte "Le marathonien du lundi"
+  sur la page /lundi/ et /mardi/, l'image peut être publique pas besoin de chiffrement » → logo recadré
+  (`ttvaires/logo_marathonien.png`, 256 px, 11 Ko) intégré à l'en-tête des deux pages, pastille blanche (le logo
+  est bleu foncé comme l'en-tête) ; titre en 22 px sur téléphone pour rester sur une ligne à côté du logo.

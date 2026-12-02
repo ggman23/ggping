@@ -26,6 +26,7 @@ dépôt. Usage :
 """
 
 import argparse
+import base64
 import json
 import re
 import sys
@@ -38,6 +39,10 @@ ANNULE = "CANCEL"
 # Onglet « Images » (01/12/2026) : trois images pour le téléphone (classement, officiel estimé, comparaison
 # du top 5), dessinées dans la page par roi_du_lundi_images.js avec les calculs de l'application
 IMAGES_JS = Path(__file__).with_name("roi_du_lundi_images.js")
+# Logo du Marathonien (02/12/2026, fourni par le club ; public, pas besoin de le chiffrer) : à gauche du titre, sur
+# /lundi/ et /mardi/. Intégré à la page (data:), pour que la page de travail s'ouvre seule aussi. Recadré, carré de
+# 256 px en 16 couleurs (10 Ko) à partir de l'image fournie.
+LOGO = Path(__file__).with_name("logo_marathonien.png")
 BOUTON_IMAGES = ('<button data-tab="images">📱 Images</button><button data-tab="stats">📊 Statistiques</button>'
                  '<button data-tab="calendrier">📅 Calendrier</button>')
 # Onglet « Calendrier » (01/12/2026) : lundis de la saison, soirées bonus, fin des périodes (roi_du_lundi_images.js)
@@ -130,7 +135,12 @@ STYLE_IMAGES = (
     '.roi-jour{border:1px solid #d5dfea;border-radius:10px;padding:7px 8px;background:#fff}.roi-jour b{display:block;font-size:15px}'
     '.roi-jour small{display:block;color:#52657a;font-size:12px;line-height:1.3}.roi-jour.joue{background:#e9f6ee;border-color:#b9e0c8}'
     '.roi-jour.exclu{background:#f3f4f6;color:#8a94a3;border-style:dashed}.roi-jour.avant{background:#f8fafc;color:#8a94a3}'
-    '.roi-jour.bonus{box-shadow:inset 0 0 0 2px #f2c94c}.roi-jour.prochain{border:2px solid #194b73;background:#eaf3fc}</style>')
+    '.roi-jour.bonus{box-shadow:inset 0 0 0 2px #f2c94c}.roi-jour.prochain{border:2px solid #194b73;background:#eaf3fc}'
+    # logo à gauche du titre et de la ligne des dates (pastille blanche : le logo est bleu foncé, comme l'en-tête)
+    'header{display:grid;grid-template-columns:auto 1fr;column-gap:20px;align-items:center}header h1{align-self:end}'
+    'header p{align-self:start}.roi-logo{grid-row:1/3;width:108px;height:108px;border-radius:18px;background:#fff;'
+    'box-shadow:0 2px 10px rgba(0,0,0,.25)}@media(max-width:650px){header{column-gap:12px}header h1{font-size:22px}'
+    '.roi-logo{width:58px;height:58px;border-radius:10px}}</style>')
 # Corrections de l'application elle-même (code de la page, sans données), appliquées par preparer() : (avant, après).
 # Déjà faites : rien ne change ; texte d'origine introuvable : erreur (la page a changé, à revoir).
 CORRECTIONS = [
@@ -165,7 +175,8 @@ _ANCIENS = [re.compile(r'<button data-tab="periodes">.*?</button>', re.S), re.co
             re.compile(r'<div id="roiBadgesJoueur" class="generated"></div>'),
             re.compile(r'<button data-tab="stats">.*?</button>', re.S), re.compile(r'<section id="stats" class="panel".*?</section>', re.S),
             re.compile(r'<button data-tab="images">.*?</button>', re.S), re.compile(r'<section id="images" class="panel".*?</section>', re.S),
-            re.compile(r'<style id="roiImagesStyle">.*?</style>', re.S), re.compile(r'<script id="roiImages">.*?</script>', re.S)]
+            re.compile(r'<style id="roiImagesStyle">.*?</style>', re.S), re.compile(r'<script id="roiImages">.*?</script>', re.S),
+            re.compile(r'<img class="roi-logo"[^>]*>')]
 
 
 def extraire(html):
@@ -226,6 +237,10 @@ def avec_images(html, leger=False):
         html, n = re.subn(r'(<button data-tab="ranking">.*?</button>)', lambda m: m.group(1) + BOUTON_PERIODES, html, count=1, flags=re.S)
         if not n:
             raise ValueError("repère introuvable dans la page : bouton Classement")
+    if html.count("<header>") != 1:
+        raise ValueError("repère introuvable dans la page : <header>")
+    logo = "data:image/png;base64," + base64.b64encode(LOGO.read_bytes()).decode()
+    html = html.replace("<header>", f'<header><img class="roi-logo" src="{logo}" alt="Logo du Marathonien du lundi">', 1)
     fiche = '<div id="playerMetrics" class="metrics generated"></div>'
     if html.count(fiche) != 1:
         raise ValueError("repère introuvable dans la page : fiche joueur")
@@ -332,7 +347,7 @@ def _alleger(html, donnees):
     html = html.replace("<h2>Classement personnel depuis", "<h2>Classement depuis", 1)  # le suivi n'est plus « le mien »
     jours = sorted(f["date"] for f in donnees["sheets"])
     fr = lambda d: "/".join(reversed(d.split("-")))
-    html = re.sub(r"(<header><h1>[^<]*</h1>)<p>.*?</p>", lambda m: m.group(1) + f"<p>Résultats depuis le {fr(jours[0])} · "
+    html = re.sub(r"(<header>(?:<img[^>]*>)?<h1>[^<]*</h1>)<p>.*?</p>", lambda m: m.group(1) + f"<p>Résultats depuis le {fr(jours[0])} · "
                   f"mise à jour : {fr(jours[-1])}</p>", html, count=1, flags=re.S)
     html = re.sub(r"<footer>.*?</footer>", '<footer><span id="matchFooter"></span> rencontres retenues.</footer>', html,
                   count=1, flags=re.S)
