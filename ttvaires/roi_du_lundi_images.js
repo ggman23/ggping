@@ -1057,7 +1057,12 @@
   const arrondi = (v) => Math.round(v * 100) / 100;
   const pts = (v) => nombre(v, 2);  // 914,75 / 963,25 / 500
   const pm = (v) => { const r = arrondi(v); return (r > 0 ? "+" : r < 0 ? "−" : "") + nombre(Math.abs(r), 2); };  // +48,5 / −121
-  let joueurInteractif = null;
+  let joueurInteractif = null, listeInteractif = [];
+  // Tri du tableau (02/12/2026) : clic sur un titre ; un second clic inverse. Chiffres : le plus grand d'abord.
+  const TRI_INTERACTIF = { rang: [(x) => x.rank, 1, "Rang"], joueur: [(x) => nomDe(x.id), 1, "Joueur"],
+    interactif: [(x) => x.interactif, -1, "Interactif"], lundis: [(x) => x.gains, -1, "Lundis"],
+    virtuel: [(x) => x.virtuel, -1, "Virtuel"], matchs: [(x) => x.matchs, -1, "Matchs"] };
+  let triInteractif = { cle: "rang", sens: 1 };
 
   function pointsPartie(moi, lui, victoire) {
     const ecart = Math.abs(moi - lui), l = BAREME_FFTT.find((x) => x[0] === null || ecart < x[0]);
@@ -1116,10 +1121,10 @@
       + (plus ? metric(pm(plus.gains), "plus gros gain : " + nomDe(plus.id)) : "")
       + (moins && moins.gains < 0 ? metric(pm(moins.gains), "plus grosse perte : " + nomDe(moins.id)) : "")
       + (soiree ? metric(pm(soiree.g), "meilleure soirée : " + nomDe(soiree.id) + " (" + court(soiree.d) + ")") : "") + "</div>";
-    html += '<div id="roiInterTableau">' + tableauHtml(["Rang", "Joueur", "Interactif", "Lundis", "Virtuel", "Matchs"], liste.map((x) => [cls(x.id), [
-      x.rank + "<br>" + evol(x.rangVirtuel - x.rank), nomCell(x.id), "<b>" + esc(pts(x.interactif)) + "</b>",
-      couleurSigne(x.gains, esc(pm(x.gains))), esc(pts(x.virtuel)) + (x.sansVirtuel ? " *" : ""), x.matchs]])) + "</div>";
-    html += '<p class="muted">Rang : ▲ ou ▼ places gagnées ou perdues par rapport au classement des seuls points virtuels. '
+    listeInteractif = liste;
+    html += '<div id="roiInterTableau">' + tableauInteractif() + "</div>";
+    html += '<p class="muted">Cliquer sur le titre d’une colonne pour trier (un second clic inverse l’ordre). '
+      + "Rang : ▲ ou ▼ places gagnées ou perdues par rapport au classement des seuls points virtuels. "
       + "Lundis : total gagné ou perdu les lundis. Virtuel : points virtuels du jour (classement virtuel du club)."
       + (liste.some((x) => x.sansVirtuel) ? " * Sans points virtuels (pas de licence trouvée) : 500 points, comme un nouveau licencié." : "") + "</p>";
     html += '<h3>Lundi après lundi</h3><div class="toolbar"><label>Joueur <select id="roiInterJoueur">'
@@ -1129,6 +1134,28 @@
     html += "<h3>Lundi contre compétition</h3>" + lundiContreCompetition(avec);
     zone.innerHTML = html;
     joueurChoisi(liste);
+  }
+
+  // Une ligne par joueur : le rang et, à côté, les places gagnées ou perdues sur le classement des seuls virtuels
+  function tableauInteractif() {
+    const [cle, sensDefaut] = [triInteractif.cle, triInteractif.sens], f = TRI_INTERACTIF[cle][0];
+    const lignes = listeInteractif.slice().sort((a, b) => {
+      const va = f(a), vb = f(b), c = typeof va === "string" ? va.localeCompare(vb, "fr") : va - vb;
+      return sensDefaut * c || a.rank - b.rank || nomDe(a.id).localeCompare(nomDe(b.id), "fr");
+    });
+    return '<div class="scroll"><table class="roi-tableau"><thead><tr>' + Object.entries(TRI_INTERACTIF).map(([k, [, , titre]]) => {
+      const actif = k === cle;
+      return "<th" + (actif ? ' aria-sort="' + (sensDefaut > 0 ? "ascending" : "descending") + '"' : "") + '><button type="button" data-tri="'
+        + k + '" title="Trier par ' + esc(titre.toLowerCase()) + '">' + esc(titre) + (actif ? (sensDefaut > 0 ? " ▴" : " ▾") : "") + "</button></th>";
+    }).join("") + "</tr></thead><tbody>" + lignes.map((x) => '<tr class="' + cls(x.id) + '"><td>' + x.rank + " " + evol(x.rangVirtuel - x.rank)
+      + "</td><td>" + nomCell(x.id) + "</td><td><b>" + esc(pts(x.interactif)) + "</b></td><td>" + couleurSigne(x.gains, esc(pm(x.gains)))
+      + "</td><td>" + esc(pts(x.virtuel)) + (x.sansVirtuel ? " *" : "") + "</td><td>" + x.matchs + "</td></tr>").join("") + "</tbody></table></div>";
+  }
+
+  function trierInteractif(cle) {
+    triInteractif = { cle, sens: triInteractif.cle === cle ? -triInteractif.sens : TRI_INTERACTIF[cle][1] };
+    const zone = $("roiInterTableau");
+    if (zone) zone.innerHTML = tableauInteractif();
   }
 
   function joueurChoisi(liste) {
@@ -1289,7 +1316,7 @@
   });
 
   window.roiImages = { afficher, imageClassement, imageOfficiel, imageComparaison, imageStatistiques, statistiques, soirees,
-    badges, lundisPrevus, calendrier, classementPeriodes, interactif, ongletInteractif, imageInteractif, pointsPartie,
+    badges, lundisPrevus, calendrier, classementPeriodes, interactif, ongletInteractif, imageInteractif, pointsPartie, trierInteractif,
     officielDansLeTemps, duels, exploitsTries };
   document.addEventListener("click", (e) => {
     if (e.target.closest('[data-tab="images"]')) setTimeout(afficher, 0);
@@ -1297,6 +1324,8 @@
     if (e.target.closest('[data-tab="calendrier"]')) setTimeout(calendrier, 0);
     if (e.target.closest('[data-tab="periodes"]')) setTimeout(classementPeriodes, 0);
     if (e.target.closest('[data-tab="interactif"]')) setTimeout(ongletInteractif, 0);
+    const tri = e.target.closest("[data-tri]");
+    if (tri) trierInteractif(tri.dataset.tri);
     const per = e.target.closest("[data-periode]");
     if (per) { periodeChoisie = per.dataset.periode; classementPeriodes(); }
     const aller = e.target.closest("[data-aller]");

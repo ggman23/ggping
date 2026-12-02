@@ -420,5 +420,8 @@ def test_onglet_et_image_du_classement_interactif():
     assert [tuple(None if x is None else x for x in ligne) for ligne in bareme] == BAREME
     assert f"const SANS_VIRTUEL = {roi.POINTS_SANS_VIRTUEL};" in js
     assert '["classement-interactif", "Classement interactif", imageInteractif],' in js
+    # 02/12 : une ligne par joueur (rang et places gagnées côte à côte) et colonnes triables d'un clic sur le titre
+    assert "<td>' + x.rank + \" \" + evol(x.rangVirtuel - x.rank)" in js and 'data-tri="' in js
+    assert re.search(r"const TRI_INTERACTIF = \{ rang: .*?interactif: .*?lundis: .*?virtuel: .*?matchs: ", js, re.S)
     for page in (roi.preparer(_page_application()), roi.version_legere(_page_application())):
         assert page.count('<button data-tab="interactif">') == 1 and page.count('<div id="roiInteractif" class="generated">') == 1

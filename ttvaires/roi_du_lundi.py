@@ -140,10 +140,19 @@ STYLE_IMAGES = (
     '.roi-jour small{display:block;color:#52657a;font-size:12px;line-height:1.3}.roi-jour.joue{background:#e9f6ee;border-color:#b9e0c8}'
     '.roi-jour.exclu{background:#f3f4f6;color:#8a94a3;border-style:dashed}.roi-jour.avant{background:#f8fafc;color:#8a94a3}'
     '.roi-jour.bonus{box-shadow:inset 0 0 0 2px #f2c94c}.roi-jour.prochain{border:2px solid #194b73;background:#eaf3fc}'
-    # classement interactif : colonne du rang étroite (le rang, et dessous les places gagnées sur les virtuels)
-    '#roiInterTableau .roi-tableau td:first-child,#roiInterTableau .roi-tableau th:first-child{min-width:0;white-space:nowrap}'
-    '@media(max-width:480px){#roiInterTableau .roi-tableau{font-size:13px}#roiInterTableau .roi-tableau td,'
-    '#roiInterTableau .roi-tableau th{padding:7px 4px}}'
+    # classement interactif : une ligne par joueur (rang et places gagnées côte à côte), titres cliquables pour trier ;
+    # sur téléphone, le tableau défile de côté avec le rang et le nom qui restent à gauche
+    '#roiInterTableau .scroll{overflow-x:auto}#roiInterTableau .roi-tableau td,#roiInterTableau .roi-tableau th{white-space:nowrap}'
+    '#roiInterTableau .roi-tableau td:first-child,#roiInterTableau .roi-tableau th:first-child{min-width:0}'
+    '#roiInterTableau th button{cursor:pointer;font:inherit;font-weight:650;white-space:nowrap}'
+    '#roiInterTableau th[aria-sort] button{color:#0b5cad}'
+    '@media(max-width:650px){#roiInterTableau .roi-tableau{font-size:13px}#roiInterTableau .roi-tableau td,'
+    '#roiInterTableau .roi-tableau th{padding:7px 5px}#roiInterTableau td:nth-child(-n+2),#roiInterTableau th:nth-child(-n+2)'
+    '{position:sticky;z-index:1;background:#fff}#roiInterTableau tbody tr:nth-child(even) td:nth-child(-n+2){background:#f8fafc}'
+    '#roiInterTableau tr.gg td:nth-child(-n+2){background:#e2f1ff}#roiInterTableau th:nth-child(-n+2){background:#eaf0f6}'
+    '#roiInterTableau td:first-child,#roiInterTableau th:first-child{left:0;width:4.4em;min-width:4.4em;max-width:4.4em;'
+    'box-sizing:border-box}#roiInterTableau td:nth-child(2),#roiInterTableau th:nth-child(2){left:4.4em;'
+    'box-shadow:inset -1px 0 0 #dce5ee}}'
     # logo à gauche du titre et de la ligne des dates (pastille blanche : le logo est bleu foncé, comme l'en-tête)
     'header{display:grid;grid-template-columns:auto 1fr;column-gap:20px;align-items:center}header h1{align-self:end}'
     'header p{align-self:start}.roi-logo{grid-row:1/3;width:108px;height:108px;border-radius:18px;background:#fff;'

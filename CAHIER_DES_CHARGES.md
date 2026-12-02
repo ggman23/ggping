@@ -988,3 +988,7 @@ Pas d'onglet dans l'application pour l'instant.
   saison », sans points virtuels « compté à 500 points », comparaison « depuis le 02/11 » → onglet « 📈
   Classement interactif » (barème FFTT, coefficient 1), virtuels reconstitués au soir de chaque lundi, image
   téléphone ; calcul Python et page identiques sur les 25 joueurs.
+  Puis : « la petite flèche avec le nombre de places gagnées/perdues à côté de la position … afin d'avoir une seule
+  ligne » et « pouvoir trier les colonnes en cliquant sur le titre » → rang et flèche côte à côte, une ligne par
+  joueur (sur téléphone : défilement de côté, rang et nom fixes à gauche), tri par Rang, Joueur, Interactif,
+  Lundis, Virtuel, Matchs (second clic : ordre inverse).

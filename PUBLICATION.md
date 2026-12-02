@@ -676,7 +676,9 @@ chaque semaine par Claude au lieu de ChatGPT. /lundi/ reste tel quel (rien n'y e
   à zéro : les vrais matchs de la semaine font bouger les virtuels, les lundis s'ajoutent par-dessus. Joueur
   sans points virtuels (non licencié, pas trouvé) : 500 points, comme un nouveau licencié (marqué « * »).
   L'onglet : chiffres (matchs comptés, plus gros gain, plus grosse perte, meilleure soirée), tableau (Rang
-  avec ▲▼ par rapport au classement des seuls virtuels, Joueur, Interactif, Lundis, Virtuel, Matchs), pour un
+  avec ▲▼ par rapport au classement des seuls virtuels, Joueur, Interactif, Lundis, Virtuel, Matchs ; une ligne
+  par joueur ; tri d'un clic sur le titre d'une colonne, un second clic inverse ; sur téléphone le tableau
+  défile de côté, le rang et le nom restent à gauche), pour un
   joueur choisi la courbe lundi après lundi (interactif et virtuels) et le détail match par match (adversaire,
   ses points, écart, résultat, points), et « Lundi contre compétition » : points gagnés en moyenne par match
   le lundi et en vraie compétition depuis le 02/11 (avec leurs coefficients), qui est plus à l'aise au club
