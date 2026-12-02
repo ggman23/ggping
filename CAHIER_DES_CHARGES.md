@@ -997,3 +997,6 @@ Pas d'onglet dans l'application pour l'instant.
   les plus longs gardent un petit défilement de côté.
   Puis : « sur téléphone mets [prénom + initiale du nom], Lundis tu peux mettre Lun. » → prénom + initiale du nom sur téléphone
   (plus de lettres si deux joueurs se ressemblent), Lun., flèche serrée (« ▲2 ») : 340 pixels, tout tient dès 390.
+  Puis : « dans l'image du classement interactif, mettre en vert et en rouge les gains de points pour lundis et
+  virtuel » → Lundis : vert / rouge selon les points des lundis ; Virtuel : selon les points gagnés ou perdus en
+  compétition depuis le 02/11 (comme « Lundi contre compétition ») ; une ligne d'explication sous l'image.

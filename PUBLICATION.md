@@ -685,7 +685,8 @@ chaque semaine par Claude au lieu de ChatGPT. /lundi/ reste tel quel (rien n'y e
   ses points, écart, résultat, points), et « Lundi contre compétition » : points gagnés en moyenne par match
   le lundi et en vraie compétition depuis le 02/11 (avec leurs coefficients), qui est plus à l'aise au club
   qu'en championnat et l'inverse. Image téléphone « Classement interactif » dans l'onglet Images (aussi sur
-  /lundi/). Calcul de référence en Python (`roi_du_lundi.classement_interactif`) : la page donne les mêmes
+  /lundi/) : Lundis en vert (gagnés) ou en rouge (perdus), Virtuel en vert ou en rouge selon les points gagnés ou
+  perdus en compétition depuis le premier lundi (sans couleur : pas de match de compétition), expliqué en bas. Calcul de référence en Python (`roi_du_lundi.classement_interactif`) : la page donne les mêmes
   valeurs (contrôlé sur les 25 joueurs au 02/12).
 - Points virtuels (exploits, classement interactif) : relevés dans les données de la page (`virtualPoints`, un
   par date ; un lundi prend le relevé du jour ou d'avant), faits chaque semaine à partir des données

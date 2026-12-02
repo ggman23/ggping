@@ -62,7 +62,7 @@
     ecrire(g, rang, x - 40, y + 1, 80, 28, true, C.texte, "center");
   }
 
-  /* Tableau : colonnes [{titre, largeur (0 = le reste), align, valeur(p), gras}] ; lignes triées. */
+  /* Tableau : colonnes [{titre, largeur (0 = le reste), align, valeur(p), gras, couleur(p)?}] ; lignes triées. */
   function tableau(titre, sousTitre, colonnes, lignes, notes) {
     const H = 58, HE = 64;
     const fixe = colonnes.reduce((n, c) => n + (c.largeur || 0), 0);
@@ -84,7 +84,7 @@
       for (const col of colonnes) {
         if (col.rang) pastille(g, p.rank, x + col.largeur / 2, y + H / 2, H);
         else ecrire(g, col.valeur(p), x + 12, y + H / 2 + 1, col.largeur - 24, 28, !!col.gras,
-                    C.texte, col.align === "left" ? "left" : "center", 18);
+                    (col.couleur && col.couleur(p)) || C.texte, col.align === "left" ? "left" : "center", 18);
         x += col.largeur;
       }
       y += H;
@@ -1234,19 +1234,29 @@
     return html;
   }
 
+  // Vert : points gagnés, rouge : points perdus (mêmes couleurs que les tableaux de la page)
+  const VERT = "#0a7d2c", ROUGE = "#b42318";
+  const couleurGain = (v) => v >= 0.005 ? VERT : v <= -0.005 ? ROUGE : null;
+
   function imageInteractif() {
-    const liste = interactif();
+    // 02/12/2026 : Lundis en vert ou en rouge selon les points gagnés ou perdus les lundis ; Virtuel selon les points
+    // gagnés ou perdus en vraie compétition depuis le premier lundi (DATA.competitionGains, comme « Lundi contre compétition »)
+    const liste = interactif(), compet = (DATA.competitionGains || {}).points || {};
+    const gainCompet = (p) => (compet[p.id] && compet[p.id][1] ? compet[p.id][0] : null);
     return tableau("Classement interactif", "au " + date(derniere()) + " · lundis comptés comme des matchs officiels", [
       { titre: "Rang", largeur: 80, rang: true },
       { titre: "Joueur", largeur: 0, align: "left", gras: true, valeur: (p) => p.name },
       { titre: "Interactif", largeur: 170, gras: true, valeur: (p) => pts(p.interactif) },
-      { titre: "Lundis", largeur: 130, valeur: (p) => pm(p.gains) },
-      { titre: "Virtuel", largeur: 150, valeur: (p) => pts(p.virtuel) + (p.sansVirtuel ? " *" : "") },
+      { titre: "Lundis", largeur: 130, valeur: (p) => pm(p.gains), couleur: (p) => couleurGain(p.gains) },
+      { titre: "Virtuel", largeur: 150, valeur: (p) => pts(p.virtuel) + (p.sansVirtuel ? " *" : ""),
+        couleur: (p) => gainCompet(p) === null ? null : couleurGain(gainCompet(p)) },
       { titre: "Matchs", largeur: 104, valeur: (p) => p.matchs },
     ], liste.map((x) => ({ ...x, name: nomDe(x.id) })), [
       "Chaque match du lundi compté comme un match de championnat (barème FFTT, coef. 1),",
       "avec l'écart des points virtuels des deux joueurs ce lundi-là.",
       "Interactif = points virtuels du jour + points gagnés ou perdus les lundis (Lundis).",
+      ...(DATA.competitionGains ? ["En vert, gagnés ; en rouge, perdus : Lundis, les lundis ; Virtuel, en compétition depuis le "
+        + date(DATA.competitionGains.depuis).slice(0, 5) + "."] : ["En vert, points gagnés les lundis ; en rouge, perdus."]),
       ...(liste.some((x) => x.sansVirtuel) ? ["* Sans points virtuels : 500 points, comme un nouveau licencié."] : [])]);
   }
 
