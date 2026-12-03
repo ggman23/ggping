@@ -106,9 +106,11 @@ def page_publique(site, mot_de_passe):
 
 def copie_rechiffree(site, gg, cle_site, cle_gg):
     """Copie du site GitHub dont chaque page, l'Excel et chaque image sont re-chiffrés avec la clé de /gg/.
-    L'accueil, etat.json, robots.txt... ne contiennent aucune donnée de joueur : copiés tels quels."""
+    L'accueil, etat.json, robots.txt... ne contiennent aucune donnée de joueur : copiés tels quels.
+    Pas /log/ (journal des mises à jour, 03/12/2026) : chiffré avec le mot de passe de /mardi/, pas celui du site
+    (03/12 : « InvalidTag » en le rechiffrant, copie Netlify/Cloudflare ratée) ; il est copié à part, tel quel."""
     for f in sorted(site.rglob("*")):
-        if not f.is_file():
+        if not f.is_file() or f.relative_to(site).parts[0] == journal.CHEMIN:
             continue
         cible = gg / f.relative_to(site)
         cible.parent.mkdir(parents=True, exist_ok=True)

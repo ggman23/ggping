@@ -208,3 +208,17 @@ def test_branche_dans_la_mise_a_jour_et_les_copies():
     for gabarit in (racine / "ttvaires").glob("gabarit*.html"):
         if gabarit.name != "gabarit_journal.html":
             assert "/log/" not in gabarit.read_text(encoding="utf-8"), gabarit.name
+
+
+def test_copie_rechiffree_de_gg_laisse_le_journal(tmp_path):
+    """03/12/2026 : la copie /gg/ rechiffre les pages du site avec une autre clé ; /log/ (clé de /mardi/) n'en fait pas
+    partie (sinon : InvalidTag, copie Netlify et Cloudflare ratée) ; il est copié tel quel dans la copie."""
+    from ttvaires import netlify
+
+    site = tmp_path / "site"
+    site.mkdir()
+    _page(site, "effectif.html", {"joueurs": []})
+    h = journal.ajouter(None, journal.entree(None, etat_fictif(), maintenant=datetime(2026, 12, 3, 7, 5)), etat_fictif())
+    journal.publier_journal(site, h, MDP_LUNDI)
+    netlify.copie_rechiffree(site, tmp_path / "gg", publier.cle(MDP_SITE), publier.cle("autre-de-test"))
+    assert (tmp_path / "gg" / "effectif.html").exists() and not (tmp_path / "gg" / "log").exists()
