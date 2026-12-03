@@ -115,7 +115,8 @@ def test_adversaires_de_paris_effectif_meilleur_classement_et_forme(monkeypatch)
     feuille = {**rencontre, "homeSheetMatches": [{"identifier": "A", "player": {"identifier": "7123456", "points": 1180,
                "person": {"familyName": "DUPONT", "givenName": "Marc"}}}], "awaySheetMatches": []}
     monkeypatch.setattr(fftt, "id_interne_club", lambda client, numero, debut: numero)
-    monkeypatch.setattr(fftt, "rencontres_club", lambda client, id_club, debut, fin, ttl: [rencontre] if id_club == "08930113" else [])
+    monkeypatch.setattr(fftt, "rencontres_club", lambda client, id_club, debut, fin, ttl, championnat="france":
+                        [rencontre] if id_club == "08930113" and championnat == "france" else [])
     monkeypatch.setattr(fftt, "details", lambda client, rencontres, auj, etats=None: {501: feuille} if rencontres else {})
 
     def pingpocket(client, donnees, *args, **kwargs):  # effectif complet et meilleur classement (pages lues par le PC)

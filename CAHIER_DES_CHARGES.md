@@ -23,9 +23,11 @@ adversaires des 7 équipes du **CVTT Vaires** (club FFTT n° **08770250**) et g�
   site actuel seulement : carte « Prochaine journée de la poule » et « Sa prochaine rencontre » dans la fiche d'un
   adversaire déjà rencontré, voir PUBLICATION.md, « Vue par équipe ») :
   1. l'étendre au **championnat de Paris** (/paris/ : règle de brûlage de la ligue, 3 matchs, groupes de 3) et au
-     **championnat des jeunes** (/jeunes/) ;
+     **championnat des jeunes** (/jeunes/) — fait le 03/12 (aussi pour les rencontres de Vaires à venir) ; **reste à
+     confirmer la règle de brûlage des jeunes** (prise comme celle du championnat de France : 2 matchs) ;
   2. le mettre dans la **v2** pour les trois championnats (fiche Rencontre et fiche d'équipe), comme dans la v1
-     (fait le 03/12 pour le championnat de France, avec toute l'analyse de la fiche Rencontre).
+     (fait le 03/12 pour le championnat de France, avec toute l'analyse de la fiche Rencontre ; Paris et jeunes : le
+     même code v2 s'en sert dès que leurs données ont l'analyse, à vérifier après la prochaine mise à jour).
 - Au passage, vérifier que la v2 a bien tout le reste de la v1 (comparer page par page) et compléter ce qui manque.
 
 ## Équipes de Vaires (phase 1 2026-2027)

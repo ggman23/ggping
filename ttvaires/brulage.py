@@ -105,7 +105,7 @@ def taille_equipe(club, championnat, numero):
     return TAILLE_EQUIPE_DEFAUT
 
 
-def analyse_rencontre(club, championnat, numero, journee, date_match=None):
+def analyse_rencontre(club, championnat, numero, journee, date_match=None, seuil=2):
     """Qui peut jouer dans l'équipe `numero` du club pour la journée `journee` ?
 
     Ne tient compte que des matchs joués avant la rencontre. Renvoie des listes d'identifiants
@@ -135,10 +135,10 @@ def analyse_rencontre(club, championnat, numero, journee, date_match=None):
         avant = [p for p in parts.get(jid, []) if _avant(p, journee, date_match)]
         plus_fortes = [p for p in avant if p["numero"] < numero]
         deja = [p for p in avant if _meme_journee(p, journee, date_match)]
-        if len(plus_fortes) >= 2:
+        if len(plus_fortes) >= seuil:  # France : 2 ; Paris : 3 (SEUILS)
             equipes = [p["numero"] for p in plus_fortes]
             brules.append({"id": jid, "equipes": equipes,
-                           "raison": f"2 matchs en équipes plus fortes ({', '.join(map(str, equipes))})"})
+                           "raison": f"{seuil} matchs en équipes plus fortes ({', '.join(map(str, equipes))})"})
         elif deja:
             brules.append({"id": jid, "equipes": [deja[0]["numero"]],
                            "raison": f"a déjà joué la J{journee} en équipe {deja[0]['numero']}"})
@@ -191,8 +191,47 @@ def analyse_rencontre(club, championnat, numero, journee, date_match=None):
         "montees": montees,
         "non_alignes": non_alignes,
         "brules": brules,
-        "regle_j2": journee == 2 and any(r["j1_plus_forte"] for r in renforts),
+        "regle_j2": journee == 2 and any(r["j1_plus_forte"] for r in renforts) and seuil == 2,
+        "seuil": seuil,
     }
+
+
+def analyser_championnat(donnees, seuil, aujourdhui=None):
+    """Paris et jeunes (03/12/2026) : comme enrichir pour le championnat de France, avec les équipes et compositions des
+    clubs adverses dans ce championnat (club["equipes_champ"], adversaires.clubs_des_poules) : analyse de chaque rencontre
+    de Vaires à venir, et des autres rencontres de la poule à venir (prochaine de chaque équipe). Paris : brûlé à 3
+    matchs en équipes plus fortes (règlement de la ligue, article 12), mais un brûlé par groupe de 3 peut encore jouer."""
+    from .adversaires import autres_a_venir
+    from .fftt import numero_equipe
+
+    auj = (aujourdhui or date.today()).isoformat()
+    clubs = donnees.get("clubs", {})
+
+    def analyse(t, journee, jour):
+        club = clubs.get((t or {}).get("club"))
+        if not club or not club.get("equipes_champ"):
+            return None
+        numero = t.get("numero") or numero_equipe(t.get("libelle") or "")
+        if numero is None:
+            return None
+        return analyse_rencontre({"joueurs": club.get("joueurs", []), "equipes": club["equipes_champ"]}, "M", numero, journee, jour, seuil)
+
+    for e in donnees.get("equipes", []):
+        for r in e.get("rencontres", []):
+            jour = r.get("date_reelle") or r.get("date")
+            if r.get("adversaire") and not r.get("score") and jour and jour >= auj:
+                a = analyse(r["adversaire"], r["journee"], jour)
+                if a:
+                    r["analyse"] = a
+        autres = autres_a_venir([x for x in e.get("autres", []) if x.get("date") and x["date"] >= auj])
+        for x in autres:
+            for cote in ("domicile", "exterieur"):
+                a = analyse(x[cote], x["journee"], x["date"])
+                if a:
+                    x[cote]["numero"] = a["numero"]
+                    x[cote]["analyse"] = a
+        e["autres"] = autres
+    return donnees
 
 
 def _equipe_adverse(club, libelle, championnat):

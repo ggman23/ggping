@@ -85,10 +85,25 @@ def clubs_adverses(adversaires):
                     "compositions": [{"journee": co.get("journee"), "date": co.get("date"),
                                       "joueurs": [repere(i) for i in co.get("joueurs", [])]} for co in e.get("compositions", [])]}
                    for e in c.get("equipes", [])]
+        # 03/12/2026 : ses équipes dans ce championnat (Paris, jeunes), pour le brûlage (brulage.analyser_championnat)
+        champ = [{"libelle": e.get("libelle"), "numero": e.get("numero"), "championnat": e.get("championnat"),
+                  "compositions": [{"journee": co.get("journee"), "date": co.get("date"),
+                                    "joueurs": [repere(i) for i in co.get("joueurs", [])]} for co in e.get("compositions", [])]}
+                 for e in c.get("equipes_champ") or []]
         res[num] = {"numero": num, "nom": c.get("nom"), "salle": c.get("salle"), "joueurs": joueurs, "equipes": equipes,
+                    "equipes_champ": champ,
                     "effectif_complet": bool(c.get("effectif_complet")), "date_effectif": c.get("date_effectif"),
                     "reference_nouveaux": c.get("reference_nouveaux"), "erreur": c.get("erreur")}
     return res
+
+
+def _autres(poule, nous):
+    """Les autres rencontres de la poule (03/12/2026 : qui peut renforcer chez les autres équipes, voir
+    brulage.analyser_championnat, qui ne garde que celles à venir)."""
+    par_position = {p["position"]: p for p in poule}
+    cote = lambda p: {"libelle": p["nom"], "club": p["club"], "numero": p["numero"]}
+    return [{"journee": j, "date": jour, "heure": None, "domicile": cote(par_position[a]), "exterieur": cote(par_position[b])}
+            for j, jour, a, b in rencontres_de_la_poule() if nous["position"] not in (a, b)]
 
 
 def _rencontres(poule, nous):
@@ -121,7 +136,7 @@ def donnees(adversaires=None):
         equipes.append({
             "id": e["cle"], "libelle": nous["nom"], "nom_court": e["nom"], "numero": nous["numero"], "championnat": "M",
             "division": e["division"], "code": e["code"], "poule": f"Poule {e['poule']}", "position": nous["position"],
-            "jour": "vendredi", "rencontres": _rencontres(poule, nous),
+            "jour": "vendredi", "rencontres": _rencontres(poule, nous), "autres": _autres(poule, nous),
             "classement": [{"rang": None, "libelle": p["nom"], "club": p["club"], "dep": p["dep"], "position": p["position"],
                             "points": None, "joues": None, "v": None, "n": None, "d": None} for p in poule]})
     club = adv.get("club") or {}
@@ -196,7 +211,9 @@ def joueurs_memorises(chemin):
 def page(adversaires=None, joueurs=None, resultats=None):
     """Page /paris/ (HTML) : le gabarit avec les données ; `joueurs` (joueurs_memorises) : le tableau des
     disponibilités de chaque journée ; `resultats` (équipes de l'API) : scores et classement des poules."""
-    d = avec_resultats(donnees(adversaires), resultats)
+    from .brulage import SEUILS, analyser_championnat
+
+    d = analyser_championnat(avec_resultats(donnees(adversaires), resultats), SEUILS["paris"])
     if joueurs:
         d["joueurs_vaires"], d["date_virtuel"] = joueurs.get("joueurs", []), joueurs.get("date")
     js = json.dumps(d, ensure_ascii=False).replace("<", "\\u003c")

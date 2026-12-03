@@ -396,7 +396,7 @@ def recuperer_paris(client, numero_club="08770250", aujourdhui=None, dossier_imp
     from . import paris
 
     return clubs_des_poules(client, "Championnat de Paris", paris.donnees()["equipes"], numero_club, aujourdhui,
-                            dossier_import, tous_les_historiques, fichier_etat)
+                            dossier_import, tous_les_historiques, fichier_etat, championnat="paris")
 
 
 def recuperer_jeunes(client, numero_club="08770250", aujourdhui=None, dossier_import=None, tous_les_historiques=False,
@@ -418,13 +418,13 @@ def recuperer_jeunes(client, numero_club="08770250", aujourdhui=None, dossier_im
                                     {n for n in {**jeunes.CLUBS, **numeros}.values() if n}]}
                for e in jeunes.donnees(numeros=numeros)["equipes"]]
     donnees = clubs_des_poules(client, "Championnat des jeunes", equipes, numero_club, aujourdhui, dossier_import,
-                               tous_les_historiques, fichier_etat, garder=jeunes.jeune)
+                               tous_les_historiques, fichier_etat, garder=jeunes.jeune, championnat="jeunes")
     donnees["numeros"] = {k: v for k, v in numeros.items() if v}
     return donnees
 
 
 def clubs_des_poules(client, titre, equipes_vaires, numero_club, aujourdhui, dossier_import, tous_les_historiques,
-                     fichier_etat, garder=None):
+                     fichier_etat, garder=None, championnat=None):
     """Clubs adverses d'équipes de Vaires dont les poules ne sont pas dans l'API (Paris, jeunes) : pour chacun,
     ses équipes et ses joueurs du championnat de France (API), son effectif et le meilleur classement de ses
     joueurs (pingpocket.fr), leur forme (API). `garder` (jeunes) : seuls les joueurs qu'il accepte restent,
@@ -453,12 +453,36 @@ def clubs_des_poules(client, titre, equipes_vaires, numero_club, aujourdhui, dos
         equipes_club, joueurs = equipes_et_compositions(num, rencontres, detail, {"M", "F"})
         clubs[num] = {"numero": num, "nom": noms[num], "salle": None, "joueurs": list(joueurs.values()),
                       "equipes": equipes_club, "effectif_complet": False, "erreur": erreurs.get(num)}
+    if championnat:  # 03/12/2026 : les équipes du club dans CE championnat (Paris, jeunes), pour le brûlage et les renforts
+        equipes_du_championnat_des_clubs(client, clubs, championnat, aujourdhui)
     donnees = {"genere_le": datetime.now().isoformat(timespec="minutes"), "saison": saison, "phase": phase,
                "club": {"numero": numero_club, "nom": numero_club, "salle": None},
                "equipes": equipes, "clubs": clubs, "sources": {"pingpocket": False}}
     completer_avec_pingpocket(client, donnees, dossier_import, tous_les_historiques, fichier_etat, garder=garder)
     ajouter_forme(client, donnees, detail, debut, min(fin, auj), auj, tous=garder is not None)
     return donnees
+
+
+def equipes_du_championnat_des_clubs(client, clubs, championnat, aujourdhui):
+    """Pour chaque club adverse : ses équipes et qui a joué à chaque journée dans ce championnat (Paris, jeunes ; toute
+    la saison compte), dans club["equipes_champ"] ; les joueurs vus seulement sur ces feuilles rejoignent son effectif.
+    Un club dont les rencontres ne se lisent pas garde equipes_champ vide : pas d'analyse pour lui."""
+    a = aujourdhui.year if aujourdhui.month >= 7 else aujourdhui.year - 1
+    debut, fin, auj = f"{a}-07-01", f"{a + 1}-06-30", aujourdhui.isoformat()
+    print(f"  {championnat} : équipes et compositions des {len(clubs)} clubs adverses dans ce championnat (API FFTT)", flush=True)
+    for num, club in sorted(clubs.items()):
+        try:
+            rencontres = fftt.rencontres_club(client, fftt.id_interne_club(client, num, debut), debut, fin, ttl=3 * HEURE,
+                                              championnat=championnat)
+            detail = fftt.details(client, rencontres, auj, {})
+        except (ErreurReseau, ValueError) as err:
+            print(f"  ! {club.get('nom')} : rencontres de ce championnat non lues ({err})", flush=True)
+            club["equipes_champ"] = []
+            continue
+        equipes, joueurs = equipes_et_compositions(num, rencontres, detail, {"M", "F"})
+        club["equipes_champ"] = equipes
+        connus = {str(j.get("id")) for j in club["joueurs"]}
+        club["joueurs"] += [j for lic, j in joueurs.items() if str(lic) not in connus]
 
 
 def joueurs_a_suivre(donnees, auj, tous=False):

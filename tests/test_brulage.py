@@ -199,3 +199,33 @@ def test_page_adversaires_montre_les_autres_rencontres_de_la_poule():
     assert "${carteAutres(e)}${puces}" in gabarit  # carte « Prochaine journée de la poule » de chaque équipe
     assert "+ blocProchaine(e, r);" in gabarit  # fiche d'un adversaire déjà rencontré : sa prochaine rencontre
     assert "Sa prochaine rencontre : J${x.journee}" in gabarit and "Prochaine journée de la poule : J${j}" in gabarit
+
+
+def test_paris_brule_a_trois_matchs_et_prochaine_journee_de_la_poule():
+    """03/12/2026 : à Paris, brûlé à 3 matchs en équipes plus fortes (règlement de la ligue, article 12) ; analyse des
+    rencontres de Vaires à venir et des autres rencontres de la poule, avec les compositions de ce championnat."""
+    from datetime import date
+
+    from ttvaires import paris
+    from ttvaires.brulage import SEUILS, analyser_championnat
+
+    j = lambda i, pts: {"id": i, "nom": i, "prenom": "", "points": pts, "renouvele": True}
+    compo = lambda jn, d, ids: {"journee": jn, "date": d, "joueurs": ids}
+    neuilly = {"nom": "NEUILLY S/MARNE TT", "joueurs": [j("X", 1500), j("Y", 1450), j("Z", 1200), j("W", 1100)], "equipes": [],
+               "equipes_champ": [
+                   {"libelle": "NEUILLY S/MARNE TT 1", "numero": 1, "championnat": "M",
+                    "compositions": [compo(1, "2026-11-27", ["X", "Y"]), compo(2, "2026-12-01", ["X", "Y"]), compo(3, "2026-12-02", ["X"])]},
+                   {"libelle": "NEUILLY S/MARNE TT 2", "numero": 2, "championnat": "M", "compositions": [compo(1, "2026-11-27", ["Z", "W"])]}]}
+    d = analyser_championnat(paris.avec_resultats(paris.donnees({"clubs": {"08930928": neuilly}}), None), SEUILS["paris"],
+                             date(2026, 12, 3))
+    v1 = next(e for e in d["equipes"] if e["id"] == "v1")
+    j7 = next(r for r in v1["rencontres"] if r["journee"] == 7)  # Vaires 1 – Neuilly 2, le 04/06/2027
+    a = j7["analyse"]
+    reperes = {x["nom"]: x["id"] for x in d["clubs"]["08930928"]["joueurs"]}
+    assert a["seuil"] == 3 and [b["id"] for b in a["brules"]] == [reperes["X"]]  # 3 matchs en équipe 1
+    assert reperes["Y"] in {r["id"] for r in a["renforts"]}  # 2 matchs en équipe 1 : peut encore renforcer
+    assert all(x["date"] >= "2026-12-03" for x in v1["autres"])
+    prochaine = next(x for x in v1["autres"] if "NEUILLY S/MARNE TT 2" in (x["domicile"]["libelle"], x["exterieur"]["libelle"]))
+    assert prochaine["journee"] == 2 and prochaine["exterieur"]["analyse"]["brules"][0]["raison"].startswith("3 matchs")
+    gabarit = paris.GABARIT.read_text(encoding="utf-8")
+    assert "${carteAutres(e)}${puces}" in gabarit and "blocProchaine(e, r)" in gabarit and "Brûlés (un seul par groupe de 3)" in gabarit

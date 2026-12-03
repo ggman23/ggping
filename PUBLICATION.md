@@ -453,6 +453,13 @@ pour son prochain match ? Si elle bat un rival de la poule, le classement change
 - Le calcul est celui des rencontres de Vaires (`brulage.analyse_rencontre`, matchs joués avant la date de la
   rencontre). Pour chaque autre équipe, seulement sa prochaine rencontre (`adversaires.autres_a_venir`) : celles
   d'après dépendent de brûlages pas encore connus.
+- **Paris et jeunes** (même jour) : la même chose dans /paris/ et /jeunes/, et maintenant aussi pour les rencontres de
+  Vaires à venir (« Qui peut jouer pour X » : composition probable, renforts, brûlés, pas encore joué). Les
+  compositions de chaque club adverse **dans ce championnat** sont lues dans l'API (toute la saison :
+  `adversaires.equipes_du_championnat_des_clubs`), les autres rencontres de la poule viennent des calendriers de
+  `paris.py` et `jeunes.py`, l'analyse de `brulage.analyser_championnat`. Paris : brûlé à **3** matchs en équipes
+  plus fortes, mais **un brûlé par groupe de 3 peut encore jouer** (colonne « Brûlés (un seul par groupe de 3) »).
+  Jeunes : règle du championnat de France (2 matchs) **supposée, à confirmer** (`brulage.SEUILS`, clé « jeunes »).
 - **v2** (même jour, la v2 est le miroir de la v1) : la fiche **Rencontre** montre tout ce que montre la fiche du
   site actuel (composition probable, autres habitués, renforts possibles, peuvent monter, brûlés et « pas encore
   joué », ces deux listes repliées), et pour un adversaire déjà rencontré, **sa prochaine rencontre** ; la fiche

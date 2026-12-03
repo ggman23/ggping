@@ -140,7 +140,7 @@ def test_v2_miroir_des_renforts_et_de_la_poule():
     rencontré, sa prochaine rencontre ; la fiche d'équipe a « Prochaine journée de la poule »."""
     racine = Path(__file__).resolve().parent.parent / "ttvaires" / "v2"
     commun = (racine / "commun.js").read_text(encoding="utf-8")
-    for texte in ('bloc("Renforts possibles"', 'bloc("Brûlés / indisponibles"', 'bloc("Pas encore joué cette phase"',
+    for texte in ('bloc("Renforts possibles"', '"Brûlés (un seul par groupe de 3)" : "Brûlés / indisponibles"', 'bloc("Pas encore joué cette phase"',
                   "Peuvent monter des équipes du dessous", "Aussi alignés en équipe", "function journeePoule(t)",
                   "analyse, prochaineDe, journeePoule,"):
         assert texte in commun, texte

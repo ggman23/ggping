@@ -108,6 +108,17 @@ def jeune(joueur):
     return peut_jouer(joueur.get("categorie"), "moins de 15 ans")
 
 
+def _autres(e, numeros):
+    """Les autres rencontres de la poule (03/12/2026 : qui peut renforcer chez les autres équipes, voir
+    brulage.analyser_championnat, qui ne garde que celles à venir)."""
+    def cote(nom):
+        club, numero = club_et_numero(nom)
+        return {"libelle": nom, "club": numeros.get(club) or club, "numero": numero}
+    return [{"journee": j, "date": JOURNEES[j - 1], "heure": None, "domicile": cote(dom), "exterieur": cote(ext)}
+            for j, journee in enumerate(e["journees"], 1) for dom, ext in journee
+            if dom and ext and e["libelle"] not in (dom, ext)]
+
+
 def _rencontres(e, numeros):
     res = []
     for j, journee in enumerate(e["journees"], 1):
@@ -139,7 +150,7 @@ def donnees(adversaires=None, numeros=None):
             "id": e["cle"], "libelle": e["libelle"], "nom_court": f"{e['nom']} · −{e['age'].split()[2]} ans",
             "numero": club_et_numero(e["libelle"])[1], "championnat": "M", "division": e["age"].capitalize(),
             "code": f"−{e['age'].split()[2]}", "poule": e["poule"], "jour": None, "categories": AGES[e["age"]],
-            "age": e["age"], "rencontres": _rencontres(e, numeros),
+            "age": e["age"], "rencontres": _rencontres(e, numeros), "autres": _autres(e, numeros),
             "classement": [{"rang": None, "libelle": n, "club": numeros.get(club_et_numero(n)[0]), "dep": None,
                             "points": None, "joues": None, "v": None, "n": None, "d": None} for n in noms]})
     club = adv.get("club") or {}
@@ -156,7 +167,11 @@ def donnees(adversaires=None, numeros=None):
 def page(adversaires=None, resultats=None):
     """Page /jeunes/ (HTML) : le gabarit du championnat de Paris avec les données des jeunes ; `resultats` (équipes
     de l'API) : scores et classement des poules (paris.avec_resultats)."""
-    js = json.dumps(paris.avec_resultats(donnees(adversaires), resultats), ensure_ascii=False).replace("<", "\\u003c")
+    from .brulage import SEUILS, analyser_championnat
+
+    # Brûlage des jeunes : la règle du championnat de France (2 matchs en équipe plus forte), à confirmer (03/12/2026)
+    d = analyser_championnat(paris.avec_resultats(donnees(adversaires), resultats), SEUILS.get("jeunes", 2))
+    js = json.dumps(d, ensure_ascii=False).replace("<", "\\u003c")
     return paris.GABARIT.read_text(encoding="utf-8").replace("__DONNEES_JSON__", js).encode("utf-8")
 
 

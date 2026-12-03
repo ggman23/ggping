@@ -100,7 +100,7 @@ def test_adversaires_des_jeunes_de_bout_en_bout(monkeypatch):
 
     monkeypatch.setattr(jeunes, "trouver_clubs", lambda client, debut: {"SERRIS ATT": "08770001", "COULOMMIERS TT": None})
     monkeypatch.setattr(fftt, "id_interne_club", lambda client, numero, debut: numero)
-    monkeypatch.setattr(fftt, "rencontres_club", lambda client, id_club, debut, fin, ttl: [])
+    monkeypatch.setattr(fftt, "rencontres_club", lambda client, id_club, debut, fin, ttl, championnat="france": [])
     monkeypatch.setattr(fftt, "details", lambda client, rencontres, auj, etats=None: {})
     vus = {}
 

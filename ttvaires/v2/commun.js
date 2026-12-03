@@ -449,7 +449,7 @@ const V2 = (() => {
         : `<p class="petit" style="margin:12px 2px 6px"><b>${titre}</b></p>${corps}`;
     };
     const N = a.numero;
-    const raison = (x) => (x.raison || "").startsWith("2 matchs") ? `éq. ${x.equipes.join(" + ")}` : `déjà joué la J${journee}`;
+    const raison = (x) => /^\d+ matchs/.test(x.raison || "") ? `éq. ${x.equipes.join(" + ")}` : `déjà joué la J${journee}`;
     return bloc("Composition probable (estimation)", a.probable || [], "Pas encore d'indice.")
       + ((a.autres_habitues || []).length ? bloc(`Aussi alignés en équipe ${N}`, a.autres_habitues, "",
           (id) => `${((a.habitues || []).find((h) => h.id === id) || {}).nb || 1}× en ${N}`) : "")
@@ -457,7 +457,7 @@ const V2 = (() => {
           (x) => `a joué en ${x.equipes.join(", ")}${x.dans_equipe ? ` et ${x.dans_equipe}× en ${N}` : ""}${x.j1_plus_forte ? " · J1" : ""}`)
       + ((a.montees || []).length ? bloc(`Peuvent monter des équipes du dessous${a.montees.length > 5 ? ` (5 mieux classés sur ${a.montees.length})` : ""}`,
           a.montees.slice(0, 5), "", (x) => `joue en ${x.equipes.join(", ")}`) : "")
-      + bloc("Brûlés / indisponibles", a.brules || [], "Aucun joueur brûlé pour cette équipe.", raison, true)
+      + bloc(a.seuil >= 3 ? "Brûlés (un seul par groupe de 3)" : "Brûlés / indisponibles", a.brules || [], "Aucun joueur brûlé pour cette équipe.", raison, true)
       + bloc("Pas encore joué cette phase", a.non_alignes || [], "Tous les joueurs ont déjà joué.", null, true)
       + (a.regle_j2 ? '<p class="petit" style="margin:10px 2px 0"><b>Règle de la J2 :</b> un seul des joueurs marqués « J1 » peut jouer (ils ont joué la J1 dans une équipe plus forte).</p>' : "")
       + `<p class="petit" style="margin:10px 2px 0">Équipes de ${a.taille} joueurs. Brûlage calculé avec les matchs joués avant le ${esc(dateCourte(a.date || ""))}.</p>`;
