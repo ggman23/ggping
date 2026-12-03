@@ -90,6 +90,7 @@ async function resume(t) {
   return heros
     + (prochaine ? `<div class="section"><h2>Prochaine rencontre</h2></div>${V2.carteMatch(prochaine, { journee: true })}` : "")
     + `<div class="section"><h2>Classement de la poule</h2></div>${classement}`
+    + V2.journeePoule(t)
     + `<div class="section"><h2>Calendrier et résultats</h2></div>
        <div class="boutons" style="margin-bottom:10px"><button class="bouton second" type="button" id="ics">${svg("agenda")} Ajouter à mon agenda</button></div>
        <div class="pile">${t.rencontres.map((r) => V2.carteMatch(r, { journee: true })).join("")}</div>`

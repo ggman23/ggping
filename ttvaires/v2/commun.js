@@ -431,7 +431,62 @@ const V2 = (() => {
     document.body.append(a); a.click(); a.remove();
   }
 
+  /* Qui peut jouer dans une équipe adverse (analyse de brûlage du site, brulage.py) : comme la fiche de rencontre du
+     site actuel (03/12/2026, la v2 est le miroir de la v1) : composition probable, autres habitués, renforts possibles,
+     peuvent monter, brûlés, pas encore joué. Les deux dernières listes, souvent longues, sont repliées. */
+  function analyse(club, a, journee) {
+    const parId = Object.fromEntries((club.joueurs || []).map((j) => [j.id, j]));
+    const nomJ = (j) => `${j.prenom || ""} ${j.nom || ""}`.trim();
+    const pts = (j) => j.points_mensuels ?? j.points ?? (j.classement ? j.classement * 100 : null);
+    const ligne = (id, note) => {
+      const j = parId[id];
+      return j ? `<div><span class="nom">${esc(nomJ(j))}${note ? ` <span class="petit">· ${note}</span>` : ""}</span><b>${pts(j) ?? "–"}</b></div>` : "";
+    };
+    const bloc = (titre, items, vide, note, replie) => {
+      const lignes = items.map((x) => ligne(x.id ?? x, note ? note(x) : "")).join("");
+      const corps = `<div class="liste compo">${lignes || `<div class="petit">${vide}</div>`}</div>`;
+      return replie && lignes ? `<details style="margin-top:12px"><summary class="petit"><b>${titre}</b> (${items.length})</summary><div style="margin-top:8px">${corps}</div></details>`
+        : `<p class="petit" style="margin:12px 2px 6px"><b>${titre}</b></p>${corps}`;
+    };
+    const N = a.numero;
+    const raison = (x) => (x.raison || "").startsWith("2 matchs") ? `éq. ${x.equipes.join(" + ")}` : `déjà joué la J${journee}`;
+    return bloc("Composition probable (estimation)", a.probable || [], "Pas encore d'indice.")
+      + ((a.autres_habitues || []).length ? bloc(`Aussi alignés en équipe ${N}`, a.autres_habitues, "",
+          (id) => `${((a.habitues || []).find((h) => h.id === id) || {}).nb || 1}× en ${N}`) : "")
+      + bloc("Renforts possibles", a.renforts || [], "Aucun joueur d'une équipe plus forte n'est disponible.",
+          (x) => `a joué en ${x.equipes.join(", ")}${x.dans_equipe ? ` et ${x.dans_equipe}× en ${N}` : ""}${x.j1_plus_forte ? " · J1" : ""}`)
+      + ((a.montees || []).length ? bloc(`Peuvent monter des équipes du dessous${a.montees.length > 5 ? ` (5 mieux classés sur ${a.montees.length})` : ""}`,
+          a.montees.slice(0, 5), "", (x) => `joue en ${x.equipes.join(", ")}`) : "")
+      + bloc("Brûlés / indisponibles", a.brules || [], "Aucun joueur brûlé pour cette équipe.", raison, true)
+      + bloc("Pas encore joué cette phase", a.non_alignes || [], "Tous les joueurs ont déjà joué.", null, true)
+      + (a.regle_j2 ? '<p class="petit" style="margin:10px 2px 0"><b>Règle de la J2 :</b> un seul des joueurs marqués « J1 » peut jouer (ils ont joué la J1 dans une équipe plus forte).</p>' : "")
+      + `<p class="petit" style="margin:10px 2px 0">Équipes de ${a.taille} joueurs. Brûlage calculé avec les matchs joués avant le ${esc(dateCourte(a.date || ""))}.</p>`;
+  }
+
+  /* Autres rencontres de la poule (03/12/2026, comme la carte « Prochaine journée de la poule » du site actuel) :
+     prochaine rencontre de chaque autre équipe (données « autres » de la page adversaires) ; prochaine(t, libellé) :
+     celle d'une équipe. */
+  const autresPoule = (t) => (t.brut && t.brut.autres) || [];
+  const prochaineDe = (t, libelle) => autresPoule(t).find((x) => x.domicile.libelle === libelle || x.exterieur.libelle === libelle) || null;
+  function journeePoule(t) {
+    const autres = autresPoule(t);
+    if (!autres.length) return "";
+    const j = Math.min(...autres.map((x) => x.journee)), liste = autres.filter((x) => x.journee === j);
+    const place = (lib) => { const l = (t.classement || []).find((c) => c.libelle === lib); return l && l.rang != null ? ` <span class="petit">${l.rang === 1 ? "1er" : l.rang + "e"} · ${l.points ?? 0} pts</span>` : ""; };
+    const cote = (x, c) => {
+      const club = t.source.clubs?.[c.club];
+      return `<div class="section"><h2 style="font-size:1rem">${esc(joli(c.libelle))}${place(c.libelle)}</h2></div>`
+        + (club && c.analyse ? analyse(club, c.analyse, x.journee) : '<p class="petit">Club non suivi : pas de données.</p>');
+    };
+    return `<div class="section"><h2>Prochaine journée de la poule</h2><span class="petit">J${j} · ${esc(dateCourte(liste[0].date))}</span></div>
+      <p class="petit" style="margin:0 2px 8px">Les autres rencontres et, pour chaque équipe, qui peut jouer : composition probable, renforts venus d'une équipe plus forte, brûlés.</p>
+      <div class="pile">${liste.map((x) => `<details class="carte"><summary><b>${esc(joli(x.domicile.libelle))}</b> reçoit <b>${esc(joli(x.exterieur.libelle))}</b>
+        <span class="petit">· ${esc(dateCourte(x.date))}${x.heure ? " " + esc(heure(x.heure)) : ""} · renforts possibles : ${x.domicile.analyse ? x.domicile.analyse.renforts.length : "?"} / ${x.exterieur.analyse ? x.exterieur.analyse.renforts.length : "?"}</span></summary>
+        ${cote(x, x.domicile)}${cote(x, x.exterieur)}</details>`).join("")}</div>`;
+  }
+
   return { RACINE, PAGE, MAJ, VERSION, AUJ, $, esc, lire, ecrire, R, svg, COMPET, joli, sansAccent, iso, enDate, ecart, dateCourte, dateLongue, relatif, heure,
+           analyse, prochaineDe, journeePoule,
            donnees, facultatif, fichierClub, equipes, rencontres, aVenir, lienRencontre, salle, carteMatch, courbe, signe, nombre, squelettes,
            joueurs, moi, estNouveau, depuis, titre, fenetre, demarrer, ics, sousNav, codeEquipe, imagesEquipe, ongletsEquipe,
            admin: () => !!lire(R.admin) };

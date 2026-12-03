@@ -132,3 +132,19 @@ def test_lecture_d_une_page_absente_ou_illisible(tmp_path):
     (tmp_path / "abimee.html").write_text('<script id="chiffre" type="text/plain">AAAA</script>', encoding="utf-8")
     assert v2.lire_page(tmp_path, "abimee.html", publier.cle("x")) is None
     assert Path(v2.STATIQUE / "sw.js").read_text(encoding="utf-8").count("cvtt-v2-") >= 2
+
+
+def test_v2_miroir_des_renforts_et_de_la_poule():
+    """03/12/2026 (la v2 est le miroir de la v1) : la fiche Rencontre montre tout ce que montre la fiche du site actuel
+    (composition probable, autres habitués, renforts, peuvent monter, brûlés, pas encore joué) ; pour un adversaire déjà
+    rencontré, sa prochaine rencontre ; la fiche d'équipe a « Prochaine journée de la poule »."""
+    racine = Path(__file__).resolve().parent.parent / "ttvaires" / "v2"
+    commun = (racine / "commun.js").read_text(encoding="utf-8")
+    for texte in ('bloc("Renforts possibles"', 'bloc("Brûlés / indisponibles"', 'bloc("Pas encore joué cette phase"',
+                  "Peuvent monter des équipes du dessous", "Aussi alignés en équipe", "function journeePoule(t)",
+                  "analyse, prochaineDe, journeePoule,"):
+        assert texte in commun, texte
+    rencontre = (racine / "rencontre" / "index.html").read_text(encoding="utf-8")
+    assert "V2.analyse(club, a, r.journee)" in rencontre and "V2.prochaineDe(t, r.advBrut)" in rencontre
+    assert "+ feuille + suite" in rencontre
+    assert "V2.journeePoule(t)" in (racine / "equipes" / "index.html").read_text(encoding="utf-8")

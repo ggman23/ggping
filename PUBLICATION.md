@@ -452,7 +452,12 @@ pour son prochain match ? Si elle bat un rival de la poule, le classement change
   brûlés, pas encore joué).
 - Le calcul est celui des rencontres de Vaires (`brulage.analyse_rencontre`, matchs joués avant la date de la
   rencontre). Pour chaque autre équipe, seulement sa prochaine rencontre (`adversaires.autres_a_venir`) : celles
-  d'après dépendent de brûlages pas encore connus. Pas pour Paris ni les jeunes, ni la v2.
+  d'après dépendent de brûlages pas encore connus.
+- **v2** (même jour, la v2 est le miroir de la v1) : la fiche **Rencontre** montre tout ce que montre la fiche du
+  site actuel (composition probable, autres habitués, renforts possibles, peuvent monter, brûlés et « pas encore
+  joué », ces deux listes repliées), et pour un adversaire déjà rencontré, **sa prochaine rencontre** ; la fiche
+  d'équipe (Résumé) a la **Prochaine journée de la poule** (`commun.js` : `V2.analyse`, `V2.prochaineDe`,
+  `V2.journeePoule`).
 
 Dans la **v2**, la fiche de chaque équipe (onglet Équipes, ou « Par équipe » en tête de la page Club) a des
 **onglets en haut de la page**, qui restent collés sous la barre du haut quand on fait défiler :

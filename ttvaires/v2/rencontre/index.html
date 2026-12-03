@@ -78,11 +78,8 @@ async function fiche(t, r) {
   if (club && a && !r.score) {
     const parId = Object.fromEntries((club.joueurs || []).map((j) => [j.id, j]));
     const probable = (a.probable || []).map((id) => parId[id]).filter(Boolean);
-    const autres = (a.habitues || []).filter((h) => !(a.probable || []).includes(h.id)).map((h) => ({ j: parId[h.id], nb: h.nb })).filter((x) => x.j);
-    compos = `<div class="section"><h2>Compo probable de ${esc(r.adversaire)}</h2></div>
-      <div class="liste compo">${probable.map((j) => `<div><span class="nom">${esc(nomJ(j))}</span><b>${pts(j) ?? "–"}</b></div>`).join("") || '<div class="petit">Pas encore d\'indice.</div>'}</div>
-      ${autres.length ? `<details style="margin-top:8px"><summary class="petit">Autres joueurs habituels (${autres.length})</summary><div class="liste compo" style="margin-top:8px">
-        ${autres.map((x) => `<div><span class="nom">${esc(nomJ(x.j))} <span class="petit">· ${x.nb} fois</span></span><b>${pts(x.j) ?? "–"}</b></div>`).join("")}</div></details>` : ""}`;
+    // 03/12/2026 : tout ce que montre la fiche du site actuel (renforts, brûlés, pas encore joué…), pas seulement la compo
+    compos = `<div class="section"><h2>Qui peut jouer pour ${esc(r.adversaire)}</h2></div>` + V2.analyse(club, a, r.journee);
     if (t.comp === "france") prono = pronostic(nosJoueurs.map((j) => j.virtuels ?? j.officiels ?? 0), probable.map(pts).filter((x) => x != null).sort((x, y) => y - x));
   }
   const nous = nosJoueurs.length && !r.score ? `<div class="section"><h2>Joueurs habituels de ${esc(t.nom)}</h2></div><div class="liste compo">
@@ -103,12 +100,22 @@ async function fiche(t, r) {
     feuille = `<div class="section"><h2>Feuille de match</h2><span class="petit">victoires / parties</span></div><div class="liste compo">${bilan}</div>
       <div class="carte pile" style="margin-top:10px">${parties}</div>`;
   }
+  // Adversaire déjà rencontré : sa prochaine rencontre et qui peut y jouer (03/12/2026, comme le site actuel)
+  let suite = "";
+  const proch = r.score && club ? V2.prochaineDe(t, r.advBrut) : null;
+  if (proch) {
+    const c = proch.domicile.libelle === r.advBrut ? proch.domicile : proch.exterieur;
+    suite = `<div class="section"><h2>Prochaine rencontre de ${esc(r.adversaire)}</h2></div>
+      <p class="petit" style="margin:0 2px 6px">J${proch.journee} · ${esc(V2.dateLongue(proch.date))}${proch.heure ? " · " + esc(V2.heure(proch.heure)) : ""} :
+      ${esc(V2.joli(proch.domicile.libelle))} reçoit ${esc(V2.joli(proch.exterieur.libelle))}</p>`
+      + (c.analyse ? V2.analyse(club, c.analyse, proch.journee) : '<p class="petit">Pas de données pour cette rencontre.</p>');
+  }
   const liens = [];
   if (t.comp === "france" || t.comp === "femmes") liens.push(["../club/#doc/vaires.html", "Analyse complète de l'adversaire (site actuel)"]);
   if (t.comp === "paris") liens.push([`../../paris/#dispo/${r.journee}`, "Disponibilités des joueurs pour cette journée"], ["../../paris/", "Adversaires du championnat de Paris"]);
   if (t.comp === "jeunes") liens.push(["../../jeunes/", "Jeunes des clubs adverses"]);
   if (f) liens.push(["../club/#doc/rencontres_vaires.html", "Toutes les feuilles de match"]);
-  return heros + salle + adv + prono + compos + nous + feuille
+  return heros + salle + adv + prono + compos + nous + feuille + suite
     + `<div class="section"><h2>Pour aller plus loin</h2></div><div class="liste">${liens.map(([l, x]) => `<a href="${l}">${svg("page")}<span class="grow nom">${esc(x)}</span></a>`).join("")}
        <a href="../equipes/#${t.cle}">${svg("equipes")}<span class="grow nom">${esc(t.nom)} : poule et calendrier</span></a></div>`;
 }
