@@ -29,6 +29,14 @@ adversaires des 7 équipes du **CVTT Vaires** (club FFTT n° **08770250**) et g�
      (fait le 03/12 pour le championnat de France, avec toute l'analyse de la fiche Rencontre ; Paris et jeunes : le
      même code v2 s'en sert dès que leurs données ont l'analyse, à vérifier après la prochaine mise à jour).
 - Au passage, vérifier que la v2 a bien tout le reste de la v1 (comparer page par page) et compléter ce qui manque.
+  Premier relevé (03/12) : toutes les pages de la v1 s'ouvrent dans la v2 (onglets de la fiche d'équipe, « #doc » de la
+  page Club), mais la **fiche Rencontre native** de la v2 n'a pas encore, par rapport à la fiche de la v1 :
+  - le **placement des joueurs adverses** (lettres A/W… par rencontre jouée et récapitulatif des positions) ;
+  - le **tableau d'effectif du club adverse** (officiel, mensuel, meilleur classement, forme, hors championnat,
+    colonnes J1, J2…, « pour l'équipe N », tri par points / forme / parties jouées, « nouveau ») ;
+  - « **Qui a joué dans quelle équipe** » (les équipes du club et leurs compositions) ;
+  - pour Paris et les jeunes : les équipes du club en championnat de France et la colonne correspondante.
+  Elle renvoie pour cela à « Analyse complète de l'adversaire (site actuel) ». À refaire nativement.
 
 ## Équipes de Vaires (phase 1 2026-2027)
 
