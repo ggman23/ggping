@@ -148,3 +148,23 @@ def test_v2_miroir_des_renforts_et_de_la_poule():
     assert "V2.analyse(club, a, r.journee)" in rencontre and "V2.prochaineDe(t, r.advBrut)" in rencontre
     assert "+ feuille + suite" in rencontre
     assert "V2.journeePoule(t)" in (racine / "equipes" / "index.html").read_text(encoding="utf-8")
+
+
+def test_v2_fiche_du_club_adverse_comme_la_v1():
+    """03/12/2026 (miroir de la v1) : la fiche Rencontre de la v2 a le placement des joueurs adverses, l'effectif du club
+    adverse (colonnes J1, J2…, statut pour l'équipe N, tri, pas encore renouvelés) et « qui a joué dans quelle équipe » ;
+    Paris et jeunes : équipes de France du club, colonne « Éq. France », tri par meilleur classement, catégories d'âge."""
+    racine = Path(__file__).resolve().parent.parent / "ttvaires" / "v2"
+    commun = (racine / "commun.js").read_text(encoding="utf-8")
+    for texte in ("function placements(p, club, r, adv)", "function effectif(club, ch, a, N, r)", "Pour l'équipe ${N}",
+                  "renfort possible", "a joué", "Pas encore renouvelés", "data-tri-effectif", "Parties jouées",
+                  "function effectifChampionnat(club, e, noms)", "Éq. France", "Meilleur classement", "function peutJouerC(j, e)",
+                  "licence loisir", "function equipesFranceDuClub(club)", "Championnat de France : qui",
+                  "effectif, effectifChampionnat, equipesFranceDuClub, placements, equipesDuClub,",
+                  "A ne joue pas Z, B pas Y, C pas X, D pas W"):
+        assert texte in commun, texte
+    rencontre = (racine / "rencontre" / "index.html").read_text(encoding="utf-8")
+    for texte in ("V2.placements(rb.placements, club, r", "V2.effectif(club, ch, a, r.advNumero ?? null, rb)", "V2.equipesDuClub(club, ch)",
+                  "V2.equipesFranceDuClub(club) + V2.effectifChampionnat(club, t.brut, t.source.categories)", "+ suite + ficheClub"):
+        assert texte in rencontre, texte
+    assert "brut: r };" in commun

@@ -115,7 +115,19 @@ async function fiche(t, r) {
   if (t.comp === "paris") liens.push([`../../paris/#dispo/${r.journee}`, "Disponibilités des joueurs pour cette journée"], ["../../paris/", "Adversaires du championnat de Paris"]);
   if (t.comp === "jeunes") liens.push(["../../jeunes/", "Jeunes des clubs adverses"]);
   if (f) liens.push(["../club/#doc/rencontres_vaires.html", "Toutes les feuilles de match"]);
-  return heros + salle + adv + prono + compos + nous + feuille + suite
+  // Fiche du club adverse, comme le site actuel (03/12/2026) : placement, effectif, qui a joué dans quelle équipe
+  let ficheClub = "";
+  if (club && (t.comp === "france" || t.comp === "femmes")) {
+    const ch = t.comp === "femmes" ? "F" : "M";
+    const rb = r.brut || {};
+    ficheClub = (r.score ? "" : V2.placements(rb.placements, club, r, r.adversaire || ""))
+      + `<div class="section"><h2>Effectif de ${esc(V2.joli(club.nom || r.adversaire || ""))}</h2></div>`
+      + V2.effectif(club, ch, a, r.advNumero ?? null, rb) + V2.equipesDuClub(club, ch);
+  } else if (club) {
+    ficheClub = `<div class="section"><h2>${t.brut.categories ? "Jeunes" : "Effectif"} de ${esc(V2.joli(club.nom || r.adversaire || ""))}</h2></div>`
+      + V2.equipesFranceDuClub(club) + V2.effectifChampionnat(club, t.brut, t.source.categories) + V2.equipesDuClub(club, null);
+  }
+  return heros + salle + adv + prono + compos + nous + feuille + suite + ficheClub
     + `<div class="section"><h2>Pour aller plus loin</h2></div><div class="liste">${liens.map(([l, x]) => `<a href="${l}">${svg("page")}<span class="grow nom">${esc(x)}</span></a>`).join("")}
        <a href="../equipes/#${t.cle}">${svg("equipes")}<span class="grow nom">${esc(t.nom)} : poule et calendrier</span></a></div>`;
 }

@@ -136,7 +136,7 @@ const V2 = (() => {
         return { equipe: t, journee: r.journee, date: (r.date_reelle || r.date || "").slice(0, 10), heure: r.heure, domicile: dom,
                  adversaire: adv ? joli(adv.libelle) : null, advBrut: adv?.libelle, advClub: adv?.club, advNumero: adv?.numero,
                  exempt: !adv, score, issue: score ? (score[0] > score[1] ? "v" : score[0] < score[1] ? "d" : "n") : null,
-                 feuille: f || null, analyse: r.analyse || null, salleNom: r.salle?.nom };
+                 feuille: f || null, analyse: r.analyse || null, salleNom: r.salle?.nom, brut: r };
       });
       const moi = t.classement.find((l) => l.nous);
       t.rang = moi?.rang ?? null; t.points = moi?.points ?? null; t.nbEquipes = t.classement.length;
@@ -485,8 +485,189 @@ const V2 = (() => {
         ${cote(x, x.domicile)}${cote(x, x.exterieur)}</details>`).join("")}</div>`;
   }
 
+  /* ---------- Fiche du club adverse, comme le site actuel (03/12/2026, la v2 est le miroir de la v1) ----------
+     Placement des joueurs sur les lettres de la feuille, effectif (officiel, phase, mensuel, meilleur classement, hors
+     championnat, équipe jouée à chaque journée, statut pour cette rencontre, tri), qui a joué dans quelle équipe. */
+  const ptsC = (j) => j.points_mensuels ?? j.points ?? 0;
+  const cltC = (j) => { const p = j.points ?? j.points_mensuels; return j.classement ?? (p == null ? "—" : Math.max(5, Math.floor(p / 100))); };
+  const nomC = (j) => `${j.nom || ""} ${j.prenom || ""}`.trim();
+  const signeC = (x) => (Math.round(x) > 0 ? "+" : Math.round(x) < 0 ? "−" : "±") + Math.abs(Math.round(x));
+  const couleurC = (x) => (Math.round(x) > 0 ? "var(--gagne)" : Math.round(x) < 0 ? "var(--perdu)" : "inherit");
+  function formeTitreC(f) {
+    const s = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
+    return `Depuis le début de la phase, toutes compétitions : ${s(f.v, "victoire")}, ${s(f.d, "défaite")}, ${signeC(f.points)} points`
+      + (f.virtuels != null ? ` (${Math.round(f.virtuels)} points virtuels)` : "")
+      + (f.competitions || []).map((c) => `\n${c.nom} : ${c.v}/${c.v + c.d}, ${signeC(c.points)} pts`).join("")
+      + (f.derniere ? `\nDernière partie : ${dateCourte(f.derniere)}` : "");
+  }
+  function formeC(j) {
+    const f = j.forme;
+    if (f === undefined) return "";
+    if (f === null) return '<span class="petit">non lue</span>';
+    if (!(f.v + f.d)) return '<span class="petit">aucune partie</span>';
+    return `<span title="${esc(formeTitreC(f))}">${f.v}/${f.v + f.d} <b style="color:${couleurC(f.points)}">${signeC(f.points)}</b></span>${f.virtuels != null ? ` <span class="petit">${Math.round(f.virtuels)}</span>` : ""}`;
+  }
+  const horsC = (j) => ((j.forme || {}).competitions || []).filter((c) => c.nom !== "Championnat")
+    .map((c) => `<span class="puce" title="${esc(c.nom)} : ${c.v} V, ${c.d} D, ${signeC(c.points)} pts">${esc(c.nom.length > 20 ? c.nom.slice(0, 19) + "…" : c.nom)} ${c.v}/${c.v + c.d} ${signeC(c.points)}</span>`).join(" ");
+  function meilleurC(j) {
+    const m = j.meilleur;
+    if (!m) return "—";
+    const val = esc(m.classement ?? Math.max(5, Math.floor((m.points || 0) / 100)));
+    return `${m.points && ptsC(j) && m.points - ptsC(j) >= 200 ? `<b style="color:var(--or)" title="${m.points} pts, nettement au-dessus du classement actuel">${val}</b>` : val}${m.annee ? ` <span class="petit">(${esc(m.annee)})</span>` : ""}`;
+  }
+  function statutC(j, a, r) {
+    if (r.score && r.composition_adverse) return r.composition_adverse.includes(j.id) ? "a joué" : "";
+    if (!a) return "";
+    const b = (a.brules || []).find((x) => x.id === j.id);
+    if (b) return `<span style="color:var(--perdu)" title="${esc(b.raison || "")}">${/^\d+ matchs/.test(b.raison || "") ? "brûlé" : "indisponible"}</span>`;
+    if ((a.probable || []).includes(j.id)) return "<b>probable</b>";
+    if ((a.renforts || []).some((x) => x.id === j.id)) return '<span style="color:var(--nul)">renfort possible</span>';
+    if ((a.habitues || []).some((x) => x.id === j.id)) return "habitué";
+    if ((a.remplacants || []).some((x) => x.id === j.id)) return "équipe plus faible";
+    return "qualifié";
+  }
+  const TRIS_C = { points: (j) => -ptsC(j), forme: (j) => (j.forme && j.forme.v + j.forme.d ? -j.forme.points : Infinity),
+                   parties: (j) => -(j.forme ? j.forme.v + j.forme.d : -1) };
+  const EFFECTIFS_C = {};
+  let triC = "points";
+  const ecartC = (d) => (Math.abs(d) < 1 ? "" : ` <span class="petit" style="color:${d > 0 ? "var(--gagne)" : "var(--perdu)"}">${d > 0 ? "+" : ""}${Math.round(d)}</span>`);
+  function noteListeC(club) {
+    if (!club.date_effectif) return "";
+    const jours = Math.floor((new Date(MAJ.length > 9 && !MAJ.startsWith("__") ? MAJ : Date.now()) - new Date(club.date_effectif)) / 864e5);
+    const nb = (club.joueurs || []).filter((j) => j.nouveau).length;
+    const nouveaux = club.reference_nouveaux
+      ? ` ${nb ? `<b>${nb} nouveau${nb > 1 ? "x" : ""}</b> (inscrit${nb > 1 ? "s" : ""} ou réinscrit${nb > 1 ? "s" : ""})` : "Aucun nouvel inscrit"} depuis la liste du ${esc(dateCourte(club.reference_nouveaux.slice(0, 10)))}.` : "";
+    return jours > 10
+      ? `Liste des licenciés du ${esc(dateCourte(club.date_effectif.slice(0, 10)))} (il y a ${jours} jours) : les inscriptions plus récentes n'y figurent pas.${nouveaux} `
+      : `Liste des licenciés du ${esc(dateCourte(club.date_effectif.slice(0, 10)))}.${nouveaux} `;
+  }
+  document.addEventListener("click", (ev) => {
+    const b = ev.target.closest && ev.target.closest("[data-tri-effectif]");
+    if (!b) return;
+    const [cle, tri] = b.dataset.triEffectif.split("|");
+    const corps = document.getElementById(cle);
+    triC = tri;
+    if (corps && EFFECTIFS_C[cle]) corps.innerHTML = EFFECTIFS_C[cle](tri);
+    b.parentElement.querySelectorAll("button").forEach((x) => x.classList.toggle("actif", x === b));
+  });
+  function effectif(club, ch, a, N, r) {
+    const tous = (club.joueurs || []).filter((j) => ch !== "F" || j.sexe === "F" || j.sexe == null);
+    const actifs = tous.filter((j) => j.renouvele !== false), anciens = tous.filter((j) => j.renouvele === false).sort((x, y) => ptsC(y) - ptsC(x));
+    const avecForme = tous.some((j) => j.forme !== undefined), parcours = club.parcours || {};
+    const equipes = (club.equipes || []).filter((e) => e.championnat === ch);
+    const maxJ = Math.max(1, ...equipes.flatMap((e) => (e.compositions || []).map((c) => c.journee || 1)));
+    const js = Array.from({ length: maxJ }, (_, i) => i + 1);
+    const couleurEq = (n) => (N == null ? "inherit" : n < N ? "var(--perdu)" : n === N ? "var(--accent)" : "var(--doux)");
+    const cellule = (j, jn) => ((((parcours[j.id] || {})[ch] || {}).matchs) || []).filter((m) => m.j === jn)
+      .map((m) => `<b style="color:${couleurEq(m.n)}" title="Équipe ${m.n}">${m.n}</b>`).join(" ");
+    const ligne = (j, statut) => `<tr><td style="white-space:normal">${esc(nomC(j))}${j.sexe === "F" && ch !== "F" ? " <span class=\"petit\">F</span>" : ""}${j.nouveau ? ' <span class="puce" style="background:var(--gagne-fond);color:var(--gagne)" title="inscrit ou réinscrit depuis la liste précédente de son club">nouveau</span>' : ""}</td>
+      <td title="${esc(j.categorie_long ?? "")}">${esc(j.categorie ?? "")}</td><td class="n">${cltC(j)}${j.points != null ? ` <span class="petit">/ ${j.points}</span>` : ""}</td>
+      ${avecForme ? `<td>${formeC(j)}</td>` : ""}<td class="n">${j.points_mensuels ?? "—"}${j.points_mensuels && j.points ? ecartC(j.points_mensuels - j.points) : ""}</td><td>${meilleurC(j)}</td>
+      ${avecForme ? `<td>${horsC(j)}</td>` : ""}${js.map((jn) => `<td>${cellule(j, jn)}</td>`).join("")}${statut ? `<td>${statutC(j, a, r)}</td>` : ""}</tr>`;
+    const entete = (statut) => `<thead><tr><th>Joueur</th><th>Cat.</th><th class="n">Officiel</th>${avecForme ? '<th title="Victoires sur parties jouées et points gagnés ou perdus depuis le début de la phase, toutes compétitions ; en petit : points virtuels">Phase</th>' : ""}<th class="n">Mensuel</th>
+      <th>Meilleur (année)</th>${avecForme ? "<th>Hors championnat</th>" : ""}${js.map((jn) => `<th>J${jn}</th>`).join("")}${statut && N != null ? `<th>Pour l'équipe ${N}</th>` : statut ? "<th>Statut</th>" : ""}</tr></thead>`;
+    const cle = `eff-${club.numero}-${ch}-${r.journee}`;
+    EFFECTIFS_C[cle] = (t) => actifs.slice().sort((x, y) => TRIS_C[t](x) - TRIS_C[t](y) || ptsC(y) - ptsC(x)).map((j) => ligne(j, true)).join("");
+    const tri = avecForme && TRIS_C[triC] ? triC : "points";
+    const tris = avecForme ? `<nav class="segments" style="margin:6px 0">${Object.keys(TRIS_C).map((x) => `<button type="button" data-tri-effectif="${cle}|${x}" class="${x === tri ? "actif" : ""}">${{ points: "Points", forme: "Forme (points gagnés)", parties: "Parties jouées" }[x]}</button>`).join("")}</nav>` : "";
+    const partiel = club.effectif_complet === false ? `<p class="petit" style="margin:0 2px 6px;color:var(--perdu)">Effectif limité aux joueurs déjà alignés cette phase : pingpocket.fr (effectifs complets, catégories, meilleur classement) n'a pas répondu lors de la mise à jour.</p>` : "";
+    const legende = N != null ? `J1, J2… : numéro de l'équipe dans laquelle le joueur a joué — <b style="color:var(--perdu)">rouge</b> = équipe plus forte que la ${N}, <b style="color:var(--accent)">couleur du site</b> = équipe ${N}, <b style="color:var(--doux)">gris</b> = équipe plus faible.` : "J1, J2… : numéro de l'équipe dans laquelle le joueur a joué.";
+    return `<p class="petit" style="margin:0 2px 4px">${actifs.length} ${ch === "F" ? "joueuses" : "joueurs"}. ${noteListeC(club)}</p>${partiel}
+      <p class="petit" style="margin:0 2px 6px">${legende}
+      ${avecForme ? " Phase : victoires sur parties jouées (12/12 = 12 gagnées sur 12) et points gagnés ou perdus depuis le début de la phase dans toutes les compétitions (championnat, critérium fédéral, tournois…), comme le classement virtuel de Vaires ; en petit, les points virtuels. Hors championnat : les compétitions individuelles jouées. Lu pour les joueurs déjà alignés et les licenciés à plus de 500 points." : ""}</p>${tris}
+      <div class="carte defile" style="padding:6px 4px"><table class="tableau">${entete(true)}<tbody id="${cle}">${EFFECTIFS_C[cle](tri)}</tbody></table></div>
+      ${anciens.length ? `<details style="margin-top:8px"><summary class="petit">Pas encore renouvelés (${anciens.length})</summary>
+        <div class="carte defile" style="padding:6px 4px;margin-top:6px"><table class="tableau">${entete(false)}<tbody>${anciens.map((j) => ligne(j, false)).join("")}</tbody></table></div></details>` : ""}`;
+  }
+  function placements(p, club, r, adv) {
+    if (!p || !p.rencontres || !p.rencontres.length) return "";
+    const idx = Object.fromEntries((club.joueurs || []).map((j) => [j.id, j])), L = p.libelles;
+    const nomP = (id) => (idx[id] ? esc(nomC(idx[id])) : esc(id));
+    const lignes = p.rencontres.map((x) => `<tr><td style="white-space:normal">J${x.journee} · ${x.domicile ? "reçoit" : "à"} ${esc(joli(x.contre || "?"))}${x.par_points === false ? ' <span class="petit">· hors ordre des points</span>' : ""}</td>`
+      + x.places.map((id, i) => `<td>${id ? `${nomP(id)}${x.points[i] ? ` <span class="petit">${x.points[i]}</span>` : ""}` : "—"}</td>`).join("") + "</tr>").join("");
+    const joueurs = Object.entries(p.joueurs).map(([id, n]) => ({ id, n, total: n.reduce((s, v) => s + v, 0) }))
+      .sort((a, b) => Math.max(...b.n) - Math.max(...a.n) || a.n.indexOf(Math.max(...a.n)) - b.n.indexOf(Math.max(...b.n))
+        || ptsC(idx[b.id] || {}) - ptsC(idx[a.id] || {}));
+    const recap = joueurs.map((j) => `<tr><td style="white-space:normal">${nomP(j.id)}${idx[j.id] && ptsC(idx[j.id]) ? ` <span class="petit">${ptsC(idx[j.id])}</span>` : ""}</td>${j.n.map((v) => `<td class="n">${v ? (v === Math.max(...j.n) ? `<b>${v}</b>` : v) : ""}</td>`).join("")}<td class="n">${j.total}</td></tr>`).join("");
+    const lettres = r.domicile ? (p.format === 4 ? "W, X, Y, Z" : "X, Y, Z") : (p.format === 4 ? "A, B, C, D" : "A, B, C");
+    const regle = p.format === 4
+      ? "Ordre des parties : AW BX CY DZ AX BW DY CZ, deux doubles, AY CW DX BZ. Chaque joueur dispute 3 simples et ne rencontre jamais une position adverse : <b>A ne joue pas Z, B pas Y, C pas X, D pas W</b>."
+      : "À trois joueurs (AX BY CZ BX, double, AZ CY BZ CX AY), chacun rencontre les trois adversaires : le placement ne change que l'ordre des parties.";
+    return `<div class="section"><h2>Placement des joueurs de ${esc(adv)}</h2><span class="petit">rencontres jouées</span></div>
+      <div class="carte defile" style="padding:6px 4px"><table class="tableau"><thead><tr><th>Rencontre</th>${L.map((l) => `<th>${l}</th>`).join("")}</tr></thead><tbody>${lignes}</tbody></table></div>
+      <div class="carte defile" style="padding:6px 4px;margin-top:8px"><table class="tableau"><thead><tr><th>Joueur</th>${L.map((l) => `<th class="n">${l}</th>`).join("")}<th class="n">Matchs</th></tr></thead><tbody>${recap}</tbody></table></div>
+      <p class="petit" style="margin:6px 2px 0">Une position a deux lettres : A, B, C, D pour l'équipe qui reçoit, ${p.format === 4 ? "W, X, Y, Z" : "X, Y, Z"} pour l'équipe qui se déplace.
+        Pour cette rencontre, ${esc(adv)} aura les lettres ${lettres}. ${regle}
+        ${p.avec_points ? `Placés dans l'ordre de leurs points (le mieux classé en ${L[0]}) : ${p.par_points} rencontre(s) sur ${p.avec_points}.` : ""} Points : ceux de la feuille de match.</p>`;
+  }
+  /* Paris, jeunes (comme gabarit_championnat.html) : pas de colonnes J1, J2… (pas de brûlage par journée lu ici) mais l'équipe
+     de France où chacun a joué ; jeunes : seulement les catégories qui peuvent jouer, licences loisir signalées. */
+  const TRIS_P = { points: TRIS_C.points, meilleur: (j) => -((j.meilleur || {}).points || 0), forme: TRIS_C.forme, parties: TRIS_C.parties };
+  const NOMS_P = { points: "Points", meilleur: "Meilleur classement", forme: "Forme (points gagnés)", parties: "Parties jouées" };
+  function peutJouerC(j, e) {
+    if (!e || !e.categories) return true;
+    const m = /^([A-Z])\d*$/.exec((j.categorie || "").replace(/\s/g, ""));
+    return !!m && e.categories.includes(m[1]);
+  }
+  function equipesFranceC(club) {
+    const res = {};
+    for (const eq of club.equipes || []) for (const c of eq.compositions || []) for (const id of c.joueurs || []) {
+      const k = `${eq.numero ?? "?"}${eq.championnat === "F" ? " F" : ""}`, par = (res[id] ||= {});
+      par[k] = (par[k] || 0) + 1;
+    }
+    return res;
+  }
+  function effectifChampionnat(club, e, noms) {
+    const tous = (club.joueurs || []).filter((j) => peutJouerC(j, e));
+    const actifs = tous.filter((j) => j.renouvele !== false), anciens = tous.filter((j) => j.renouvele === false).sort((x, y) => ptsC(y) - ptsC(x));
+    const avecForme = tous.some((j) => j.forme !== undefined), fr = equipesFranceC(club), avecFrance = Object.keys(fr).length > 0;
+    const celFr = (x) => (x ? Object.entries(x).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<b title="Équipe ${esc(k)} du club en championnat de France : ${n} rencontre${n > 1 ? "s" : ""}">${esc(k)}</b><span class="petit">×${n}</span>`).join(" ") : "");
+    const ligne = (j) => `<tr><td style="white-space:normal">${esc(nomC(j))}${j.sexe === "F" ? ' <span class="petit">F</span>' : ""}${j.nouveau ? ' <span class="puce" style="background:var(--gagne-fond);color:var(--gagne)" title="inscrit ou réinscrit depuis la liste précédente de son club">nouveau</span>' : ""}${j.loisir ? ' <span class="puce" title="licence loisir : le club devra la changer pour le faire jouer en championnat">loisir</span>' : ""}</td>
+      <td title="${esc(j.categorie_long ?? "")}">${esc(j.categorie ?? "")}</td><td class="n">${cltC(j)}${j.points != null ? ` <span class="petit">/ ${j.points}</span>` : ""}</td>
+      ${avecForme ? `<td>${formeC(j)}</td>` : ""}<td class="n">${j.points_mensuels ?? "—"}${j.points_mensuels && j.points ? ecartC(j.points_mensuels - j.points) : ""}</td><td>${meilleurC(j)}</td>
+      ${avecForme ? `<td>${horsC(j)}</td>` : ""}${avecFrance ? `<td>${celFr(fr[j.id])}</td>` : ""}</tr>`;
+    const entete = `<thead><tr><th>Joueur</th><th>Cat.</th><th class="n">Officiel</th>${avecForme ? '<th title="Victoires sur parties jouées et points gagnés ou perdus depuis le début de la phase, toutes compétitions ; en petit : points virtuels">Phase</th>' : ""}<th class="n">Mensuel</th>
+      <th>Meilleur (année)</th>${avecForme ? "<th>Hors championnat</th>" : ""}${avecFrance ? '<th title="Équipe du club dans laquelle le joueur a joué cette phase en championnat de France">Éq. France</th>' : ""}</tr></thead>`;
+    const cle = `effp-${club.numero}-${e?.numero ?? ""}`, cles = Object.keys(TRIS_P).filter((x) => avecForme || !["forme", "parties"].includes(x));
+    EFFECTIFS_C[cle] = (x) => actifs.slice().sort((a, b) => TRIS_P[x](a) - TRIS_P[x](b) || ptsC(b) - ptsC(a)).map(ligne).join("");
+    const tri = cles.includes(triC) ? triC : "points";
+    const tris = `<nav class="segments" style="margin:6px 0">${cles.map((x) => `<button type="button" data-tri-effectif="${cle}|${x}" class="${x === tri ? "actif" : ""}">${NOMS_P[x]}</button>`).join("")}</nav>`;
+    const partiel = club.effectif_complet === false
+      ? `<p class="petit" style="margin:0 2px 6px;color:var(--perdu)">${e?.categories ? "Liste des licenciés du club pas encore lue (pingpocket.fr) : on ne connaît pas encore l'âge de ses joueurs."
+        : "Effectif limité aux joueurs alignés cette phase en championnat de France : la liste des licenciés du club (pingpocket.fr, effectif complet, catégories, meilleur classement) n'a pas encore été lue."}</p>` : "";
+    const legende = (avecForme ? `Phase : victoires sur parties jouées (7/9 = 7 gagnées sur 9) et points gagnés ou perdus depuis le début de la phase dans toutes les compétitions (championnat, critérium fédéral, tournois…), comme le classement virtuel de Vaires ; en petit, les points virtuels. Hors championnat : les compétitions individuelles jouées. Lu pour ${e?.categories ? "tous les jeunes (sauf les licences loisir)" : "les joueurs déjà alignés et les licenciés à plus de 500 points"}. ` : "")
+      + (avecFrance ? "Éq. France : équipe du club dans laquelle le joueur a joué cette phase en championnat de France (×4 = 4 rencontres). " : "")
+      + (e?.categories ? `${esc(e.division || "")} : ${esc(e.categories.slice().reverse().map((c) => (noms || {})[c] || c).join(", "))} (la catégorie de l'équipe et les plus jeunes). Les licences loisir sont gardées : le club les changera pour faire jouer ces jeunes ; pas de forme pour elles.` : "");
+    return `<p class="petit" style="margin:0 2px 4px">${e?.categories ? `Jeunes qui peuvent jouer en ${esc(e.age || "")} : ` : ""}${actifs.length} joueur${actifs.length > 1 ? "s" : ""}. ${noteListeC(club)}</p>${partiel}
+      ${actifs.length ? `${tris}<div class="carte defile" style="padding:6px 4px"><table class="tableau">${entete}<tbody id="${cle}">${EFFECTIFS_C[cle](tri)}</tbody></table></div>` : ""}
+      ${legende ? `<p class="petit" style="margin:6px 2px 0">${legende}</p>` : ""}
+      ${anciens.length ? `<details style="margin-top:8px"><summary class="petit">Pas encore renouvelés (${anciens.length})</summary>
+        <div class="carte defile" style="padding:6px 4px;margin-top:6px"><table class="tableau">${entete}<tbody>${anciens.map(ligne).join("")}</tbody></table></div></details>` : ""}`;
+  }
+  // Paris, jeunes : les équipes du club adverse en championnat de France cette phase
+  function equipesFranceDuClub(club) {
+    const fr = (club.equipes || []).slice().sort((a, b) => (a.championnat || "").localeCompare(b.championnat || "") || (a.numero ?? 0) - (b.numero ?? 0));
+    return (club.erreur ? `<p class="petit" style="color:var(--perdu);margin:0 2px 6px">⚠ ${esc(club.nom)} : ${esc(club.erreur)}. Relancer la mise à jour plus tard.</p>` : "")
+      + (fr.length ? `<p class="petit" style="margin:0 2px 6px">Équipes de ${esc(club.nom)} en championnat de France cette phase : ${fr.map((x) => `<span class="puce">${x.numero ?? "?"}${x.championnat === "F" ? " F" : ""} · ${esc(x.division || "?")}</span>`).join(" ")}</p>`
+        : `<p class="petit" style="margin:0 2px 6px">${esc(club.nom)} n'a pas d'équipe en championnat de France cette phase (API FFTT).</p>`);
+  }
+  function equipesDuClub(club, ch) {
+    const idx = Object.fromEntries((club.joueurs || []).map((j) => [j.id, j]));
+    const equipes = (club.equipes || []).filter((e) => ch == null || e.championnat === ch)
+      .sort((a, b) => (a.championnat || "").localeCompare(b.championnat || "") || (a.numero ?? 0) - (b.numero ?? 0));
+    if (!equipes.length) return "";
+    const maxJ = Math.max(1, ...equipes.flatMap((e) => (e.compositions || []).map((c) => c.journee || 1)));
+    const js = Array.from({ length: maxJ }, (_, i) => i + 1);
+    const cell = (e, jn) => ((e.compositions || []).find((x) => x.journee === jn)?.joueurs || [])
+      .map((id) => idx[id] ? `${esc(idx[id].nom)} ${esc((idx[id].prenom || "").charAt(0))}. <span class="petit">${cltC(idx[id])}</span>` : esc(id)).join("<br>");
+    return `<details style="margin-top:10px"><summary class="petit"><b>${ch == null ? "Championnat de France : qui" : "Qui"} a joué dans quelle équipe</b> (${equipes.length} équipe${equipes.length > 1 ? "s" : ""} du club)</summary>
+      <div class="carte defile" style="padding:6px 4px;margin-top:6px"><table class="tableau"><thead><tr><th>Équipe</th>${js.map((jn) => `<th>J${jn}</th>`).join("")}</tr></thead><tbody>
+      ${equipes.map((e) => `<tr><td style="white-space:normal"><b>${esc(joli(e.libelle))}</b><br><span class="petit">${esc(e.division || "")}${ch == null && e.championnat === "F" ? " · féminin" : ""}</span></td>${js.map((jn) => `<td style="white-space:normal">${cell(e, jn)}</td>`).join("")}</tr>`).join("")}
+      </tbody></table></div></details>`;
+  }
+
   return { RACINE, PAGE, MAJ, VERSION, AUJ, $, esc, lire, ecrire, R, svg, COMPET, joli, sansAccent, iso, enDate, ecart, dateCourte, dateLongue, relatif, heure,
-           analyse, prochaineDe, journeePoule,
+           analyse, prochaineDe, journeePoule, effectif, effectifChampionnat, equipesFranceDuClub, placements, equipesDuClub,
            donnees, facultatif, fichierClub, equipes, rencontres, aVenir, lienRencontre, salle, carteMatch, courbe, signe, nombre, squelettes,
            joueurs, moi, estNouveau, depuis, titre, fenetre, demarrer, ics, sousNav, codeEquipe, imagesEquipe, ongletsEquipe,
            admin: () => !!lire(R.admin) };

@@ -465,6 +465,15 @@ pour son prochain match ? Si elle bat un rival de la poule, le classement change
   joué », ces deux listes repliées), et pour un adversaire déjà rencontré, **sa prochaine rencontre** ; la fiche
   d'équipe (Résumé) a la **Prochaine journée de la poule** (`commun.js` : `V2.analyse`, `V2.prochaineDe`,
   `V2.journeePoule`).
+- **v2, fiche du club adverse** (même jour) : sous la fiche Rencontre, comme dans le site actuel, le **placement des
+  joueurs adverses** (lettres de chaque rencontre jouée, récapitulatif des positions, règle des lettres ; rencontre à
+  venir), l'**effectif** du club adverse (officiel, phase, mensuel et son écart, meilleur classement, hors
+  championnat, colonnes J1, J2… colorées selon l'équipe, « Pour l'équipe N » : probable, renfort possible, brûlé…, ou
+  « a joué » une fois la rencontre jouée ; tri par points, forme ou parties jouées ; « Pas encore renouvelés ») et
+  « **Qui a joué dans quelle équipe** ». Paris et jeunes : équipes du club en championnat de France, colonne
+  « Éq. France », tri par meilleur classement, jeunes limités aux catégories qui peuvent jouer, licences loisir
+  (`commun.js` : `V2.placements`, `V2.effectif`, `V2.effectifChampionnat`, `V2.equipesFranceDuClub`,
+  `V2.equipesDuClub`).
 
 Dans la **v2**, la fiche de chaque équipe (onglet Équipes, ou « Par équipe » en tête de la page Club) a des
 **onglets en haut de la page**, qui restent collés sous la barre du haut quand on fait défiler :
