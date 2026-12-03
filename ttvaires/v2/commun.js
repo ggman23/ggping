@@ -550,7 +550,44 @@ const V2 = (() => {
     if (corps && EFFECTIFS_C[cle]) corps.innerHTML = EFFECTIFS_C[cle](tri);
     b.parentElement.querySelectorAll("button").forEach((x) => x.classList.toggle("actif", x === b));
   });
-  function effectif(club, ch, a, N, r) {
+  /* Vérification des résultats (comme la vue « Vérification » du site actuel) : les résultats de chaque journée jouée
+     ont-ils tous été récupérés, pour les poules de Vaires et toutes les équipes des clubs adverses ? */
+  const plageC = (ds) => (ds && ds.length ? dateCourte(ds[0]) + (ds[ds.length - 1] !== ds[0] ? " – " + dateCourte(ds[ds.length - 1]) : "") : "");
+  function noteVerifClubC(verif, numero) {
+    const c = verif && (verif.clubs || []).find((x) => x.numero === numero);
+    if (!c || (c.complet && !c.erreur)) return "";
+    const ms = c.journees.flatMap((j) => j.manquantes);
+    return `<p class="petit" style="margin:0 2px 6px;color:var(--perdu)">⚠ ${c.erreur ? esc(c.erreur) : `Résultats manquants pour ce club : ${ms.map((m) => `${esc(m.equipe)} (J${m.journee}, ${esc(m.libelle)})`).join(", ")}`}. Brûlages et compositions peut-être incomplets.</p>`;
+  }
+  function verification(verif, numeroClub) {
+    if (!verif || !verif.clubs) return "";
+    const nbManquants = verif.clubs.reduce((n, c) => n + c.manquantes + (c.erreur ? 1 : 0), 0);
+    const n = verif.journees.reduce((s, j) => s + j.attendues, 0);
+    const vues = new Map();
+    for (const c of verif.clubs) for (const j of c.journees) for (const m of j.manquantes) vues.set(`${m.journee}|${m.domicile}|${m.exterieur}`, m);
+    const ms = [...vues.values()].sort((a, b) => a.journee - b.journee || (a.date || "").localeCompare(b.date || ""));
+    const js = [...new Set(verif.clubs.flatMap((c) => c.journees.map((j) => j.journee)))].sort((a, b) => a - b);
+    const badge = (ok, txt, titre) => `<span class="puce" style="background:${ok ? "var(--gagne-fond)" : "var(--perdu-fond)"};color:${ok ? "var(--gagne)" : "var(--perdu)"}"${titre ? ` title="${esc(titre)}"` : ""}>${txt}</span>`;
+    const cellule = (c, jn) => {
+      const j = c.journees.find((x) => x.journee === jn);
+      if (!j) return '<td class="petit">—</td>';
+      const titre = [j.exemptes ? `${j.exemptes} exempte(s)` : "", j.du_jour ? `${j.du_jour} jouée(s) aujourd'hui` : "", ...j.manquantes.map((m) => `${m.equipe} : ${m.libelle}`)].filter(Boolean).join(" · ");
+      return `<td${j.manquantes.length ? ' style="white-space:normal;min-width:140px"' : ""}>${badge(!j.manquantes.length, `${j.completes}/${j.attendues + j.du_jour}`, titre)}${j.manquantes.length ? `<br><span class="petit">${esc(j.manquantes.map((m) => `${m.equipe} : ${m.libelle}`).join(" · "))}</span>` : ""}</td>`;
+    };
+    const bandeau = nbManquants
+      ? `<p style="margin:0;color:var(--perdu)">⚠ <b>${nbManquants} résultat(s) manquant(s)</b> : brûlages et compositions probables peut-être incomplets. Relancer plus tard (résultats saisis en général sous 48 h).</p>`
+      : `<p style="margin:0;color:var(--gagne)">✓ Tous les résultats des journées jouées ont été récupérés (${verif.clubs.length} clubs, ${n} rencontres).</p>`;
+    const liste = ms.length ? `<h3 style="margin:12px 0 6px">Résultats manquants (${ms.length})</h3><div class="defile"><table class="tableau"><thead><tr><th>J</th><th>Date</th><th>Rencontre</th><th>Division</th><th>État</th></tr></thead><tbody>
+      ${ms.map((m) => `<tr><td>J${m.journee}</td><td>${esc(dateCourte(m.date))}</td><td style="white-space:normal">${esc(m.domicile)} – ${esc(m.exterieur)}</td><td>${esc(m.division)}</td><td>${badge(false, esc(m.libelle))}</td></tr>`).join("")}</tbody></table></div>` : "";
+    const parJournee = `<h3 style="margin:12px 0 6px">Par journée</h3><div class="defile"><table class="tableau"><thead><tr><th>Journée</th><th>Dates</th><th class="n">Complètes</th><th>État</th></tr></thead><tbody>
+      ${verif.journees.map((j) => { const k = j.attendues - j.completes; return `<tr><td>J${j.journee}</td><td>${plageC(j.dates)}</td><td class="n">${j.completes}/${j.attendues}</td><td>${k ? badge(false, `${k} manquante(s)`) : badge(true, "complet")}${j.du_jour ? ` <span class="petit">${j.du_jour} jouée(s) aujourd'hui</span>` : ""}</td></tr>`; }).join("")}</tbody></table></div>
+      <p class="petit">Toutes les rencontres des poules de Vaires et de toutes les équipes des clubs adverses (dans le championnat où ils rencontrent Vaires). Complète = score et feuille de match (compositions) saisis.</p>`;
+    const parClub = `<h3 style="margin:12px 0 6px">Par club — équipes au résultat complet / équipes qui ont joué</h3><div class="defile"><table class="tableau"><thead><tr><th>Club</th><th class="n">Équipes</th>${js.map((jn) => `<th>J${jn}</th>`).join("")}</tr></thead><tbody>
+      ${verif.clubs.map((c) => `<tr${c.numero === numeroClub ? ' style="font-weight:700"' : ""}><td style="white-space:normal">${esc(joli(c.nom))}${c.erreur ? `<br>${badge(false, esc(c.erreur))}` : ""}</td><td class="n">${c.equipes}</td>${js.map((jn) => cellule(c, jn)).join("")}</tr>`).join("")}</tbody></table></div>
+      <p class="petit">Les équipes exemptes ne sont pas comptées. Survole une case pour le détail (les résultats manquants sont écrits sous la case).</p>`;
+    return `<div class="carte" style="margin-top:14px">${bandeau}<details style="margin-top:8px"${nbManquants ? " open" : ""}><summary class="petit"><b>Vérification des données</b> : détail par journée et par club</summary>${liste}${parJournee}${parClub}</details></div>`;
+  }
+  function effectif(club, ch, a, N, r, verif) {
     const tous = (club.joueurs || []).filter((j) => ch !== "F" || j.sexe === "F" || j.sexe == null);
     const actifs = tous.filter((j) => j.renouvele !== false), anciens = tous.filter((j) => j.renouvele === false).sort((x, y) => ptsC(y) - ptsC(x));
     const avecForme = tous.some((j) => j.forme !== undefined), parcours = club.parcours || {};
@@ -572,7 +609,7 @@ const V2 = (() => {
     const tris = avecForme ? `<nav class="segments" style="margin:6px 0">${Object.keys(TRIS_C).map((x) => `<button type="button" data-tri-effectif="${cle}|${x}" class="${x === tri ? "actif" : ""}">${{ points: "Points", forme: "Forme (points gagnés)", parties: "Parties jouées" }[x]}</button>`).join("")}</nav>` : "";
     const partiel = club.effectif_complet === false ? `<p class="petit" style="margin:0 2px 6px;color:var(--perdu)">Effectif limité aux joueurs déjà alignés cette phase : pingpocket.fr (effectifs complets, catégories, meilleur classement) n'a pas répondu lors de la mise à jour.</p>` : "";
     const legende = N != null ? `J1, J2… : numéro de l'équipe dans laquelle le joueur a joué — <b style="color:var(--perdu)">rouge</b> = équipe plus forte que la ${N}, <b style="color:var(--accent)">couleur du site</b> = équipe ${N}, <b style="color:var(--doux)">gris</b> = équipe plus faible.` : "J1, J2… : numéro de l'équipe dans laquelle le joueur a joué.";
-    return `<p class="petit" style="margin:0 2px 4px">${actifs.length} ${ch === "F" ? "joueuses" : "joueurs"}. ${noteListeC(club)}</p>${partiel}
+    return `${noteVerifClubC(verif, club.numero)}<p class="petit" style="margin:0 2px 4px">${actifs.length} ${ch === "F" ? "joueuses" : "joueurs"}. ${noteListeC(club)}</p>${partiel}
       <p class="petit" style="margin:0 2px 6px">${legende}
       ${avecForme ? " Phase : victoires sur parties jouées (12/12 = 12 gagnées sur 12) et points gagnés ou perdus depuis le début de la phase dans toutes les compétitions (championnat, critérium fédéral, tournois…), comme le classement virtuel de Vaires ; en petit, les points virtuels. Hors championnat : les compétitions individuelles jouées. Lu pour les joueurs déjà alignés et les licenciés à plus de 500 points." : ""}</p>${tris}
       <div class="carte defile" style="padding:6px 4px"><table class="tableau">${entete(true)}<tbody id="${cle}">${EFFECTIFS_C[cle](tri)}</tbody></table></div>
@@ -667,7 +704,7 @@ const V2 = (() => {
   }
 
   return { RACINE, PAGE, MAJ, VERSION, AUJ, $, esc, lire, ecrire, R, svg, COMPET, joli, sansAccent, iso, enDate, ecart, dateCourte, dateLongue, relatif, heure,
-           analyse, prochaineDe, journeePoule, effectif, effectifChampionnat, equipesFranceDuClub, placements, equipesDuClub,
+           analyse, prochaineDe, journeePoule, verification, effectif, effectifChampionnat, equipesFranceDuClub, placements, equipesDuClub,
            donnees, facultatif, fichierClub, equipes, rencontres, aVenir, lienRencontre, salle, carteMatch, courbe, signe, nombre, squelettes,
            joueurs, moi, estNouveau, depuis, titre, fenetre, demarrer, ics, sousNav, codeEquipe, imagesEquipe, ongletsEquipe,
            admin: () => !!lire(R.admin) };

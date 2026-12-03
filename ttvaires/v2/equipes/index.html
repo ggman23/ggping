@@ -35,7 +35,9 @@ function carteEquipe(t) {
 function liste(eq) {
   V2.titre("Équipes", `${eq.length} équipes engagées`);
   const parComp = Object.keys(COMPET).map((c) => [c, eq.filter((t) => t.comp === c)]).filter(([, l]) => l.length);
-  return V2.sousNav("equipes", "vaires") + parComp.map(([c, l]) => `<div class="section"><h2>${esc(COMPET[c].nom)}</h2></div><div class="pile">${l.map(carteEquipe).join("")}</div>`).join("")
+  const fr = eq.find((t) => t.comp === "france" || t.comp === "femmes")?.source;
+  return V2.sousNav("equipes", "vaires") + parComp.map(([c, l]) => `<div class="section"><h2>${esc(COMPET[c].nom)}</h2></div><div class="pile">${l.map(carteEquipe).join("")}</div>`
+      + (c === "france" ? V2.verification(fr?.verification, fr?.club?.numero) : "")).join("")
     + `<p class="petit" style="margin-top:20px">Touche une équipe : tout ce qui la concerne, avec des onglets en haut de sa page (résumé, adversaire, feuilles de match, poule, effectif, progression, images).</p>`;
 }
 

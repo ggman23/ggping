@@ -156,15 +156,28 @@ def test_v2_fiche_du_club_adverse_comme_la_v1():
     Paris et jeunes : équipes de France du club, colonne « Éq. France », tri par meilleur classement, catégories d'âge."""
     racine = Path(__file__).resolve().parent.parent / "ttvaires" / "v2"
     commun = (racine / "commun.js").read_text(encoding="utf-8")
-    for texte in ("function placements(p, club, r, adv)", "function effectif(club, ch, a, N, r)", "Pour l'équipe ${N}",
+    for texte in ("function placements(p, club, r, adv)", "function effectif(club, ch, a, N, r, verif)", "Pour l'équipe ${N}",
                   "renfort possible", "a joué", "Pas encore renouvelés", "data-tri-effectif", "Parties jouées",
                   "function effectifChampionnat(club, e, noms)", "Éq. France", "Meilleur classement", "function peutJouerC(j, e)",
                   "licence loisir", "function equipesFranceDuClub(club)", "Championnat de France : qui",
-                  "effectif, effectifChampionnat, equipesFranceDuClub, placements, equipesDuClub,",
+                  "verification, effectif, effectifChampionnat, equipesFranceDuClub, placements, equipesDuClub,",
                   "A ne joue pas Z, B pas Y, C pas X, D pas W"):
         assert texte in commun, texte
     rencontre = (racine / "rencontre" / "index.html").read_text(encoding="utf-8")
-    for texte in ("V2.placements(rb.placements, club, r", "V2.effectif(club, ch, a, r.advNumero ?? null, rb)", "V2.equipesDuClub(club, ch)",
+    for texte in ("V2.placements(rb.placements, club, r", "V2.effectif(club, ch, a, r.advNumero ?? null, rb, t.source.verification)", "V2.equipesDuClub(club, ch)",
                   "V2.equipesFranceDuClub(club) + V2.effectifChampionnat(club, t.brut, t.source.categories)", "+ suite + ficheClub"):
         assert texte in rencontre, texte
     assert "brut: r };" in commun
+
+
+def test_v2_verification_des_resultats_comme_la_v1():
+    """03/12/2026 (miroir de la v1) : la vue « Vérification » du site actuel est dans la v2 (page Équipes, sous le
+    championnat de France) et la fiche du club adverse signale ses résultats manquants."""
+    racine = Path(__file__).resolve().parent.parent / "ttvaires" / "v2"
+    commun = (racine / "commun.js").read_text(encoding="utf-8")
+    for texte in ("function verification(verif, numeroClub)", "Résultats manquants (", "Par journée", "Par club — équipes au résultat complet",
+                  "Tous les résultats des journées jouées ont été récupérés", "function noteVerifClubC(verif, numero)",
+                  "journeePoule, verification, effectif,"):
+        assert texte in commun, texte
+    assert "V2.verification(fr?.verification, fr?.club?.numero)" in (racine / "equipes" / "index.html").read_text(encoding="utf-8")
+    assert "rb, t.source.verification)" in (racine / "rencontre" / "index.html").read_text(encoding="utf-8")

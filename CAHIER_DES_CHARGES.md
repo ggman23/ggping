@@ -33,8 +33,8 @@ adversaires des 7 équipes du **CVTT Vaires** (club FFTT n° **08770250**) et g�
   page Club). La **fiche Rencontre native** de la v2 n'avait pas, par rapport à la fiche de la v1, le placement des
   joueurs adverses, le tableau d'effectif du club adverse (colonnes J1, J2…, « pour l'équipe N », tri), « qui a joué
   dans quelle équipe » et, pour Paris et les jeunes, les équipes du club en championnat de France : **fait le 03/12**
-  (commun.js : placements, effectif, effectifChampionnat, equipesFranceDuClub, equipesDuClub). Reste à comparer les
-  autres pages une à une.
+  (commun.js : placements, effectif, effectifChampionnat, equipesFranceDuClub, equipesDuClub). La vue
+  « Vérification » des résultats aussi (page Équipes de la v2). Reste à comparer les autres pages une à une.
 
 ## Équipes de Vaires (phase 1 2026-2027)
 

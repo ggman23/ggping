@@ -474,6 +474,10 @@ pour son prochain match ? Si elle bat un rival de la poule, le classement change
   « Éq. France », tri par meilleur classement, jeunes limités aux catégories qui peuvent jouer, licences loisir
   (`commun.js` : `V2.placements`, `V2.effectif`, `V2.effectifChampionnat`, `V2.equipesFranceDuClub`,
   `V2.equipesDuClub`).
+- **v2, vérification des résultats** (même jour) : la vue « Vérification » du site actuel est sur la page **Équipes**
+  de la v2, sous le championnat de France : « ✓ tous les résultats récupérés » ou « ⚠ N résultats manquants », et,
+  repliés (ouverts s'il en manque), les résultats manquants, l'état par journée et par club ; la fiche du club
+  adverse le signale aussi (`V2.verification`).
 
 Dans la **v2**, la fiche de chaque équipe (onglet Équipes, ou « Par équipe » en tête de la page Club) a des
 **onglets en haut de la page**, qui restent collés sous la barre du haut quand on fait défiler :
