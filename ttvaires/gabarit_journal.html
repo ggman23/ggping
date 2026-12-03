@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="cvtt-cle" content="cvtt-vaires-cle-club">
+<title>Logs des mises à jour</title>
+<style>
+:root{--fond:#f1f5f9;--carte:#fff;--texte:#1e293b;--doux:#52657a;--bord:#dce5ee;--nuit:#16324f;--vert:#0a7d2c;--rouge:#b42318;--bleu:#0b5cad;--nouveau:#fff4d6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fond);color:var(--texte);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--nuit);color:#fff;padding:22px max(16px,calc((100vw - 900px)/2))}
+header h1{margin:0;font-size:26px}
+header p{margin:6px 0 0;color:#dbe7f3}
+main{max-width:900px;margin:0 auto;padding:16px}
+.outils{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}
+.outils input{flex:1;min-width:200px;font:inherit;padding:9px 12px;border:1px solid #b8c9d9;border-radius:10px}
+.outils button{font:inherit;padding:8px 12px;border:1px solid #b8c9d9;border-radius:10px;background:#fff;color:#183c5b;cursor:pointer}
+.bandeau{background:var(--nouveau);border:1px solid #f2c94c;border-radius:12px;padding:10px 14px;margin:0 0 14px}
+details.maj{background:var(--carte);border:1px solid var(--bord);border-radius:14px;margin:0 0 12px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+details.maj>summary{cursor:pointer;list-style:none;padding:12px 14px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+details.maj>summary::-webkit-details-marker{display:none}
+details.maj>summary::before{content:"▸";color:var(--doux);transition:transform .15s}
+details.maj[open]>summary::before{transform:rotate(90deg)}
+.quand{font-weight:700}
+.type{color:var(--doux);font-size:14px}
+.resume{color:var(--doux);font-size:14px;flex-basis:100%;padding-left:18px}
+.badge{display:inline-block;background:#f2a600;color:#1e293b;border-radius:999px;font-size:12px;font-weight:700;padding:1px 8px}
+.rien>summary .resume{font-style:italic}
+.corps{padding:0 14px 12px 32px}
+h3{font-size:15px;margin:12px 0 6px;color:#17446a}
+ul{margin:0;padding:0 0 0 18px}
+li{margin:3px 0}
+li ul{color:var(--doux);font-size:14.5px;padding-left:16px}
+li ul li{margin:1px 0}
+.plus>b{color:var(--vert)}
+.moins>b{color:var(--rouge)}
+details.technique{margin-top:10px;font-size:14px;color:var(--doux)}
+details.technique summary{cursor:pointer}
+a{color:var(--bleu);overflow-wrap:anywhere}
+.vide{color:var(--doux);font-style:italic}
+footer{color:var(--doux);font-size:13px;text-align:center;padding:10px 16px 30px}
+@media(max-width:600px){header h1{font-size:22px}.corps{padding-left:18px}}
+</style>
+</head>
+<body>
+<header><h1>📋 Logs des mises à jour</h1><p id="sousTitre"></p></header>
+<main>
+<div class="outils"><input id="filtre" type="search" placeholder="Filtrer : un joueur, une équipe…" aria-label="Filtrer les logs">
+<button id="tout" type="button">Tout ouvrir</button></div>
+<div id="bandeau"></div>
+<div id="liste"></div>
+</main>
+<footer>Ce qui a changé pour le club à chaque mise à jour du site, la plus récente en haut. Page privée, sans lien sur le site.</footer>
+<script id="journal" type="application/json">__JOURNAL__</script>
+<script>
+(() => {
+  "use strict";
+  const J = JSON.parse(document.getElementById("journal").textContent);
+  const SECTIONS = [["joueurs", "📈 Points des joueurs"], ["equipes", "🏓 Équipes"], ["indivs", "🎯 Individuels"],
+                    ["effectif", "👥 Effectif"], ["site", "🌐 Site et nouveautés"]];
+  const TYPES = { tout: "Tout", resultats: "Résultats", effectif: "Effectif", virtuel: "Classement virtuel", adversaires: "Adversaires",
+                  indivs: "Individuels", departement: "Clubs du 77", publication: "Publication seule" };
+  const CLE_VU = "cvtt-log-vu";
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const liens = (s) => esc(s).replace(/https:\/\/[^\s<]+/g, (u) => '<a href="' + u + '" target="_blank" rel="noopener">' + u + "</a>");
+  const sansAccent = (s) => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const quand = (iso) => {
+    const d = new Date(iso);
+    return isNaN(d) ? iso : d.toLocaleDateString("fr-FR", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" })
+      + " à " + d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  };
+  let vu = null;
+  try { vu = localStorage.getItem(CLE_VU); } catch (e) { /* navigation privée : pas de « nouveau » */ }
+  const entrees = J.entrees || [];
+  const nouvelles = vu ? entrees.filter((e) => e.id > vu) : [];
+
+  function resume(e) {
+    if (e.rien) return "Rien de nouveau pour le club";
+    const n = (k) => (e.sections[k] || []).length;
+    const parts = [];
+    if (n("joueurs")) parts.push(n("joueurs") + (n("joueurs") > 1 ? " joueurs" : " joueur"));
+    if (n("equipes")) parts.push(n("equipes") + (n("equipes") > 1 ? " équipes" : " équipe"));
+    if (n("indivs")) parts.push(n("indivs") + " individuels");
+    if (n("effectif")) parts.push(n("effectif") + " effectif");
+    if (n("site")) parts.push(n("site") + " site");
+    return parts.join(" · ");
+  }
+
+  function ligneHtml(l) {
+    const cls = l.s > 0 ? "plus" : l.s < 0 ? "moins" : "";
+    return '<li class="' + cls + '"><b>' + liens(l.t) + "</b>" + (l.d && l.d.length ? "<ul>" + l.d.map((x) => "<li>" + liens(x) + "</li>").join("") + "</ul>" : "") + "</li>";
+  }
+
+  function entreeHtml(e, i) {
+    const neuf = nouvelles.includes(e), ouvert = neuf || (!nouvelles.length && i < 3 && !e.rien);
+    let html = '<details class="maj' + (e.rien ? " rien" : "") + '" data-id="' + esc(e.id) + '"' + (ouvert ? " open" : "") + ">"
+      + '<summary><span class="quand">' + esc(quand(e.date)) + "</span>"
+      + '<span class="type">' + esc(TYPES[e.type] || e.type) + "</span>" + (neuf ? ' <span class="badge">nouveau</span>' : "")
+      + '<span class="resume">' + esc(resume(e)) + "</span></summary><div class=\"corps\">";
+    for (const [k, titre] of SECTIONS) {
+      const ls = (e.sections || {})[k];
+      if (ls && ls.length) html += '<section data-section="' + k + '"><h3>' + titre + "</h3><ul>" + ls.map(ligneHtml).join("") + "</ul></section>";
+    }
+    if (e.rien) html += '<p class="vide">Aucun changement pour le club depuis la mise à jour précédente.</p>';
+    if (e.technique && e.technique.length) {
+      html += '<details class="technique"><summary>⚙️ Technique</summary><ul>' + e.technique.map((t) => "<li>" + liens(t) + "</li>").join("") + "</ul></details>";
+    }
+    return html + "</div></details>";
+  }
+
+  const derniere = entrees[0];
+  document.getElementById("sousTitre").textContent = derniere
+    ? "Saison " + J.saison + " · " + entrees.length + (entrees.length > 1 ? " mises à jour" : " mise à jour") + " · dernière : " + quand(derniere.date)
+    : "Saison " + J.saison;
+  if (nouvelles.length) {
+    document.getElementById("bandeau").innerHTML = '<div class="bandeau">' + nouvelles.length
+      + (nouvelles.length > 1 ? " mises à jour" : " mise à jour") + " depuis ta dernière visite.</div>";
+  }
+  const liste = document.getElementById("liste");
+  liste.innerHTML = entrees.length ? entrees.map(entreeHtml).join("") : '<p class="vide">Pas encore de mise à jour notée.</p>';
+  try { if (derniere) localStorage.setItem(CLE_VU, derniere.id); } catch (e) { /* rien */ }
+
+  // Filtre : ne garde que les lignes qui contiennent le texte (sans tenir compte des accents), et ouvre leurs mises à jour
+  const filtre = document.getElementById("filtre");
+  filtre.addEventListener("input", () => {
+    const q = sansAccent(filtre.value.trim());
+    for (const d of liste.querySelectorAll("details.maj")) {
+      let garde = !q;
+      for (const li of d.querySelectorAll(".corps > section > ul > li")) {
+        const ok = !q || sansAccent(li.textContent).includes(q);
+        li.hidden = !ok;
+        garde = garde || ok;
+      }
+      for (const s of d.querySelectorAll(".corps > section")) s.hidden = !!q && !s.querySelector(":scope > ul > li:not([hidden])");
+      d.hidden = !garde;
+      if (q && garde) d.open = true;
+    }
+  });
+  document.getElementById("tout").addEventListener("click", (ev) => {
+    const ouvrir = ev.target.textContent === "Tout ouvrir";
+    for (const d of liste.querySelectorAll("details.maj")) d.open = ouvrir;
+    ev.target.textContent = ouvrir ? "Tout fermer" : "Tout ouvrir";
+  });
+})();
+</script>
+</body>
+</html>

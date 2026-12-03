@@ -557,8 +557,9 @@ publier, la page de travail s'ouvre seule avec son logo.
   `python -m ttvaires.ressources espace lundi lundi.html --public`.
 - **/lundisav/** : l'ancienne /lundi/ (version du 30/11 faite avec ChatGPT) gardée telle quelle, avec le mot de
   passe de /lundi/ (`python -m ttvaires.ressources copie lundi lundisav` : la page scellée est copiée, même clé).
-- L'application Android n'a pas changé : l'onglet Lundi propose toujours /lundi/ (maintenant la version des
-  joueurs, qui garde le témoin du club pour l'application) et /mardi/.
+- Application Android (depuis le 03/12/2026, nouvelle APK) : l'onglet Lundi (🏃) ouvre la page de choix « Le
+  Marathonien du lundi » : Lundi (/lundi/, les joueurs), Mardi (/mardi/, version complète) et Logs (/log/, journal
+  des mises à jour, voir plus bas). Avant, il gardait « Le roi du lundi » (👑).
 
 Historique :
 
@@ -702,6 +703,46 @@ chaque semaine par Claude au lieu de ChatGPT. /lundi/ reste tel quel (rien n'y e
   (rencontres et points par soirée, total, officiel estimé, anomalies : rencontre en double, joueur absent
   de la feuille, joueur contre lui-même, identifiant inconnu, ajustement sans soirée). Importer deux fois la
   même soirée ne double rien (les données sont remplacées, pas ajoutées).
+
+## Journal des mises à jour : /log/ (depuis le 03/12/2026)
+
+**/log/** (https://ggman23.github.io/ggping/log/, aussi sur les copies Cloudflare et Netlify quand elles sont
+envoyées) : à chaque mise à jour (Tout, Résultats, Classement virtuel…, et aussi « Publication seule », lancée du
+téléphone, du PC ou automatique le lundi), ce qui a changé **pour le club de Vaires** depuis la mise à jour
+précédente. Rien sur les adversaires, les clubs du 77 ou les championnats en dehors des équipes de Vaires.
+
+- **Points des joueurs** : points virtuels avant → après, **partie par partie** (date, compétition, victoire ou
+  défaite, adversaire et ses points, points gagnés), parties retirées (corrections), points recalculés sans
+  nouvelle partie, nouveaux points mensuels officiels, changement de classement officiel ou virtuel, joueur
+  nouveau dans le classement virtuel.
+- **Équipes** (France, Paris, jeunes) : nouveaux résultats (victoire, défaite, nul, score du point de vue de
+  Vaires, feuille saisie ou non), score corrigé, feuille de match arrivée après le score, date ou horaire changé
+  d'une rencontre à venir, nouvelles rencontres au calendrier, place dans la poule.
+- **Individuels** : poule publiée (joueurs de Vaires, horaire, lieu), résultats du tour (place, victoires,
+  défaites). Les tournois apparaissent dans les parties des joueurs.
+- **Effectif** : nouveaux licenciés, joueurs qui ne sont plus dans l'effectif.
+- **Site et nouveautés** : nouveautés du site (titres des modifications du code depuis la mise à jour
+  précédente), documents ajoutés à l'espace club, Marathonien du lundi (nouvelle soirée), autres espaces mis à
+  jour, archives ajoutées, affiche Top club refaite.
+- **Technique** (replié) : type et déclenchement, durée, pages refaites, bilan de la lecture, lien vers le
+  journal complet de GitHub.
+
+Une mise à jour sans changement pour le club laisse une ligne « Rien de nouveau ». Les plus récentes sont en
+haut ; celles arrivées depuis la dernière visite (retenue par le navigateur) sont marquées « nouveau » ; un champ
+filtre les lignes (un joueur, une équipe…). Historique : toute la saison (du 1er juillet au 30 juin).
+
+**Accès** : même mot de passe et même clé que /mardi/ (secret `MOT_DE_PASSE_LUNDI`) : retenu sur l'une, l'autre
+s'ouvre directement. Aucun lien ni raccourci sur le site ; dans l'application Android, bouton **Logs** de la page
+de choix de l'onglet Lundi. Sans ce secret, /log/ n'est pas fait.
+
+**Fonctionnement** (`ttvaires/journal.py`, étape « Journal des mises à jour (/log/) » du workflow, après le
+chiffrement des pages) : l'état du club est relevé dans le site prêt à publier (pages lues avec
+`MOT_DE_PASSE_SITE`), comparé à celui de la mise à jour précédente, gardé avec l'historique dans
+`log/journal.chiffre` (chiffré avec le mot de passe de /mardi/), repris du site GitHub en ligne ou du cache des
+mises à jour. Une source illisible garde son état précédent (rien n'est annoncé comme disparu). Un échec du
+journal ne bloque pas la publication. La copie Cloudflare/Netlify n'est pas renvoyée pour le seul journal : la
+version à jour est toujours celle de GitHub (celle que l'application ouvre d'abord). La première mise à jour
+après sa mise en place écrit « Début du journal ».
 
 ## Individuels : /indivs/ (poules du critérium et forme des adversaires)
 

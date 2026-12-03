@@ -71,13 +71,16 @@ def test_bouton_v2_pour_comparer_avec_le_site_actuel():
 
 
 def test_onglet_lundi_page_de_choix_lundi_ou_mardi():
-    """Onglet Lundi (01/12/2026) : garde son nom, mais ouvre une page de choix entre /lundi/ et /mardi/ ; la page
-    choisie est cherchée sur les trois copies avec le témoin du club ; Retour et ⌂ ramènent au choix."""
+    """Onglet Lundi (01/12/2026) : garde son nom, mais ouvre une page de choix entre /lundi/, /mardi/ et /log/ (logs des
+    mises à jour, 03/12/2026) ; la page choisie est cherchée sur les trois copies avec le témoin du club ; Retour et ⌂
+    ramènent au choix. Depuis le 03/12, le Marathonien du lundi (🏃) remplace le roi du lundi (👑)."""
     from ttvaires import ressources
 
     java = (Path(__file__).resolve().parent.parent / "android/src/fr/cvtt/vaires/Principale.java").read_text(encoding="utf-8")
-    assert ('new Onglet("lundi", "Lundi", "👑", COPIES, NOMS_COPIES, "lundi/", TEMOIN_CLUB,\n'
-            '                "ggman23.github.io", "ggping-pap.pages.dev", "ggping.netlify.app").aussi("mardi/"),') in java
+    assert ('new Onglet("lundi", "Lundi", "🏃", COPIES, NOMS_COPIES, "lundi/", TEMOIN_CLUB,\n'
+            '                "ggman23.github.io", "ggping-pap.pages.dev", "ggping.netlify.app").aussi("mardi/", "log/"),') in java
+    assert 'case "log/":\n                return new String[]{"📋", "Logs",' in java
+    assert "Le Marathonien du lundi</h2>" in java and "roi du lundi" not in java.lower() and "👑" not in java
     assert "if (ONGLETS[n].autres.length > 0) afficherChoix(n);" in java  # départ de l'onglet : le choix
     assert 'static final String OUVRIR = "cvtt-appli://ouvrir/";' in java
     assert "if (n >= 0 && ONGLETS[n].possede(chemin)) ouvrirChoix(n, chemin);" in java  # seulement ses pages
@@ -87,4 +90,6 @@ def test_onglet_lundi_page_de_choix_lundi_ou_mardi():
     # /mardi/ garde la clé du navigateur sous le nom de /lundi/, qui commence par le témoin de l'application
     mardi = next(e for e in ressources.lire()["espaces"] if e["chemin"] == "mardi")
     assert ressources.stockage_a_part(mardi["cle_de"]).startswith("cvtt-vaires-cle-club")
+    from ttvaires import journal  # /log/ : même clé que /mardi/, donc même témoin
+    assert journal.CHEMIN == "log" and journal.CLE_DE == mardi["cle_de"]
 

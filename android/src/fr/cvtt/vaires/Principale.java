@@ -56,7 +56,7 @@ import java.util.regex.Pattern;
 /**
  * Application CVTT Vaires : huit onglets, chacun avec sa page qui reste ouverte quand on passe
  * de l'un à l'autre : le site GitHub (mise à jour), l'espace club, le championnat de Paris (/paris/),
- * le championnat des jeunes (/jeunes/), /lundi/ et /mardi/ (page de choix), les individuels (/indivs/),
+ * le championnat des jeunes (/jeunes/), /lundi/, /mardi/ et /log/ (page de choix), les individuels (/indivs/),
  * GoatCounter et Umami.
  * Le bouton « V2 » de la barre du haut ouvre la version 2 du site, à l'essai (/v2/, sans bouton en bas :
  * elle a ses propres onglets) ; « V1 » ramène à l'onglet d'avant, pour comparer. Le
@@ -90,7 +90,7 @@ public class Principale extends Activity {
             this.hotes = hotes;
         }
 
-        // Autres pages de l'onglet, au choix sur sa page de départ (Lundi : /lundi/ ou /mardi/, 01/12/2026)
+        // Autres pages de l'onglet, au choix sur sa page de départ (Lundi : /lundi/, /mardi/ ou /log/, 01/12 et 03/12/2026)
         String[] autres = {};
 
         Onglet aussi(String... chemins) {
@@ -146,9 +146,10 @@ public class Principale extends Activity {
                 "ggman23.github.io", "ggping-pap.pages.dev", "ggping.netlify.app"),
         new Onglet("jeunes", "Jeunes", "🧒", COPIES, NOMS_COPIES, "jeunes/", TEMOIN_CLUB,
                 "ggman23.github.io", "ggping-pap.pages.dev", "ggping.netlify.app"),
-        // Lundi : une page de choix, /lundi/ ou /mardi/ (même mot de passe, même témoin ; 01/12/2026)
-        new Onglet("lundi", "Lundi", "👑", COPIES, NOMS_COPIES, "lundi/", TEMOIN_CLUB,
-                "ggman23.github.io", "ggping-pap.pages.dev", "ggping.netlify.app").aussi("mardi/"),
+        // Lundi : une page de choix, /lundi/ (Marathonien du lundi, joueurs), /mardi/ (version complète) ou /log/ (logs
+        // des mises à jour, 03/12/2026 ; même mot de passe et même témoin que /mardi/)
+        new Onglet("lundi", "Lundi", "🏃", COPIES, NOMS_COPIES, "lundi/", TEMOIN_CLUB,
+                "ggman23.github.io", "ggping-pap.pages.dev", "ggping.netlify.app").aussi("mardi/", "log/"),
         new Onglet("indivs", "Indivs", "🎯", COPIES, NOMS_COPIES, "indivs/", TEMOIN_CLUB,
                 "ggman23.github.io", "ggping-pap.pages.dev", "ggping.netlify.app"),
         new Onglet("goatcounter", "GoatCounter", "📊", new String[]{"https://ggman23.goatcounter.com/"},
@@ -431,10 +432,12 @@ public class Principale extends Activity {
     static String[] presentation(String chemin) {
         switch (chemin) {
             case "lundi/":
-                return new String[]{"👑", "Lundi", "Le roi du lundi : la page d'origine (/lundi/)."};
+                return new String[]{"🏃", "Lundi", "Le Marathonien du lundi, la page des joueurs, sans mot de passe (/lundi/)."};
             case "mardi/":
-                return new String[]{"📱", "Mardi", "Le roi du lundi tenu à jour chaque semaine, avec les images "
-                        + "pour le téléphone (/mardi/)."};
+                return new String[]{"📱", "Mardi", "La version complète : classement officiel estimé, images et "
+                        + "statistiques (/mardi/)."};
+            case "log/":
+                return new String[]{"📋", "Logs", "Ce qui a changé pour le club à chaque mise à jour du site (/log/)."};
             default:
                 return new String[]{"📄", nomDePage(chemin), "/" + chemin};
         }
@@ -464,10 +467,10 @@ public class Principale extends Activity {
                 + "<meta name=viewport content='width=device-width,initial-scale=1'>"
                 + "<body style='font-family:sans-serif;margin:0;padding:26px 18px;color:#1b2a4a;background:#f1f5f9;line-height:1.45'>"
                 + "<div style='font-size:42px'>" + o.symbole + "</div>"
-                + "<h2 style='margin:.2em 0 1em'>Le roi du lundi</h2>"
+                + "<h2 style='margin:.2em 0 1em'>Le Marathonien du lundi</h2>"
                 + boutonsHtml
-                + "<p style='color:#5b6576;font-size:14px'>Même mot de passe pour les deux pages : retenu (« Se souvenir ») "
-                + "sur l'une, l'autre s'ouvre directement. Retour ou ⌂ ramène à ce choix.</p>";
+                + "<p style='color:#5b6576;font-size:14px'>Mardi et Logs : même mot de passe, retenu (« Se souvenir ») "
+                + "sur l'une, l'autre s'ouvre directement ; Lundi n'en demande pas. Retour ou ⌂ ramène à ce choix.</p>";
         pages[n].loadDataWithBaseURL(null, page, "text/html", "utf-8", null);
         if (n == courant) {
             majTitre();
@@ -687,7 +690,7 @@ public class Principale extends Activity {
         int choisi = -1, longueur = -1;
         for (int i = 0; i < ONGLETS.length; i++) {
             for (int k = 0; k < ONGLETS[i].racines.length; k++) {
-                for (String chemin : ONGLETS[i].chemins()) {  // Lundi : /lundi/ et /mardi/
+                for (String chemin : ONGLETS[i].chemins()) {  // Lundi : /lundi/, /mardi/ et /log/
                     String depart = ONGLETS[i].racines[k] + chemin;
                     if (texte.startsWith(depart) && depart.length() > longueur) {
                         choisi = i;
@@ -935,7 +938,7 @@ public class Principale extends Activity {
     }
 
     /** Retour : page précédente de l'onglet ; au début de l'onglet (ou sur la page d'erreur), l'appli
-     * passe en arrière-plan, sauf dans Lundi : retour à la page de choix (/lundi/ ou /mardi/). */
+     * passe en arrière-plan, sauf dans Lundi : retour à la page de choix (/lundi/, /mardi/ ou /log/). */
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {

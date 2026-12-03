@@ -42,7 +42,7 @@ from urllib.parse import quote
 
 import requests
 
-from . import calendrier, publier, ressources, v2
+from . import calendrier, journal, publier, ressources, v2
 
 RACINE = Path(__file__).resolve().parent.parent
 API = "https://api.netlify.com/api/v1"
@@ -384,6 +384,10 @@ def construire(site, dossier, mot_de_passe, mot_de_passe_gg, mot_de_passe_club="
         # Espaces protégés à leur propre adresse (ex. /lundi/), mot de passe du club : voir ressources.py
         ressources.publier_espaces(dossier, publier.cle(mot_de_passe_club))
         publier_pages_a_part(site, dossier, cle_site, publier.cle(mot_de_passe_club))  # ex. /indivs/, /tournois/
+        # /log/ (journal des mises à jour, 03/12/2026) : déjà chiffré avec le mot de passe de /mardi/ (journal.py) ;
+        # pas dans l'empreinte de la copie (une mise à jour sans rien de nouveau ne renvoie pas la copie pour lui)
+        if (site / journal.CHEMIN / "index.html").exists():
+            shutil.copytree(site / journal.CHEMIN, dossier / journal.CHEMIN, dirs_exist_ok=True)
         # /v2/ : nouvelle version du site, à l'essai (voir v2.py) ; un échec ne touche pas au reste de la copie
         try:
             v2.construire(site, dossier / "v2", cle_site, publier.cle(mot_de_passe_club), dossier / "club" / "index.html")

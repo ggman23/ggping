@@ -1000,3 +1000,12 @@ Pas d'onglet dans l'application pour l'instant.
   Puis : « dans l'image du classement interactif, mettre en vert et en rouge les gains de points pour lundis et
   virtuel » → Lundis : vert / rouge selon les points des lundis ; Virtuel : selon les points gagnés ou perdus en
   compétition depuis le 02/11 (comme « Lundi contre compétition ») ; une ligne d'explication sous l'image.
+- Journal des mises à jour (03/12) : « une page /log/ … qui écrit tout ce qui a été mis à jour, ce qui a évolué, ce
+  qu'il y a de nouveau … à chaque fois que je lance une mise à jour, que ce soit une mise à jour tout, publication …
+  un des joueurs de mon club a vu son nombre de points évoluer car il a des résultats qui sont remontés dans l'API …
+  tout ce qui ne concerne pas mon club … n'est pas intéressant … même mot de passe que /mardi/ … aucun onglet ou
+  raccourci … un bouton dans Lundi nommé logs » ; réponses : contenu « points des joueurs, équipes de Vaires,
+  indivs/tournois/effectif, site et nouveautés », détail « partie par partie », sans changement « une ligne rien de
+  nouveau », historique « toute la saison », technique « oui, en bref », appli « bouton Logs dans le choix Lundi »
+  (nouvelle APK), nom « en profiter pour le Marathonien du lundi », « nouveau depuis ta dernière visite » → page
+  /log/ (ttvaires/journal.py, gabarit_journal.html), étape du workflow, bouton Logs et 🏃 dans l'APK.

@@ -59,6 +59,12 @@ jobs:
       PYTHONUNBUFFERED: "1"
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 100  # journal (/log/) : les nouveautés du code depuis la mise à jour précédente
+
+      # Journal (/log/) : durée de la mise à jour
+      - name: Début de la mise à jour
+        run: echo "DEBUT_MAJ=$(date +%s)" >> "$GITHUB_ENV"
 
       - uses: actions/setup-python@v5
         with:
@@ -141,6 +147,19 @@ jobs:
           FFTT_IDENTIFIANT: ${{ secrets.FFTT_IDENTIFIANT }}
           FFTT_MOT_DE_PASSE: ${{ secrets.FFTT_MOT_DE_PASSE }}
         run: python -m ttvaires.archives --pingpocket-cache
+
+      # Journal des mises à jour (/log/, 03/12/2026) : ce qui a changé pour le club depuis la mise à jour
+      # précédente (joueurs, équipes, individuels, effectif, site), une entrée par mise à jour, même pour
+      # « publication » ; page au mot de passe de /mardi/, sans lien sur le site (voir ttvaires/journal.py).
+      # Le journal précédent est repris du site en ligne (ou du cache). Un échec ne bloque pas la publication.
+      - name: Journal des mises à jour (/log/)
+        if: ${{ !cancelled() && steps.chiffrement.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          MOT_DE_PASSE_SITE: ${{ secrets.MOT_DE_PASSE_SITE }}
+          MOT_DE_PASSE_LUNDI: ${{ secrets.MOT_DE_PASSE_LUNDI }}
+          CHOIX: ${{ inputs.pages || 'tout' }}
+        run: python -m ttvaires.journal site --en-ligne "${{ steps.pages.outputs.base_url }}"
 
       # Site GitHub publié : le site, plus l'espace club dans club/ (même mot de passe que sur Netlify) :
       # https://ggman23.github.io/ggping/club/ ; GitHub Pages ne compte pas les mises en ligne.
