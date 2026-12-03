@@ -181,3 +181,12 @@ def test_v2_verification_des_resultats_comme_la_v1():
         assert texte in commun, texte
     assert "V2.verification(fr?.verification, fr?.club?.numero)" in (racine / "equipes" / "index.html").read_text(encoding="utf-8")
     assert "rb, t.source.verification)" in (racine / "rencontre" / "index.html").read_text(encoding="utf-8")
+
+
+def test_v2_classement_de_la_poule_avec_les_notes_de_la_v1():
+    """03/12/2026 (miroir de la v1) : sous le classement de la poule, les mêmes notes que le site actuel (règle de
+    départage des égalités, ≡ pour une égalité réglée entre elles, points de l'équipe exempte)."""
+    equipes = (Path(__file__).resolve().parent.parent / "ttvaires" / "v2" / "equipes" / "index.html").read_text(encoding="utf-8")
+    for texte in ("Égalités de points départagées selon", "article I.202.2", "goal-average particulier", "Départagée : ",
+                  "Équipe exempte d\\'une journée"):
+        assert texte in equipes, texte

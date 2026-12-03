@@ -34,7 +34,9 @@ adversaires des 7 équipes du **CVTT Vaires** (club FFTT n° **08770250**) et g�
   joueurs adverses, le tableau d'effectif du club adverse (colonnes J1, J2…, « pour l'équipe N », tri), « qui a joué
   dans quelle équipe » et, pour Paris et les jeunes, les équipes du club en championnat de France : **fait le 03/12**
   (commun.js : placements, effectif, effectifChampionnat, equipesFranceDuClub, equipesDuClub). La vue
-  « Vérification » des résultats aussi (page Équipes de la v2). Reste à comparer les autres pages une à une.
+  « Vérification » des résultats aussi (page Équipes de la v2), et les notes du classement de la poule (départage,
+  exempt). Encore ouvertes depuis la v2 par un lien vers le site actuel : les disponibilités de Paris (`/paris/#dispo`).
+  Reste à comparer les autres pages une à une (joueurs, agenda, club, 77, indivs, tournois).
 
 ## Équipes de Vaires (phase 1 2026-2027)
 

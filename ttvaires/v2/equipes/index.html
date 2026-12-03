@@ -78,10 +78,16 @@ async function resume(t) {
       <div class="chiffre"><b>${t.rencontres.filter((r) => !r.score && !r.exempt).length}</b><span>rencontres à jouer</span></div></div></section>`;
   const classement = lignes.length ? `<div class="carte defile" style="padding:6px 4px"><table class="tableau"><thead><tr><th>#</th><th>Équipe</th>
       <th class="n">Pts</th><th class="n">J</th><th class="n">V</th><th class="n">N</th><th class="n">D</th></tr></thead><tbody>
-      ${lignes.map((l, i) => `<tr class="${l.nous ? "nous" : ""}"><td>${l.rang ?? (vide ? "" : i + 1)}${l.departage ? ` <span title="${esc(l.departage)}">≡</span>` : ""}</td>
+      ${lignes.map((l, i) => `<tr class="${l.nous ? "nous" : ""}"><td${l.departage ? ` title="${esc("Départagée : " + l.departage)}"` : ""}>${l.rang ?? (vide ? "" : i + 1)}${/entre elles/.test(l.departage || "") ? "≡" : ""}</td>
         <td style="white-space:normal">${esc(V2.joli(l.libelle))}</td><td class="n"><b>${l.points ?? "–"}</b></td><td class="n">${l.joues ?? "–"}</td>
         <td class="n">${l.v ?? "–"}</td><td class="n">${l.n ?? "–"}</td><td class="n">${l.d ?? "–"}</td></tr>`).join("")}</tbody></table>
-      ${vide ? '<p class="petit" style="margin:8px">Classement disponible après la première journée.</p>' : ""}</div>` : "";
+      ${vide ? '<p class="petit" style="margin:8px">Classement disponible après la première journée.</p>' : ""}
+      ${lignes.some((l) => l.departage) ? `<p class="petit" style="margin:8px">Égalités de points départagées selon ${{
+        cd77: "le règlement du championnat par équipes du comité 77 (article 5.2) : quotient général des parties, puis",
+        score_acquis: "l'article I.202.1 des règlements sportifs de la FFTT (rencontres arrêtées au score acquis) :" }[lignes[0].regle]
+        || "l'article I.202.2 des règlements sportifs de la FFTT (toutes les parties jouées) : quotient général des parties, puis"}
+        goal-average particulier, c'est-à-dire les rencontres entre les équipes à égalité. ≡ : équipe placée ainsi (détail au survol du rang).</p>` : ""}
+      ${lignes.some((l) => l.exempt) ? '<p class="petit" style="margin:8px">Équipe exempte d\'une journée : les 3 points de la victoire (règlement du comité 77, article 5.2).</p>' : ""}</div>` : "";
   let joueurs = "";
   if (t.comp === "france" || t.comp === "femmes") {
     const js = (await V2.joueurs().catch(() => [])).filter((j) => j.equipe && j.equipe.replace(/^V/, "") === `${t.numero}${t.comp === "femmes" ? " F" : ""}`);
