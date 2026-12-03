@@ -14,6 +14,19 @@ adversaires des 7 équipes du **CVTT Vaires** (club FFTT n° **08770250**) et g�
 - Page **statique** : le `.bat` récupère les données, génère le HTML et l'ouvre. On relance
   après chaque journée pour mettre à jour.
 
+## À faire (noté le 03/12/2026)
+
+- **Principe : la v2 est un vrai miroir de la v1** : exactement les mêmes informations et les mêmes options.
+  Toute nouveauté de la v1 doit aussi aller dans la v2 (« la v2 doit avoir exactement les mêmes infos et options
+  que la v1, ça doit être un vrai miroir »).
+- **« Qui peut renforcer chez les autres équipes de la poule »** (fait le 03/12 pour le championnat de France,
+  site actuel seulement : carte « Prochaine journée de la poule » et « Sa prochaine rencontre » dans la fiche d'un
+  adversaire déjà rencontré, voir PUBLICATION.md, « Vue par équipe ») :
+  1. l'étendre au **championnat de Paris** (/paris/ : règle de brûlage de la ligue, 3 matchs, groupes de 3) et au
+     **championnat des jeunes** (/jeunes/) ;
+  2. le mettre dans la **v2** pour les trois championnats (fiche Rencontre et fiche d'équipe), comme dans la v1.
+- Au passage, vérifier que la v2 a bien tout le reste de la v1 (comparer page par page) et compléter ce qui manque.
+
 ## Équipes de Vaires (phase 1 2026-2027)
 
 - Vaires 1 à Vaires 6 : championnat par équipes **masculin**, le **vendredi** soir
