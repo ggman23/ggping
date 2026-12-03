@@ -55,6 +55,11 @@ h4 { font-size: 15px; margin: 18px 0 8px; }
 .grille4 li { padding: 3px 0; border-bottom: 1px dashed var(--bord); font-size: 14px; }
 .grille4 li:last-child { border-bottom: 0; }
 .grille4 .vide { color: var(--doux); font-size: 13px; }
+/* Autres rencontres de la poule (03/12/2026) : une colonne par équipe */
+.grille4.deux { grid-template-columns: 1fr 1fr; margin: 8px 0 4px; }
+@media (max-width: 900px) { .grille4.deux { grid-template-columns: 1fr; } }
+details.autre { border-top: 1px solid var(--bord); padding: 8px 0; }
+details.autre > summary { cursor: pointer; }
 table { border-collapse: collapse; width: 100%; font-size: 14px; }
 th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--bord); vertical-align: top; }
 th { color: var(--doux); font-weight: 600; font-size: 13px; white-space: nowrap; }
@@ -420,7 +425,86 @@ function vueEquipe(e, journee) {
   const r = journee != null ? rencs.find((x) => x.journee === journee) : null;
   const panneau = r && r.adversaire ? panneauRencontre(e, r) : "";
   return `<h2>${esc(e.libelle)}</h2><p class="sous">${[e.division, e.poule, e.championnat === "F" ? "championnat féminin" : "championnat masculin", e.jour].filter(Boolean).map(esc).join(" · ")}</p>
-    <div class="grille2">${cal}${clst}</div>${puces}<div id="panneau">${panneau}</div>`;
+    <div class="grille2">${cal}${clst}</div>${carteAutres(e)}${puces}<div id="panneau">${panneau}</div>`;
+}
+
+/* Liste de joueurs d'un club (identifiants) : nom, classement, points, forme ; au-delà de 14, « voir les autres ». */
+function listeJoueurs(club, ch) {
+  const idx = Object.fromEntries((club.joueurs || []).map((j) => [j.id, j]));
+  const nom = (id) => (idx[id] ? joueurCourt(idx[id], ch) : esc(id));
+  const MAX = 12;
+  return (items, vide, extra) => {
+    if (!items.length) return `<p class="vide">${vide}</p>`;
+    const li = (it) => `<li>${nom(it.id ?? it)}${extra ? extra(it) : ""}</li>`;
+    const suite = items.length > MAX + 2
+      ? `<details class="suite"><summary>voir les ${items.length - MAX} autres</summary><ul>${items.slice(MAX).map(li).join("")}</ul></details>` : "";
+    return `<ul>${(suite ? items.slice(0, MAX) : items).map(li).join("")}</ul>${suite}`;
+  };
+}
+
+/* Qui peut jouer dans l'équipe N d'un club pour une rencontre (analyse de brulage.py) : composition probable, renforts,
+   brûlés, pas encore joué. Rencontres de Vaires, et (03/12/2026) prochaine rencontre des autres équipes de la poule. */
+function grilleAnalyse(club, ch, a, N, journee, libAdv, date) {
+  const liste = listeJoueurs(club, ch);
+  const renf = a.renforts.map((x) => ({ ...x }));
+  return `<div class="grille4">
+      <div><h5>Composition probable <span class="badge att">estimation</span></h5>${liste(a.probable, "Pas assez de données.")}
+        ${(a.autres_habitues || []).length ? `<h6>Aussi alignés en équipe ${N}</h6>${liste(a.autres_habitues, "",
+          (id) => ` <span class="petit">(${(a.habitues.find((h) => h.id === id) || {}).nb || 1}× en ${N})</span>`)}` : ""}</div>
+      <div><h5>Renforts possibles</h5>${liste(renf, "Aucun joueur d'une équipe plus forte n'est disponible.",
+        (x) => ` <span class="petit">(a joué en ${x.equipes.join(", ")}${x.dans_equipe ? ` et ${x.dans_equipe}× en ${N}` : ""})</span>${x.j1_plus_forte ? ' <span class="badge att">J1</span>' : ""}`)}
+        ${(a.montees || []).length ? `<h6>Peuvent monter des équipes du dessous${a.montees.length > 5 ? ` (5 mieux classés sur ${a.montees.length})` : ""}</h6>
+          ${liste(a.montees.slice(0, 5), "", (x) => ` <span class="petit">(joue en ${x.equipes.join(", ")})</span>`)}` : ""}</div>
+      <div><h5>Brûlés / indisponibles</h5>${liste(a.brules, "Aucun joueur brûlé pour cette équipe.", (x) => ` <span class="badge brule" title="${esc(x.raison)}">${x.raison.startsWith("2 matchs") ? "éq. " + x.equipes.join(" + ") : "déjà joué la J" + journee}</span>`)}</div>
+      <div><h5>Pas encore joué cette phase</h5>${liste(a.non_alignes, "Tous les joueurs ont déjà joué.")}</div>
+    </div>
+    ${a.regle_j2 ? `<p class="note"><b>Règle de la J2 :</b> ${libAdv} ne peut aligner qu'<b>un seul</b> des joueurs marqués <span class="badge att">J1</span> (ils ont joué la J1 dans une équipe plus forte).</p>` : ""}
+    <p class="petit">Équipes de ${a.taille} joueurs. Brûlage calculé avec les matchs joués avant le ${fmtDate(a.date || date)}.</p>`;
+}
+
+/* Autres rencontres de la poule (03/12/2026, question d'un joueur de Vaires 4 : « l'équipe rencontrée en J2 peut-elle
+   renforcer pour son prochain match ? ») : pour chaque autre équipe, sa prochaine rencontre (adversaires.autres_a_venir),
+   avec l'analyse de brûlage des deux équipes (brulage.enrichir). */
+const rangPoule = (e, libelle) => {
+  const c = (e.classement || []).find((x) => x.libelle === libelle);
+  return c && c.rang != null ? ` <span class="petit">${c.rang === 1 ? "1er" : c.rang + "e"} · ${c.points ?? 0} pts</span>` : "";
+};
+const quandAutre = (x) => `${fmtDate(x.date)}${x.heure ? " " + esc(x.heure) : ""}`;
+function coteAutre(e, t, journee) {
+  const club = CLUBS[t.club];
+  const tete = `<h5>${esc(t.libelle)}${rangPoule(e, t.libelle)}</h5>`;
+  if (!club || !t.analyse) return `<div>${tete}<p class="vide">Club non suivi : pas de données.</p></div>`;
+  const a = t.analyse, liste = listeJoueurs(club, e.championnat || "M");
+  return `<div>${tete}
+    <h6>Composition probable <span class="badge att">estimation</span></h6>${liste(a.probable, "Pas assez de données.")}
+    <h6>Renforts possibles</h6>${liste(a.renforts, "Aucun joueur d'une équipe plus forte n'est disponible.",
+      (x) => ` <span class="petit">(a joué en ${x.equipes.join(", ")})</span>`)}
+    <h6>Brûlés / indisponibles</h6>${liste(a.brules, "Aucun joueur brûlé pour cette équipe.", (x) => ` <span class="badge brule" title="${esc(x.raison)}">${x.raison.startsWith("2 matchs") ? "éq. " + x.equipes.join(" + ") : "déjà joué la J" + journee}</span>`)}</div>`;
+}
+function carteAutres(e) {
+  const autres = e.autres || [];
+  if (!autres.length) return "";
+  const j = Math.min(...autres.map((x) => x.journee));
+  const liste = autres.filter((x) => x.journee === j);
+  const notre = (e.rencontres || []).find((r) => r.journee === j && r.adversaire);
+  const nbRenf = (t) => (t.analyse ? t.analyse.renforts.length : "?");
+  return `<div class="carte"><h3>Prochaine journée de la poule : J${j} · ${fmtDate(liste[0].date)}</h3>
+    <p class="petit">Les autres rencontres de la poule et, pour chaque équipe, qui peut jouer : composition probable, renforts
+    venus d'une équipe plus forte, brûlés.${notre ? ` La rencontre de ${esc(e.nom_court || e.libelle)} : <a href="#e/${e.id}/j/${notre.journee}">sa fiche</a>.` : ""}</p>
+    ${liste.map((x) => `<details class="autre"><summary><b>${esc(x.domicile.libelle)}</b> reçoit <b>${esc(x.exterieur.libelle)}</b>
+      <span class="petit">· ${quandAutre(x)} · renforts possibles : ${nbRenf(x.domicile)} / ${nbRenf(x.exterieur)}</span></summary>
+      <div class="grille4 deux">${coteAutre(e, x.domicile, x.journee)}${coteAutre(e, x.exterieur, x.journee)}</div></details>`).join("")}</div>`;
+}
+// Fiche d'un adversaire déjà rencontré : sa prochaine rencontre et qui peut y jouer
+function blocProchaine(e, r) {
+  const lib = r.adversaire.libelle;
+  const x = (e.autres || []).find((y) => y.domicile.libelle === lib || y.exterieur.libelle === lib);
+  if (!x) return "";
+  const t = x.domicile.libelle === lib ? x.domicile : x.exterieur, club = CLUBS[t.club];
+  const tete = `<h4>Sa prochaine rencontre : J${x.journee} · ${quandAutre(x)} — ${esc(x.domicile.libelle)} reçoit ${esc(x.exterieur.libelle)}</h4>`;
+  if (!club || !t.analyse) return tete + '<p class="petit">Pas de données pour cette rencontre.</p>';
+  return `${tete}<p class="petit">Qui peut jouer pour ${esc(lib)}${rangPoule(e, lib)} (l'autre équipe : carte « Prochaine journée de la poule »).</p>`
+    + grilleAnalyse(club, e.championnat || "M", t.analyse, t.numero, x.journee, esc(lib), x.date);
 }
 
 /* ---------- Fiche d'une rencontre : club adverse, effectif, brûlage ---------- */
@@ -433,15 +517,7 @@ function panneauRencontre(e, r) {
   const idx = Object.fromEntries((club.joueurs || []).map((j) => [j.id, j]));
   const a = r.analyse;
   const N = r.adversaire.numero;
-  const nom = (id) => (idx[id] ? joueurCourt(idx[id], ch) : esc(id));
-  const MAX = 12;
-  const liste = (items, vide, extra) => {
-    if (!items.length) return `<p class="vide">${vide}</p>`;
-    const li = (it) => `<li>${nom(it.id ?? it)}${extra ? extra(it) : ""}</li>`;
-    const suite = items.length > MAX + 2
-      ? `<details class="suite"><summary>voir les ${items.length - MAX} autres</summary><ul>${items.slice(MAX).map(li).join("")}</ul></details>` : "";
-    return `<ul>${(suite ? items.slice(0, MAX) : items).map(li).join("")}</ul>${suite}`;
-  };
+  const liste = listeJoueurs(club, ch);
 
   let bloc = "";
   const lettres = r.lettres_adverses || {};
@@ -449,25 +525,13 @@ function panneauRencontre(e, r) {
   if (r.score && r.composition_adverse) {
     bloc = `<p><span class="score">${esc(r.domicile?.libelle ?? "")} ${r.score[0]} – ${r.score[1]} ${esc(r.exterieur?.libelle ?? "")}</span></p>
       <h4>Joueurs alignés par ${libelleAdv(r)}</h4>${liste(alignes, "Feuille de match non disponible.",
-        (id) => (lettres[id] ? ` <span class="badge neutre" title="lettre sur la feuille de match">${esc(lettres[id])}</span>` : ""))}`;
+        (id) => (lettres[id] ? ` <span class="badge neutre" title="lettre sur la feuille de match">${esc(lettres[id])}</span>` : ""))}`
+      + blocProchaine(e, r);
   } else if (r.score) {
     bloc = `<p><span class="score">${esc(r.domicile?.libelle ?? "")} ${r.score[0]} – ${r.score[1]} ${esc(r.exterieur?.libelle ?? "")}</span></p>
       <p class="petit">Feuille de match non disponible.</p>`;
   } else if (a) {
-    const renf = a.renforts.map((x) => ({ ...x }));
-    bloc = `<div class="grille4">
-      <div><h5>Composition probable <span class="badge att">estimation</span></h5>${liste(a.probable, "Pas assez de données.")}
-        ${(a.autres_habitues || []).length ? `<h6>Aussi alignés en équipe ${N}</h6>${liste(a.autres_habitues, "",
-          (id) => ` <span class="petit">(${(a.habitues.find((h) => h.id === id) || {}).nb || 1}× en ${N})</span>`)}` : ""}</div>
-      <div><h5>Renforts possibles</h5>${liste(renf, "Aucun joueur d'une équipe plus forte n'est disponible.",
-        (x) => ` <span class="petit">(a joué en ${x.equipes.join(", ")}${x.dans_equipe ? ` et ${x.dans_equipe}× en ${N}` : ""})</span>${x.j1_plus_forte ? ' <span class="badge att">J1</span>' : ""}`)}
-        ${(a.montees || []).length ? `<h6>Peuvent monter des équipes du dessous${a.montees.length > 5 ? ` (5 mieux classés sur ${a.montees.length})` : ""}</h6>
-          ${liste(a.montees.slice(0, 5), "", (x) => ` <span class="petit">(joue en ${x.equipes.join(", ")})</span>`)}` : ""}</div>
-      <div><h5>Brûlés / indisponibles</h5>${liste(a.brules, "Aucun joueur brûlé pour cette équipe.", (x) => ` <span class="badge brule" title="${esc(x.raison)}">${x.raison.startsWith("2 matchs") ? "éq. " + x.equipes.join(" + ") : "déjà joué la J" + r.journee}</span>`)}</div>
-      <div><h5>Pas encore joué cette phase</h5>${liste(a.non_alignes, "Tous les joueurs ont déjà joué.")}</div>
-    </div>
-    ${a.regle_j2 ? `<p class="note"><b>Règle de la J2 :</b> ${libelleAdv(r)} ne peut aligner qu'<b>un seul</b> des joueurs marqués <span class="badge att">J1</span> (ils ont joué la J1 dans une équipe plus forte).</p>` : ""}
-    <p class="petit">Équipes de ${a.taille} joueurs. Brûlage calculé avec les matchs joués avant le ${fmtDate(a.date || dateRenc(r))}.</p>
+    bloc = grilleAnalyse(club, ch, a, N, r.journee, libelleAdv(r), dateRenc(r)) + `
     ${blocPlacements(r.placements, idx, libelleAdv(r), r)}`;
   }
 

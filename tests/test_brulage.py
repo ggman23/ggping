@@ -160,3 +160,42 @@ def test_joueurs_des_equipes_plus_faibles_qui_peuvent_monter():
     assert a["probable"] == ["A", "B", "C", "D"]
     # Hors composition probable, les joueurs de la 10 peuvent monter en 9 : listés par points
     assert [(m["id"], m["equipes"]) for m in a["montees"]] == [("FORT10", [10]), ("PETIT10", [10])]
+
+
+def test_autres_rencontres_de_la_poule_prochain_match_de_chaque_equipe():
+    """03/12/2026 (question d'un joueur de Vaires 4 : l'équipe rencontrée en J2 peut-elle renforcer pour son prochain
+    match ?) : les autres rencontres de la poule à venir, la prochaine de chaque équipe seulement, avec l'analyse de
+    brûlage des deux équipes (renfort possible : un joueur de l'équipe 1 qui n'a joué qu'une fois plus haut)."""
+    from ttvaires.adversaires import autres_a_venir
+
+    def renc(j, date, dom, ext):
+        return {"journee": j, "date": date, "heure": "20:30", "domicile": {"libelle": dom, "club": "08770000", "numero": int(dom[-1])},
+                "exterieur": {"libelle": ext, "club": "08779999", "numero": int(ext[-1])}}
+
+    autres = autres_a_venir([renc(7, "2026-12-11", "CLUB 2", "AUTRE 1"), renc(6, "2026-12-04", "CLUB 2", "AUTRE 3"),
+                             renc(7, "2026-12-11", "CLUB 3", "AUTRE 2")])
+    # CLUB 2 : sa J6 ; sa J7 reste, car c'est la prochaine d'AUTRE 1 ; CLUB 3 : sa J7
+    assert [(x["journee"], x["domicile"]["libelle"], x["exterieur"]["libelle"]) for x in autres] == [
+        (6, "CLUB 2", "AUTRE 3"), (7, "CLUB 2", "AUTRE 1"), (7, "CLUB 3", "AUTRE 2")]
+    assert autres_a_venir([renc(6, "2026-12-04", "CLUB 2", "AUTRE 3"), renc(7, "2026-12-11", "CLUB 2", "AUTRE 3")]) == [
+        renc(6, "2026-12-04", "CLUB 2", "AUTRE 3")]  # les deux équipes déjà vues : la J7 n'est pas gardée
+    club = _club([_joueur("A", 1500), _joueur("B", 1400), _joueur("C", 1000), _joueur("D", 900)],
+                 {1: [(1, "2026-09-25", ["A", "B"])], 2: [(1, "2026-09-25", ["C", "D"]), (2, "2026-10-02", ["C", "D"])]})
+    donnees = {"clubs": {"08770000": club}, "equipes": [{"championnat": "M", "rencontres": [], "autres": autres}]}
+    enrichir(donnees)
+    x = donnees["equipes"][0]["autres"][0]
+    assert x["domicile"]["analyse"]["journee"] == 6 and {r["id"] for r in x["domicile"]["analyse"]["renforts"]} == {"A", "B"}
+    assert "analyse" not in x["exterieur"]  # club non suivi : pas d'analyse, la page le dit
+
+
+def test_page_adversaires_montre_les_autres_rencontres_de_la_poule():
+    from pathlib import Path
+
+    from ttvaires.demo import donnees_demo
+
+    d = enrichir(donnees_demo())
+    assert all(e["autres"] for e in d["equipes"]) and all("analyse" in e["autres"][0]["domicile"] for e in d["equipes"])
+    gabarit = (Path(__file__).resolve().parent.parent / "ttvaires/gabarit.html").read_text(encoding="utf-8")
+    assert "${carteAutres(e)}${puces}" in gabarit  # carte « Prochaine journée de la poule » de chaque équipe
+    assert "+ blocProchaine(e, r);" in gabarit  # fiche d'un adversaire déjà rencontré : sa prochaine rencontre
+    assert "Sa prochaine rencontre : J${x.journee}" in gabarit and "Prochaine journée de la poule : J${j}" in gabarit

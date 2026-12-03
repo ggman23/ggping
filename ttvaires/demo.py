@@ -86,7 +86,7 @@ def _club(rng, i, nom, nb_equipes):
 def _poule(rng, vaires, adversaires, dates, heure):
     """Calendrier aller simple à 8 équipes (méthode du tourniquet), scores des journées jouées."""
     equipes = [vaires] + adversaires
-    rencontres, bilan = [], {e["libelle"]: {"v": 0, "n": 0, "d": 0, "points": 0, "joues": 0} for e in equipes}
+    rencontres, autres, bilan = [], [], {e["libelle"]: {"v": 0, "n": 0, "d": 0, "points": 0, "joues": 0} for e in equipes}
     rot = equipes[1:]
     for jn in range(1, 8):
         tour = [equipes[0]] + rot
@@ -112,12 +112,17 @@ def _poule(rng, vaires, adversaires, dates, heure):
                     "vaires_domicile": dom is vaires, "score": score,
                     "adversaire": {"club": adv["club"], "libelle": adv["libelle"], "numero": adv.get("numero")},
                 })
+            elif score is None:  # autres rencontres de la poule à venir (adversaires.autres_a_venir)
+                autres.append({"journee": jn, "date": dates[jn - 1], "heure": heure,
+                               "domicile": {"libelle": dom["libelle"], "club": dom["club"], "numero": dom.get("numero")},
+                               "exterieur": {"libelle": ext["libelle"], "club": ext["club"], "numero": ext.get("numero")}})
         rot = rot[-1:] + rot[:-1]
     classement = sorted(({"libelle": e["libelle"], "club": e["club"], **bilan[e["libelle"]]} for e in equipes),
                         key=lambda c: -c["points"])
     for rang, c in enumerate(classement, 1):
         c["rang"] = rang
-    return rencontres, classement
+    from .adversaires import autres_a_venir
+    return rencontres, classement, autres_a_venir(autres)
 
 
 def _forme(rng, points):
@@ -155,16 +160,16 @@ def donnees_demo(graine=77):
             num = rng.choice(nums or [max(e["numero"] for e in club["equipes"] if e["championnat"] == "M")])
             adversaires.append({"libelle": f"{club['nom']} {num}", "club": club["numero"], "numero": num})
         v = {"libelle": f"VAIRES {n}", "club": vaires["numero"]}
-        rencontres, classement = _poule(rng, v, adversaires, DATES_M, "20:30")
+        rencontres, classement, autres = _poule(rng, v, adversaires, DATES_M, "20:30")
         equipes.append({"id": f"v{n}", "libelle": f"VAIRES {n}", "nom_court": f"Vaires {n}", "numero": n,
                         "championnat": "M", "division": division, "poule": f"Poule {'ABCDEF'[n - 1]}",
-                        "jour": "vendredi", "rencontres": rencontres, "classement": classement})
+                        "jour": "vendredi", "rencontres": rencontres, "classement": classement, "autres": autres})
     feminines = [c for c in clubs.values() if any(e["championnat"] == "F" for e in c["equipes"])]
     adversaires = [{"libelle": f"{c['nom']} 1", "club": c["numero"], "numero": 1} for c in feminines[:7]]
-    rencontres, classement = _poule(rng, {"libelle": "VAIRES 1", "club": vaires["numero"]}, adversaires, DATES_F, "15:00")
+    rencontres, classement, autres = _poule(rng, {"libelle": "VAIRES 1", "club": vaires["numero"]}, adversaires, DATES_F, "15:00")
     equipes.append({"id": "v1f", "libelle": "VAIRES 1 (féminine)", "nom_court": "Vaires 1 F", "numero": 1,
                     "championnat": "F", "division": "Régionale féminine", "poule": "Poule unique",
-                    "jour": "samedi", "rencontres": rencontres, "classement": classement})
+                    "jour": "samedi", "rencontres": rencontres, "classement": classement, "autres": autres})
     for club in clubs.values():  # après le reste : les autres données fictives ne changent pas
         for j in club["joueurs"]:
             if j["renouvele"]:

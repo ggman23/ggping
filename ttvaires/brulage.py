@@ -233,4 +233,16 @@ def enrichir(donnees):
                 renc["composition_adverse"] = alignee[0]["joueurs"] if alignee else None
                 renc["lettres_adverses"] = (alignee[0].get("lettres") or None) if alignee else None
                 renc["placements"] = placements(equipe_adv, renc["journee"], date_match)
+        # Autres rencontres de la poule (03/12/2026) : qui peut jouer pour chacune des deux équipes
+        for autre in equipe.get("autres", []):
+            for cote in ("domicile", "exterieur"):
+                t = autre[cote]
+                club = donnees.get("clubs", {}).get(t.get("club"))
+                if not club:  # club non suivi (une autre équipe de Vaires dans la poule, par exemple)
+                    continue
+                numero = t.get("numero") or (_equipe_adverse(club, t.get("libelle"), championnat) or {}).get("numero")
+                if numero is None:
+                    continue
+                t["numero"] = numero
+                t["analyse"] = analyse_rencontre(club, championnat, numero, autre["journee"], autre["date"])
     return donnees

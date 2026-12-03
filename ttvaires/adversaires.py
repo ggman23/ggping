@@ -178,6 +178,18 @@ def equipes_et_compositions(numero, rencontres, detail, championnats):
     return liste, joueurs
 
 
+def autres_a_venir(rencontres):
+    """Autres rencontres de la poule (03/12/2026) : pour chaque équipe, seulement sa prochaine rencontre (celles d'après
+    se jouent avec des brûlages qu'on ne connaît pas encore). `rencontres` : à venir, sans l'équipe de Vaires."""
+    gardees, vues = [], set()
+    for r in sorted(rencontres, key=lambda x: (x["journee"], x["date"], x["domicile"]["libelle"])):
+        equipes = {r["domicile"]["libelle"], r["exterieur"]["libelle"]}
+        if equipes - vues:
+            gardees.append(r)
+            vues |= equipes
+    return gardees
+
+
 def recuperer(client, numero_club="08770250", aujourdhui=None, dossier_import=None, tous_les_historiques=False,
               fichier_etat=None):
     aujourdhui = aujourdhui or date.today()
@@ -238,6 +250,18 @@ def recuperer(client, numero_club="08770250", aujourdhui=None, dossier_import=No
                 "salle": {"nom": salle} if salle else None,
             })
         rencontres.sort(key=lambda x: (x["journee"], x["date"]))
+        # Autres rencontres de la poule à venir (03/12/2026, demande d'un joueur de Vaires 4 : l'équipe déjà rencontrée
+        # peut-elle renforcer pour son prochain match ?) : brûlage et renforts possibles calculés par brulage.enrichir
+        autres = []
+        for r in rencontres_poules[e["poule"]]:
+            dom, ext = fftt.equipe(r, "homeOpponent"), fftt.equipe(r, "awayOpponent")
+            if nom in (dom.get("name"), ext.get("name")) or not dom.get("name") or not ext.get("name"):
+                continue
+            if detail.get(r["id"]) or r["date"][:10] < auj:  # jouée (résultat saisi ou pas) : rien à prévoir
+                continue
+            autres.append({"journee": r["day"]["position"], "date": r["date"][:10], "heure": fftt.heure(r),
+                           "domicile": {"libelle": dom["name"], "club": fftt.club_de(dom)[0], "numero": numeros.get(dom["name"])},
+                           "exterieur": {"libelle": ext["name"], "club": fftt.club_de(ext)[0], "numero": numeros.get(ext["name"])}})
         equipes.append({
             "id": f"v{e['numero']}{'f' if e['feminin'] else ''}", "libelle": nom,
             "nom_court": f"Vaires {e['numero']}{' F' if e['feminin'] else ''}", "numero": e["numero"],
@@ -245,6 +269,7 @@ def recuperer(client, numero_club="08770250", aujourdhui=None, dossier_import=No
             "poule": f"Poule {infos[e['poule']].get('name', '')}".strip(),
             "jour": fftt.jour_habituel([x["date"] for x in rencontres]), "rencontres": rencontres,
             "classement": classement_poule(infos[e["poule"]], rencontres_poules[e["poule"]], detail),
+            "autres": autres_a_venir(autres),
         })
 
     for e in equipes:  # quelle règle de départage (article I.202) : à comparer au règlement du comité

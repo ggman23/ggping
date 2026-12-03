@@ -440,6 +440,20 @@ Chaque page du site sait s'afficher pour une seule équipe : adresse `#seule/<co
 onglets réduits à cette équipe ; « Voir toutes les équipes » rend la page entière. Cela marche aussi pour les
 pages ouvertes à part (ex. https://ggman23.github.io/ggping/paris/#seule/v2).
 
+**Les autres équipes de la poule peuvent-elles renforcer ?** (03/12/2026, championnat de France, page
+adversaires et « Par équipe ») Question d'un joueur de Vaires 4 : l'équipe rencontrée en J2 peut-elle renforcer
+pour son prochain match ? Si elle bat un rival de la poule, le classement change.
+- Carte **« Prochaine journée de la poule »** (sous le calendrier et le classement de l'équipe) : les autres
+  rencontres de la prochaine journée (« X 3 reçoit Y 4 · ven. 04/12 20:45 · renforts possibles : 3 / 1 »), et,
+  en ouvrant une rencontre, pour chacune des deux équipes : sa place, sa composition probable, ses renforts
+  possibles (joueurs d'une équipe plus forte, non brûlés) et ses brûlés.
+- Fiche d'un adversaire **déjà rencontré** : sous ses joueurs alignés contre Vaires, **« Sa prochaine rencontre »**
+  avec les mêmes quatre colonnes que pour une rencontre de Vaires à venir (composition probable, renforts possibles,
+  brûlés, pas encore joué).
+- Le calcul est celui des rencontres de Vaires (`brulage.analyse_rencontre`, matchs joués avant la date de la
+  rencontre). Pour chaque autre équipe, seulement sa prochaine rencontre (`adversaires.autres_a_venir`) : celles
+  d'après dépendent de brûlages pas encore connus. Pas pour Paris ni les jeunes, ni la v2.
+
 Dans la **v2**, la fiche de chaque équipe (onglet Équipes, ou « Par équipe » en tête de la page Club) a des
 **onglets en haut de la page**, qui restent collés sous la barre du haut quand on fait défiler :
 **Résumé** (sa place, sa prochaine rencontre, le classement de sa poule, son calendrier, ses joueurs habituels) ·

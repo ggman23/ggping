@@ -1009,3 +1009,8 @@ Pas d'onglet dans l'application pour l'instant.
   nouveau », historique « toute la saison », technique « oui, en bref », appli « bouton Logs dans le choix Lundi »
   (nouvelle APK), nom « en profiter pour le Marathonien du lundi », « nouveau depuis ta dernière visite » → page
   /log/ (ttvaires/journal.py, gabarit_journal.html), étape du workflow, bouton Logs et 🏃 dans l'APK.
+- Adversaires (03/12) : « un joueur de Vaires 4 demande si l'équipe de Villeparisis 3 rencontrée lors de la 2e
+  journée peut renforcer pour leur prochain match du vendredi 04/12 … si Villeparisis 3 peut renforcer contre
+  Dammartin, peut-être ils peuvent les battre » ; réponses : « les deux » (fiche de l'adversaire et carte de la
+  poule), « France seulement », « pas la v2 » → carte « Prochaine journée de la poule » (autres rencontres, analyse
+  de brûlage des deux équipes) et « Sa prochaine rencontre » dans la fiche d'un adversaire déjà rencontré.
