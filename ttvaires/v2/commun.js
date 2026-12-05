@@ -703,6 +703,35 @@ const V2 = (() => {
       </tbody></table></div></details>`;
   }
 
+  /* Page restée ouverte (application en arrière-plan) : ses données sont celles de son chargement (05/12/2026 : feuille
+     de match vue sans son image). maj.json donne la date de la mise à jour en ligne : plus récente, la page se recharge
+     au retour sur l'application ou en changeant de vue, sinon un bandeau propose de la recharger. */
+  let derniereVerif = 0;
+  async function verifierMaj(recharger) {
+    if (!MAJ || MAJ.startsWith("__") || Date.now() - derniereVerif < 30000) return;
+    derniereVerif = Date.now();
+    try {
+      const r = await fetch(`${RACINE}maj.json?t=${Date.now()}`, { cache: "no-store" });
+      if (!r.ok) return;
+      const { maj } = await r.json();
+      if (!maj || !(new Date(maj) > new Date(MAJ))) return;
+      // Une seule fois par mise à jour (page encore ancienne au rechargement : le bandeau, pas une boucle)
+      let deja = null;
+      try { deja = sessionStorage.getItem("cvtt-v2-recharge"); } catch (e) { /* rien */ }
+      if (recharger && (lire(CLE) || lire(CLE, sessionStorage)) && deja !== maj) {
+        try { sessionStorage.setItem("cvtt-v2-recharge", maj); } catch (e) { /* rien */ }
+        location.reload(); return;
+      }
+      if (document.getElementById("maj-en-ligne")) return;
+      document.body.insertAdjacentHTML("afterbegin", `<div id="maj-en-ligne" role="status" style="position:sticky;top:0;z-index:60;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:10px 14px;background:var(--nul-fond);color:var(--nul);font-weight:600">
+        Mise à jour plus récente en ligne. <button type="button" class="bouton second" onclick="location.reload()">Recharger</button></div>`);
+    } catch (e) { /* hors connexion : la page garde ce qu'elle a */ }
+  }
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") verifierMaj(true); });
+  window.addEventListener("pageshow", (ev) => { if (ev.persisted) verifierMaj(true); });
+  window.addEventListener("hashchange", () => verifierMaj(true));
+  setInterval(() => { if (document.visibilityState === "visible") verifierMaj(false); }, 10 * 60 * 1000);
+
   return { RACINE, PAGE, MAJ, VERSION, AUJ, $, esc, lire, ecrire, R, svg, COMPET, joli, sansAccent, iso, enDate, ecart, dateCourte, dateLongue, relatif, heure,
            analyse, prochaineDe, journeePoule, verification, effectif, effectifChampionnat, equipesFranceDuClub, placements, equipesDuClub,
            donnees, facultatif, fichierClub, equipes, rencontres, aVenir, lienRencontre, salle, carteMatch, courbe, signe, nombre, squelettes,

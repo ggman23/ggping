@@ -265,6 +265,17 @@ le même contenu que sur Netlify (pages, Excel, images, archives, Matériel, Pr�
 Pages ne compte pas les mises en ligne : cette adresse est toujours à jour, même quand le garde-fou
 Netlify a arrêté les envois. Les statistiques de visite y fonctionnent aussi.
 
+### Page restée ouverte : rechargée après une mise à jour (05/12/2026)
+
+La page /club/ contient la liste de ses documents et images ; chaque document, lui, est relu en ligne à son
+ouverture. Une page restée ouverte (application en arrière-plan, onglet gardé) depuis une mise à jour plus
+ancienne montrait donc une feuille de match saisie entre-temps, mais pas son image (cas de Vaires 3 le 05/12 :
+résultat pas encore saisi à la mise à jour de 02 h 17, saisi à celle de 08 h 29). Désormais `club/maj.json` (et
+`v2/maj.json`) donnent, en clair, la date de la mise à jour en ligne : quand elle est plus récente, la page se
+recharge au retour sur l'application ou en changeant de vue (même adresse, sans redemander le mot de passe), une
+seule fois par mise à jour ; sinon (vérification toutes les 10 minutes) un bandeau « Mise à jour plus récente en
+ligne · Recharger » s'affiche.
+
 ## Copie sur Cloudflare Pages (gratuit : 500 mises en ligne par mois)
 
 La même copie que Netlify (accueil public, /club/, /gg/) part aussi sur Cloudflare Pages, à une

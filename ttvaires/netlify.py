@@ -234,6 +234,9 @@ def espace_club(site, club, cle_site, cle_club):
                           + [{"chemin": chemin, "titre": titre} for chemin, (titre, _) in PAGES_FIXES.items()]}
     js = json.dumps(donnees, ensure_ascii=False).replace("<", "\\u003c")
     (club / "index.html").write_text(GABARIT_CLUB.read_text(encoding="utf-8").replace("__DONNEES_JSON__", js), encoding="utf-8")
+    # Date de la mise à jour, en clair (aucune donnée de joueur) : une page /club/ restée ouverte (application en
+    # arrière-plan) la relit et se recharge si une mise à jour plus récente est en ligne (05/12/2026)
+    (club / "maj.json").write_text(json.dumps({"maj": donnees["maj"]}), encoding="utf-8")
 
 
 def code_goatcounter(valeur):

@@ -726,6 +726,37 @@ async function toutTelecharger(liste, bouton, archive = null) {
 }
 window.addEventListener("hashchange", route);
 
+/* Page restée ouverte (application en arrière-plan, onglet gardé) : la liste des documents et des images est celle
+   de son chargement, alors que chaque document est relu en ligne à son ouverture. 05/12/2026 : feuille de match
+   d'une équipe saisie entre deux mises à jour, visible, mais pas son image. maj.json donne la date de la mise à jour
+   en ligne : plus récente, la page se recharge au retour sur l'application ou en changeant de vue (même adresse,
+   clé gardée), sinon un bandeau propose de la recharger. */
+let derniereVerif = 0;
+async function verifierMaj(recharger) {
+  if (!D.maj || Date.now() - derniereVerif < 30000) return;
+  derniereVerif = Date.now();
+  try {
+    const r = await fetch(`maj.json?t=${Date.now()}`, { cache: "no-store" });
+    if (!r.ok) return;
+    const { maj } = await r.json();
+    if (!maj || !(new Date(maj) > new Date(D.maj))) return;
+    // Une seule fois par mise à jour (page encore ancienne au rechargement : le bandeau, pas une boucle)
+    let deja = null;
+    try { deja = sessionStorage.getItem("cvtt-club-recharge"); } catch (e) { /* rien */ }
+    if (recharger && lire(CLE) && deja !== maj) {
+      try { sessionStorage.setItem("cvtt-club-recharge", maj); } catch (e) { /* rien */ }
+      location.reload(); return;
+    }
+    if (document.getElementById("maj-en-ligne")) return;
+    document.body.insertAdjacentHTML("afterbegin", `<div id="maj-en-ligne" role="status" style="position:sticky;top:0;z-index:50;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:10px 14px;background:#fff4d6;color:#6b4500;font-weight:600">
+      Mise à jour plus récente en ligne (${esc(quand(maj))}). <button type="button" onclick="location.reload()" style="font:inherit;padding:6px 12px;border-radius:10px;border:1px solid #c99a2e;background:#fff;color:#6b4500;cursor:pointer">Recharger</button></div>`);
+  } catch (e) { /* hors connexion : la page garde ce qu'elle a */ }
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") verifierMaj(true); });
+window.addEventListener("pageshow", (ev) => { if (ev.persisted) verifierMaj(true); });
+window.addEventListener("hashchange", () => verifierMaj(true));
+setInterval(() => { if (document.visibilityState === "visible") verifierMaj(false); }, 10 * 60 * 1000);
+
 /* Clé déjà mémorisée sur cet appareil : on entre directement. */
 (async () => {
   const memo = lire(CLE);

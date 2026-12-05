@@ -134,6 +134,8 @@ def construire(site, dossier, cle_site, cle_club, club_index=None):
             cible.write_text(texte, encoding="utf-8")
         else:
             shutil.copyfile(f, cible)
+    # Date de la mise à jour, en clair : une page de la v2 restée ouverte se recharge quand une plus récente est en ligne
+    (dossier / "maj.json").write_text(json.dumps({"maj": maj}), encoding="utf-8")
     (dossier / "icones").mkdir(parents=True, exist_ok=True)
     for taille in (180, 192, 512):
         (dossier / "icones" / f"icone-{taille}.png").write_bytes(icone(taille))

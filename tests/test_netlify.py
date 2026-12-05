@@ -1,6 +1,7 @@
 """Copie du site sur Netlify : accueil public (adversaires), /gg/ chiffré, envoi par l'API Netlify."""
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -362,3 +363,21 @@ console.log(JSON.stringify(envois));
     sortie = json.loads(subprocess.run([node, "-e", essai], capture_output=True, text=True, check=True).stdout)
     assert sortie == [["onglet", {"espace": "77", "onglet": "joueurs"}], ["mois", {"espace": "cal", "mois": "2026-12"}],
                       ["telechargement", {"espace": "club", "fichier": "resultats_vaires.xlsx"}]]
+
+
+def test_page_club_et_v2_restees_ouvertes_se_rechargent_apres_une_mise_a_jour(tmp_path):
+    """05/12/2026 : une page /club/ restée ouverte depuis la nuit montrait la feuille de match d'une équipe saisie entre
+    deux mises à jour (relue en ligne) mais pas son image (liste gardée dans la page). maj.json (en clair, la date de la
+    mise à jour) permet à la page, et à la v2, de se recharger quand une mise à jour plus récente est en ligne."""
+    _crypto()
+    dossier = netlify.construire(_site(tmp_path), tmp_path / "netlify", "secret", "", "mdp-du-club")
+    page = (dossier / "club" / "index.html").read_text(encoding="utf-8")
+    donnees = json.loads(page.split('<script id="donnees" type="application/json">')[1].split("</script>")[0])
+    assert json.loads((dossier / "club" / "maj.json").read_text(encoding="utf-8")) == {"maj": donnees["maj"]} and donnees["maj"]
+    for texte in ("async function verifierMaj(recharger)", "maj.json?t=", '"visibilitychange"', "location.reload()",
+                  "Mise à jour plus récente en ligne"):
+        assert texte in page, texte
+    if (dossier / "v2").exists():
+        assert json.loads((dossier / "v2" / "maj.json").read_text(encoding="utf-8")) == {"maj": donnees["maj"]}
+    commun = (Path(__file__).resolve().parent.parent / "ttvaires" / "v2" / "commun.js").read_text(encoding="utf-8")
+    assert "async function verifierMaj(recharger)" in commun and "${RACINE}maj.json?t=" in commun
