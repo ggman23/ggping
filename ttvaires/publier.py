@@ -51,7 +51,7 @@ PUBLIES = {
 
 # Images à partager rangées à part (et non avec la page qui les produit)
 GROUPES_A_PART = {"recap_": "récapitulatif", "programme_": "programme", "paris_": "paris", "jeunes_": "jeunes", "classements_": "classements",
-                  "progression_": "progression", "preregionale_": "pré-régionale"}
+                  "progression_": "progression", "preregionale_": "pré-régionale", "montees_": "pré-régionale"}
 
 
 class ErreurPublication(Exception):

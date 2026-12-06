@@ -1502,3 +1502,113 @@ def _image_niveau_pr(lignes_niveau, donnees, dossier, virtuel):
     nom, titre = (("preregionale_virtuel_V1.png", "Pré-régionale : le niveau en points virtuels") if virtuel
                   else ("preregionale_V1.png", "Pré-régionale : le niveau en phase 2"))
     return (_enregistrer(img.image(), dossier, nom), titre)
+
+
+# ---------------------------------------------------------------------------
+# Montées et descentes de tous les clubs du 77 (06/12/2026) : la division de chaque équipe, colorée selon son devenir
+# ---------------------------------------------------------------------------
+
+DEVENIRS_COULEURS = {"monte": ("#1e9e4a", "#ffffff"), "bien_parti": ("#9fdcaf", "#0b3d1c"), "peut_monter": ("#dcf3b8", "#2d4a0c"),
+                     "ouvert": (("#dcf3b8", "#ffa94d"), "#3a2a00"), "maintien": ("#ffe066", "#4a3b00"),
+                     "risque": ("#ffa94d", "#4a2500"), "descend": ("#e03131", "#ffffff"), "inconnu": ("#e9ecef", DOUX)}
+LEGENDE_DEVENIRS = [("monte", "Sûr de monter"), ("bien_parti", "En tête"), ("peut_monter", "Peut monter"),
+                    ("ouvert", "Monter ou descendre"), ("maintien", "Maintien assuré"), ("risque", "Maintien pas sûr"),
+                    ("descend", "Sûr de descendre")]
+
+
+def _clubs_montees(donnees, feminin):
+    """[(club, {numéro: équipe})] des clubs qui ont des équipes (masculines ou féminines), la meilleure division d'abord."""
+    from .departement import rang_niveau
+    res = []
+    for c in donnees.get("clubs", []):
+        eqs = {e["numero"]: e for e in c.get("equipes", []) if bool(e.get("feminin")) == feminin and e.get("numero")}
+        if eqs:
+            res.append((c, eqs))
+    return sorted(res, key=lambda x: (min(rang_niveau(e.get("niveau") or "") for e in x[1].values()), -len(x[1]), x[0]["nom"]))
+
+
+def _case_devenir(d, x, y, w, h, devenir):
+    fond, _ = DEVENIRS_COULEURS.get(devenir, DEVENIRS_COULEURS["inconnu"])
+    if isinstance(fond, tuple):  # peut monter ou descendre : deux couleurs en diagonale
+        d.polygon([(x * S, y * S), ((x + w) * S, y * S), (x * S, (y + h) * S)], fill=fond[0])
+        d.polygon([((x + w) * S, y * S), ((x + w) * S, (y + h) * S), (x * S, (y + h) * S)], fill=fond[1])
+    else:
+        d.rectangle([x * S, y * S, (x + w) * S, (y + h) * S], fill=fond)
+
+
+def _dessin_montees(clubs, donnees, feminin):
+    nb = max(max(eqs) for _, eqs in clubs)
+    nom_l = 236 if nb > 4 else 360
+    case = min(110, (LARGEUR - 2 * MARGE - nom_l) / nb)
+    h_ligne, h_tete = 38, 34
+    img = Rendu()
+    img.titre("Clubs du 77 · montées et descentes" + (" · femmes" if feminin else ""),
+              f"Ce qui attend chaque équipe à la fin de la phase · {_genere(donnees)}")
+
+    # Légende : une case colorée par devenir
+    legende = [(k, t) for k, t in LEGENDE_DEVENIRS]
+    lignes_leg, ligne, x = [], [], MARGE
+    for k, t in legende:
+        w = 30 + largeur_texte(t, 17) + 18
+        if x + w > LARGEUR - MARGE and ligne:
+            lignes_leg.append(ligne)
+            ligne, x = [], MARGE
+        ligne.append((k, t, x))
+        x += w
+    lignes_leg.append(ligne)
+
+    def dessiner_legende(d, im, y):
+        for i, l in enumerate(lignes_leg):
+            for k, t, x0 in l:
+                yy = y + 8 + i * 28
+                _case_devenir(d, x0, yy, 22, 18, k)
+                d.rectangle([x0 * S, yy * S, (x0 + 22) * S, (yy + 18) * S], outline=BORD, width=S)
+                d.text(((x0 + 28) * S, (yy - 1) * S), t, font=police(17), fill=NOIR)
+    img.elements.append((14 + 28 * len(lignes_leg), dessiner_legende))
+
+    def dessiner_grille(d, im, y):
+        x0 = MARGE
+        d.rectangle([x0 * S, y * S, (x0 + nom_l + case * nb) * S, (y + h_tete) * S], fill=ENTETE)
+        _texte_aligne(d, "Club", TAILLE_ENTETE, True, x0, nom_l, y + 7, "g", NOIR)
+        for n in range(1, nb + 1):
+            t, tl = ajuster(str(n), case - 2, TAILLE_ENTETE, True)
+            _texte_aligne(d, t, tl, True, x0 + nom_l + (n - 1) * case, case, y + 7, "c", NOIR)
+        yy = y + h_tete
+        for i, (c, eqs) in enumerate(clubs):
+            fond_nom = VAIRES_FOND if c.get("vaires") else (ZEBRE if i % 2 else None)
+            if fond_nom:
+                d.rectangle([x0 * S, yy * S, (x0 + nom_l) * S, (yy + h_ligne) * S], fill=fond_nom)
+            t, tl = ajuster(c.get("court") or c["nom"], nom_l - 12, 19, True)
+            _texte_aligne(d, t, tl, True, x0, nom_l, yy + (h_ligne - tl * 1.15) / 2, "g", NOIR)
+            for n in range(1, nb + 1):
+                x = x0 + nom_l + (n - 1) * case
+                e = eqs.get(n)
+                if e:
+                    _case_devenir(d, x + 1, yy + 1, case - 2, h_ligne - 2, e.get("devenir") or "inconnu")
+                    _, couleur = DEVENIRS_COULEURS.get(e.get("devenir") or "inconnu", DEVENIRS_COULEURS["inconnu"])
+                    t, tl = ajuster(e.get("niveau") or "?", case - 4, 18, True)
+                    _texte_aligne(d, t, tl, True, x, case, yy + (h_ligne - tl * 1.15) / 2, "c", couleur)
+            d.line([x0 * S, (yy + h_ligne) * S, (x0 + nom_l + case * nb) * S, (yy + h_ligne) * S], fill=BORD, width=S)
+            yy += h_ligne
+        for n in range(nb + 1):  # traits verticaux entre les équipes
+            x = x0 + nom_l + n * case
+            d.line([x * S, (y + h_tete) * S, x * S, yy * S], fill=BORD, width=S)
+    img.elements.append((h_tete + h_ligne * len(clubs) + 4, dessiner_grille))
+    img.pied("Chaque case : la division de l'équipe n° 1, 2, 3… du club. D'après le classement du moment et les points encore "
+             "possibles ; règlement du comité 77 (1er monte, dernier descend), une estimation en régionale et en nationale.")
+    return img.image()
+
+
+def image_montees(donnees, dossier):
+    """Images pour téléphone du tableau des montées et descentes de tous les clubs du 77 (montees.py) : une pour les
+    équipes masculines (jusqu'à 21 équipes par club : elles tiennent sur la largeur), une pour les équipes féminines."""
+    _nettoyer(dossier, "montees_")
+    if not donnees.get("montees"):
+        return []
+    sorties = []
+    for feminin, nom, titre in ((False, "montees_77.png", "Clubs du 77 : montées et descentes"),
+                                (True, "montees_77_femmes.png", "Clubs du 77 : montées et descentes des équipes féminines")):
+        clubs = _clubs_montees(donnees, feminin)
+        if clubs:
+            sorties.append((_enregistrer(_dessin_montees(clubs, donnees, feminin), dossier, nom), titre))
+    return sorties

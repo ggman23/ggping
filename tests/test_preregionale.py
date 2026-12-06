@@ -131,7 +131,7 @@ def test_onglet_de_la_page_77_et_de_la_v2():
     page = (racine / "gabarit_77.html").read_text(encoding="utf-8")
     for texte in ('data-vue="preregionale"', "function vuePreregionale()", "Le niveau en pré-régionale (phase 2)", "Poule par poule",
                   "Composition type (les", "Compositions, journée par journée", 'id="pr-poule"', "data-pr-equipe", 'class="niveau-pr"',
-                  "preregionale: vuePreregionale", '<span class="court">Pré-rég.</span>', '(l[cClts] || []).join("-")', "l.court || l.nom"):
+                  "preregionale: vuePreregionale", '<a href="#preregionale" data-vue="preregionale">Phase 2</a>', '(l[cClts] || []).join("-")', "l.court || l.nom"):
         assert texte in page, texte
     v2 = (racine / "v2" / "77" / "index.html").read_text(encoding="utf-8")
     for texte in ("function preregionale(d)", "function poulePR(d, id)", "function equipePR(d, cle)", "tableau niveau-pr",
@@ -227,3 +227,53 @@ def test_rang_et_division_en_couleur():
     v2 = (racine / "v2" / "77" / "index.html").read_text(encoding="utf-8")
     for texte in ('class="div-pr ${l.niveau === "PR" ? "pr" : "d1"}"', "SYMBOLES_STATUTS", "${i + 1}</td>"):
         assert texte in v2, texte
+
+
+def _lignes(points, joues=6):
+    return [{"libelle": f"E{i}", "rang": i, "points": p, "joues": joues} for i, p in enumerate(points, 1)]
+
+
+def test_montees_et_descentes_de_tous_les_clubs():
+    """06/12/2026 : devenir de chaque équipe d'après le classement de sa poule (une journée à jouer : 1 à 3 points)."""
+    from ttvaires import montees
+    dv = montees.devenirs(_lignes([18, 15, 12, 11, 11, 10, 9, 6]))
+    assert dv == {"E1": "monte", "E2": "maintien", "E3": "maintien", "E4": "maintien", "E5": "maintien", "E6": "maintien",
+                  "E7": "maintien", "E8": "descend"}
+    dv = montees.devenirs(_lignes([18, 16, 14, 11, 11, 10, 9, 8]))
+    # E6 (10 points) peut encore finir à égalité avec la dernière (8 + 3 = 10 + 1) : maintien pas sûr
+    assert (dv["E1"], dv["E2"], dv["E3"], dv["E5"], dv["E6"], dv["E7"], dv["E8"]) == (
+        "bien_parti", "peut_monter", "maintien", "maintien", "risque", "risque", "risque")
+    # Poule serrée : la 2e peut encore monter ou descendre
+    dv = montees.devenirs(_lignes([12, 11, 11, 11, 11, 11, 11, 10]))
+    assert set(dv.values()) == {"ouvert"}   # tout le monde peut encore finir premier ou dernier
+    # Division la plus basse : pas de descente
+    dv = montees.devenirs(_lignes([18, 15, 12, 11, 11, 10, 9, 6]), a_division_inferieure=False)
+    assert dv["E8"] == "maintien" and dv["E1"] == "monte"
+    # Phase finie : le classement compte ; pas encore joué : inconnu
+    dv = montees.devenirs(_lignes([21, 18, 15, 14, 12, 11, 10, 8], joues=7))
+    assert (dv["E1"], dv["E2"], dv["E7"], dv["E8"]) == ("monte", "maintien", "risque", "descend")
+    assert set(montees.devenirs(_lignes([0] * 8, joues=0)).values()) == {"inconnu"}
+
+
+def test_tableau_et_images_des_montees(tmp_path):
+    from pathlib import Path
+    from ttvaires import fftt, images, publier
+    assert [fftt.division_courte(x) for x in ("PN Messieurs phase 1", "PRE REG D Phase 1 77/94")] == ["PN", "PR"]
+    clubs = [{"nom": "ALPHA TENNIS DE TABLE", "court": "ALPHA TT", "numero": "1", "equipes": [
+                 {"numero": 1, "feminin": False, "niveau": "R3", "devenir": "bien_parti"}, {"numero": 2, "feminin": False, "niveau": "D1", "devenir": "ouvert"},
+                 {"numero": 1, "feminin": True, "niveau": "D1", "devenir": "maintien"}]},
+             {"nom": "CVTT VAIRES", "court": "CVTT VAIRES", "numero": "2", "vaires": True, "equipes": [
+                 {"numero": n, "feminin": False, "niveau": f"D{n}", "devenir": "descend"} for n in range(1, 22)]}]
+    r = images.image_montees({"genere_le": "2026-12-06T10:00", "montees": True, "clubs": clubs}, tmp_path)
+    assert [(c.name, t) for c, t in r] == [("montees_77.png", "Clubs du 77 : montées et descentes"),
+                                          ("montees_77_femmes.png", "Clubs du 77 : montées et descentes des équipes féminines")]
+    assert [c["nom"] for c, _ in images._clubs_montees({"clubs": clubs}, False)] == ["ALPHA TENNIS DE TABLE", "CVTT VAIRES"]   # R3 avant D1
+    assert images.image_montees({"montees": False, "clubs": clubs}, tmp_path) == [] and publier.GROUPES_A_PART["montees_"] == "pré-régionale"
+    racine = Path(__file__).resolve().parent.parent / "ttvaires"
+    page = (racine / "gabarit_77.html").read_text(encoding="utf-8")
+    for texte in ("function vueMontees()", "montees: vueMontees", 'const ONGLET_DE = { montees: "preregionale" }', "data-m-sexe", ".dev-ouvert",
+                  '<a href="#preregionale" data-vue="preregionale">Phase 2</a>', 'sousVues("montees")'):
+        assert texte in page, texte
+    v2 = (racine / "v2" / "77" / "index.html").read_text(encoding="utf-8")
+    assert "function montees(d)" in v2 and 'h.startsWith("montees")' in v2 and "data-ms" in v2
+    assert '["montees", "Montées", "77/#montees"]' in (racine / "v2" / "commun.js").read_text(encoding="utf-8")

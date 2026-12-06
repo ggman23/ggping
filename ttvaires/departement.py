@@ -361,6 +361,12 @@ def virtuels_des_joueurs(client, licences, points_mensuels, aujourdhui, a_relire
                  "seuils": list(mensuel.SEUILS), "fiabilite": [fiabilite[k] for k in range(4)], "fiabilite_gris": gris}
 
 
+def _nom_court_club(nom):
+    """Nom d'un club sur une ligne de téléphone (tableau des montées et descentes) : « TENNIS DE TABLE » → « TT »..."""
+    from .preregionale import nom_court
+    return nom_court(nom, 18)
+
+
 def force_des_equipes(equipes, joueurs):
     """Force estimée de chaque équipe (moyenne des points des joueurs que son numéro lui donne dans le
     club) : {(nom de l'équipe, féminine ?): {"force", "nb"}}."""
@@ -423,6 +429,13 @@ def recuperer_departement(client, numero_club="08770250", aujourdhui=None, dossi
     except Exception as e:  # noqa: BLE001
         print(f"::warning::Pré-régionale : compositions non lues ({type(e).__name__} : {e})", flush=True)
         phase2 = None
+    # Montées et descentes de tous les clubs du 77 (06/12/2026) : classement de chaque poule, devenir de chaque équipe
+    try:
+        from .montees import analyser as montees_et_descentes
+        devenirs = montees_et_descentes(client, poules, rang_niveau, aujourdhui)
+    except Exception as e:  # noqa: BLE001
+        print(f"::warning::Montées et descentes : classements non lus ({type(e).__name__} : {e})", flush=True)
+        devenirs = {}
 
     sortie, sans_liste = [], []
     for num, club in sorted(clubs.items(), key=lambda x: x[1]["nom"]):
@@ -433,9 +446,10 @@ def recuperer_departement(client, numero_club="08770250", aujourdhui=None, dossi
         forces = force_des_equipes(eqs, joueurs or [])
         niveaux = Counter(("F:" if e["feminin"] else "") + (e["niveau"] or "?") for e in eqs)
         sortie.append({
-            "numero": num, "nom": club["nom"], "vaires": num == numero_club,
+            "numero": num, "nom": club["nom"], "court": _nom_court_club(club["nom"]), "vaires": num == numero_club,
             "date_liste": datetime.fromtimestamp(listes[num][1]).isoformat(timespec="minutes") if num in listes else None,
-            "equipes": [{**e, **forces[(e["nom"], e["feminin"])]} for e in eqs], "niveaux": dict(niveaux),
+            "equipes": [{**e, **forces[(e["nom"], e["feminin"])], **devenirs.get((e["poule"], e["nom"]), {})} for e in eqs],
+            "niveaux": dict(niveaux),
             "meilleur_niveau": min((e["niveau"] for e in eqs if not e["feminin"]), key=rang_niveau, default=None),
             # Joueurs : [points mensuels, sexe, catégorie précise, loisir, « NOM Prénom »], et pour un joueur dont
             # les parties sont connues [virtuels, points gagnés depuis le début de la phase, victoires, défaites,
@@ -465,7 +479,7 @@ def recuperer_departement(client, numero_club="08770250", aujourdhui=None, dossi
     return {"genere_le": datetime.now().isoformat(timespec="minutes"), "saison": saison, "phase": phase,
             "departement": DEPARTEMENT, "club": numero_club, "clubs": sortie, "poules": poules_sortie,
             "categories": CATEGORIES, "ordre_niveaux": ORDRE_NIVEAUX, "joueurs_par_equipe": JOUEURS_PAR_EQUIPE,
-            "debut_phase": debut, "virtuels": controle_virt, "preregionale": phase2,
+            "debut_phase": debut, "virtuels": controle_virt, "preregionale": phase2, "montees": bool(devenirs),
             "controle": {"clubs": len(sortie), "sans_liste": sans_liste, "listes_reportees": reportees}}
 
 

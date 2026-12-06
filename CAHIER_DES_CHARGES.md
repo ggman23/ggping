@@ -16,6 +16,9 @@ adversaires des 7 équipes du **CVTT Vaires** (club FFTT n° **08770250**) et g�
 
 ## À faire (noté le 03/12/2026)
 
+- **Montées et descentes de tous les clubs du 77** (fait le 06/12 : onglet Phase 2 de /77/, v2, images) : à vérifier
+  après la prochaine mise à jour « Clubs du 77 » (première lecture des feuilles de match de toutes les poules) ; règles
+  de montée et de descente des divisions régionales et nationales à préciser (aujourd'hui : comme le comité 77).
 - **Onglet « Pré-régionale »** (fait le 06/12, page /77/ et v2) : compositions des équipes de pré-régionale et de D1
   des autres poules, comparées à Vaires 1 (voir PUBLICATION.md). À vérifier après la prochaine mise à jour « Clubs du
   77 » ou « Tout » (premières vraies données). Montées et descentes : article 5.1 du règlement du comité 77 (envoyé

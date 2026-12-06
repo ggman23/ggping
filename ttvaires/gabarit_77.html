@@ -125,6 +125,23 @@ th .estim { display: block; font-size: 11px; font-weight: 500; color: var(--doux
 .lien { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; }
 /* Pré-régionale (06/12/2026) : équipes de PR et de D1, compositions alignées */
 .onglets .court { display: none; }
+/* Phase 2 : deux vues (pré-régionale ; montées et descentes de tous les clubs) */
+.sous-vues { display: flex; gap: 6px; margin: 0 0 12px; flex-wrap: wrap; }
+.sous-vues a { padding: 6px 12px; border-radius: 99px; border: 1px solid var(--bord); text-decoration: none; color: var(--texte); background: var(--surface); font-size: 14px; }
+.sous-vues a[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: var(--surface); font-weight: 600; }
+table.montees { width: auto; border-collapse: separate; border-spacing: 0; font-size: 12.5px; }
+table.montees th, table.montees td { padding: 0; border-bottom: 1px solid var(--bord); border-right: 1px solid var(--bord); text-align: center; }
+table.montees thead th { padding: 4px 2px; }
+table.montees .m-club { position: sticky; left: 0; z-index: 1; background: var(--surface); text-align: left; padding: 4px 6px; max-width: 36vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+table.montees tr.vaires .m-club { background: var(--vaires-fond); }
+table.montees td.m-cel { min-width: 30px; height: 26px; font-weight: 700; }
+.dev-monte { background: #1e9e4a; color: #fff; } .dev-bien_parti { background: #9fdcaf; color: #0b3d1c; }
+.dev-peut_monter { background: #dcf3b8; color: #2d4a0c; } .dev-ouvert { background: linear-gradient(135deg, #dcf3b8 50%, #ffa94d 50%); color: #3a2a00; }
+.dev-maintien { background: #ffe066; color: #4a3b00; } .dev-risque { background: #ffa94d; color: #4a2500; }
+.dev-descend { background: #e03131; color: #fff; } .dev-inconnu { background: #e9ecef; color: #5b6576; }
+.legende-dev { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 10px; font-size: 12.5px; }
+.legende-dev span { display: inline-flex; align-items: center; gap: 5px; }
+.legende-dev i { display: inline-block; width: 18px; height: 14px; border-radius: 3px; border: 1px solid var(--bord); }
 .statut-pr { display: inline-block; font-size: 11.5px; font-weight: 650; padding: 0 6px; border-radius: 5px; margin-left: 4px; white-space: nowrap; }
 .statut-pr.monte { background: #dff3e4; color: #1e7b34; } .statut-pr.descend { background: #fde2e1; color: #c62828; }
 .statut-pr.maintien { background: var(--surface2); color: var(--texte); } .statut-pr.indecis { background: var(--att-fond); color: var(--att); }
@@ -187,7 +204,7 @@ td.eq-pr-nom { white-space: normal; min-width: 150px; }
   /* Sept espaces : les liens sur deux lignes de trois (une seule ligne déborderait à 360 px) */
   .espaces { order: 3; flex-basis: 100%; flex-wrap: wrap; gap: 6px; }
   .espaces a { flex: 1 0 30%; padding: 7px 4px; font-size: 13.5px; text-align: center; }
-  /* Les six onglets tiennent sur un écran de téléphone (360 px) : « Pré-rég. » visible sans faire défiler */
+  /* Les six onglets tiennent sur un écran de téléphone (360 px) : « Phase 2 » visible sans faire défiler */
   .onglets { gap: 0; padding: 6px 2px 0; justify-content: space-between; }
   .onglets a { padding: 8px 3px; font-size: 12.5px; }
   .onglets .long { display: none; } .onglets .court { display: inline; }
@@ -215,7 +232,7 @@ td.eq-pr-nom { white-space: normal; min-width: 150px; }
   <a href="#comparer" data-vue="comparer">Comparer</a>
   <a href="#poules" data-vue="poules">Poules</a>
   <a href="#joueurs" data-vue="joueurs">Joueurs</a>
-  <a href="#preregionale" data-vue="preregionale"><span class="long">Pré-régionale</span><span class="court">Pré-rég.</span></a>
+  <a href="#preregionale" data-vue="preregionale">Phase 2</a>
 </nav>
 <main>
   <section class="carte" id="filtres-joueurs" aria-label="Joueurs comptés">
@@ -709,7 +726,7 @@ function ficheEquipePR(e) {
     </div></details>`;
 }
 function vuePreregionale() {
-  if (!PR || !PR.poules.length) return `<section class="carte"><h2>Pré-régionale</h2><p class="vide">Pas encore de données : elles viennent
+  if (!PR || !PR.poules.length) return `${sousVues("preregionale")}<section class="carte"><h2>Pré-régionale</h2><p class="vide">Pas encore de données : elles viennent
     avec la prochaine mise à jour « Clubs du 77 » (ou « Tout »).</p></section>`;
   const avecVirt = (PR.niveau || []).some((l) => l.moy_virt != null), virt = prVirt && avecVirt;
   const [cMoy, cClts] = virt ? ["moy_virt", "clts_virt"] : ["moy", "clts"];
@@ -725,7 +742,7 @@ function vuePreregionale() {
     <td class="eq-pr-nom">${esc(e.nom)}${badgePR({ ...e, poule: p })}</td><td class="n"><b>${e.points}</b></td><td class="n">${e.joues}</td><td class="n">${e.v}</td><td class="n">${e.n}</td><td class="n">${e.d}</td>
     <td class="n">${fr(e.moy_type)}</td></tr>`).join("");
   const options = poules.map((x) => `<option value="${esc(x.id)}"${x === p ? " selected" : ""}>${x.niveau === "PR" ? "Pré-régionale" : "Départementale 1"} · poule ${esc(x.nom || x.id)}${x.vaires ? " (poule de Vaires 1)" : ""}</option>`).join("");
-  return `<section class="carte niveau-carte"><h2>Le niveau en pré-régionale (phase 2)</h2>
+  return `${sousVues("preregionale")}<section class="carte niveau-carte"><h2>Le niveau en pré-régionale (phase 2)</h2>
     ${avecVirt ? `<div class="filtres" style="margin:6px 0 8px"><span class="bascule">${boutPts("virtuels", "Points virtuels")}${boutPts("mensuels", "Points mensuels")}</span></div>` : ""}
     ${niveau.length ? `<div class="defil"><table class="niveau-pr"><tr><th>#</th><th>Équipe</th><th></th><th class="n">Moy.</th><th>Classements</th><th><span class="long">Statut</span></th></tr>${lignes}</table></div>
     <p class="note"><span class="legende-statuts">↑ monte · = maintien · ? indécis · ↓ descend. </span>PR de la phase 1 et D1 qui devraient monter. Moy. et classements : les 4 joueurs les plus alignés, en points ${virt ? "virtuels (le classement officiel de la phase 2)" : "mensuels"}. Monte (PR) : en R3, si la ligue le décide.</p>`
@@ -738,17 +755,52 @@ function vuePreregionale() {
     ${p.equipes.map((e) => ficheEquipePR({ ...e, poule: p })).join("")}</section>`;
 }
 
+/* ---------- Vue « Montées et descentes » (06/12/2026) : tous les clubs du 77, la division de chaque équipe colorée
+   selon ce qui l'attend à la fin de la phase (montees.py : classement de sa poule et points encore possibles) ---------- */
+const DEVENIRS = { monte: "Sûr de monter", bien_parti: "En tête", peut_monter: "Peut monter", ouvert: "Monter ou descendre",
+  maintien: "Maintien assuré", risque: "Maintien pas sûr", descend: "Sûr de descendre" };
+const TITRES_DEVENIRS = { monte: "sûr de monter", bien_parti: "en tête, bien parti pour monter", peut_monter: "peut encore monter",
+  ouvert: "peut encore monter ou descendre", maintien: "maintien assuré", risque: "pas encore sûr de se maintenir", descend: "sûr de descendre",
+  inconnu: "classement pas encore connu" };
+let mSexe = "M";
+const sousVues = (actif) => `<nav class="sous-vues" aria-label="Phase 2">${[["preregionale", "Pré-régionale"], ["montees", "Montées et descentes"]].map(([v, t]) =>
+  `<a href="#${v}"${v === actif ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>`;
+function vueMontees() {
+  if (!D.montees) return `${sousVues("montees")}<section class="carte"><h2>Montées et descentes</h2><p class="vide">Pas encore de données : elles viennent
+    avec la prochaine mise à jour « Clubs du 77 » (ou « Tout »).</p></section>`;
+  const fem = mSexe === "F";
+  const clubs = CLUBS.map((c) => ({ c, eqs: new Map((c.equipes || []).filter((e) => !!e.feminin === fem && e.numero).map((e) => [e.numero, e])) }))
+    .filter((x) => x.eqs.size)
+    .sort((a, b) => Math.min(...[...a.eqs.values()].map((e) => rangNiveau(e.niveau))) - Math.min(...[...b.eqs.values()].map((e) => rangNiveau(e.niveau)))
+      || b.eqs.size - a.eqs.size || a.c.nom.localeCompare(b.c.nom));
+  const nb = Math.max(1, ...clubs.map((x) => Math.max(...x.eqs.keys())));
+  const cols = Array.from({ length: nb }, (_, i) => i + 1);
+  const lignes = clubs.map(({ c, eqs }) => `<tr class="${c.vaires ? "vaires" : ""}"><th class="m-club" scope="row"><button type="button" class="nom" data-club="${esc(c.numero)}" title="${esc(c.nom)}">${esc(c.court || c.nom)}</button></th>
+    ${cols.map((n) => { const e = eqs.get(n); if (!e) return "<td></td>"; const dv = e.devenir || "inconnu";
+      return `<td class="m-cel dev-${dv}" title="${esc(`${e.nom} · ${e.division || ""}${e.rang ? ` · ${rangTxt(e.rang)}${e.points != null ? ` (${e.points} pts)` : ""}` : ""} · ${TITRES_DEVENIRS[dv]}`)}">${esc(e.niveau || "?")}</td>`; }).join("")}</tr>`).join("");
+  const bout = (v, t) => `<button type="button" data-m-sexe="${v}" aria-pressed="${mSexe === v}">${t}</button>`;
+  return `${sousVues("montees")}<section class="carte"><h2>Montées et descentes${fem ? " · femmes" : ""}</h2>
+    <div class="filtres" style="margin:6px 0 8px"><span class="bascule">${bout("M", "Hommes")}${bout("F", "Femmes")}</span></div>
+    <div class="legende-dev">${Object.entries(DEVENIRS).map(([k, t]) => `<span><i class="dev-${k}"></i>${t}</span>`).join("")}</div>
+    <div class="defil"><table class="montees"><thead><tr><th class="m-club">Club</th>${cols.map((n) => `<th>${n}</th>`).join("")}</tr></thead><tbody>${lignes}</tbody></table></div>
+    <p class="note">Chaque case : la division de l'équipe n° 1, 2, 3… du club (touche-la pour son classement). D'après le classement du moment et les points
+      encore possibles ; règlement du comité 77 (le 1er monte, le dernier descend), une estimation en régionale et en nationale.</p></section>`;
+}
+
 /* ---------- Affichage et évènements ---------- */
-const VUES = { clubs: vueClubs, classements: vueClassements, comparer: vueComparer, poules: vuePoules, joueurs: vueJoueurs, preregionale: vuePreregionale };
+const VUES = { clubs: vueClubs, classements: vueClassements, comparer: vueComparer, poules: vuePoules, joueurs: vueJoueurs, preregionale: vuePreregionale,
+  montees: vueMontees };
+const ONGLET_DE = { montees: "preregionale" };  // la vue « Montées et descentes » est dans l'onglet Phase 2
 let vue = "clubs", vueComptee = null;
-const NOMS_VUES = { clubs: "Clubs", classements: "Classements", comparer: "Comparer", poules: "Poules", joueurs: "Joueurs", preregionale: "Pré-régionale" };
+const NOMS_VUES = { clubs: "Clubs", classements: "Classements", comparer: "Comparer", poules: "Poules", joueurs: "Joueurs", preregionale: "Pré-régionale",
+  montees: "Montées et descentes" };
 function afficher() {
   const h = location.hash.slice(1);
   vue = VUES[h] ? h : (VUES[lire("77-vue")] ? lire("77-vue") : "clubs");
   ecrire("77-vue", vue);
   if (vue !== vueComptee) { vueComptee = vue; compterAction("onglet", vue, `onglet ${NOMS_VUES[vue]}`); }  // pas à chaque filtre
-  document.querySelectorAll(".onglets a").forEach((a) => a.setAttribute("aria-current", a.dataset.vue === vue ? "page" : "false"));
-  document.getElementById("filtres-joueurs").hidden = vue === "poules" || vue === "joueurs" || vue === "preregionale";
+  document.querySelectorAll(".onglets a").forEach((a) => a.setAttribute("aria-current", a.dataset.vue === (ONGLET_DE[vue] || vue) ? "page" : "false"));
+  document.getElementById("filtres-joueurs").hidden = ["poules", "joueurs", "preregionale", "montees"].includes(vue);
   document.getElementById("vue").innerHTML = VUES[vue]();
   const r = document.getElementById("recherche");
   if (r) r.addEventListener("input", () => { recherche = r.value; const pos = r.selectionStart; afficher(); const n = document.getElementById("recherche"); n.focus(); n.setSelectionRange(pos, pos); });
@@ -757,6 +809,8 @@ function afficher() {
 }
 document.getElementById("vue").addEventListener("click", (ev) => {
   if (ev.target.closest("[data-tout-compter]")) { filtre = PAR_DEFAUT(); changer(); return; }
+  const ms = ev.target.closest("[data-m-sexe]");
+  if (ms) { mSexe = ms.dataset.mSexe; compterAction("filtre", `montees-${mSexe}`, `Montées et descentes : ${ms.textContent.trim()}`); afficher(); return; }
   const pp = ev.target.closest("[data-pr-points]");
   if (pp) { prVirt = pp.dataset.prPoints === "virtuels"; ecrire("77-pr-points", pp.dataset.prPoints); compterAction("filtre", `preregionale-${pp.dataset.prPoints}`, `Pré-régionale : ${pp.textContent.trim()}`); afficher(); return; }
   const pe = ev.target.closest("[data-pr-equipe]");

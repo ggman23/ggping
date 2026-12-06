@@ -1,0 +1,104 @@
+"""Montées et descentes de tous les clubs du 77 (06/12/2026) : pour chaque club, la division de chacune de ses équipes
+et ce qui l'attend à la fin de la phase, d'après le classement de sa poule et les points encore possibles.
+
+Demande : « un tableau récapitulatif de tous les clubs du 77, de voir dans quelles divisions sont leurs équipes (de 1 à
+20 équipes : Lognes en a beaucoup), et de voir à l'instant T ce qui va se passer pour eux : vert clair, bien parti pour
+monter ; vert plein, sûr de monter ; jaune, ne peut plus monter mais sûr de se maintenir ; rouge, sûr de descendre ;
+orange, pas encore sûr de se maintenir » ; plus une image pour téléphone, et une pour les équipes féminines.
+
+Classement de chaque poule où joue un club du 77 (departement.equipes_et_poules) : ses rencontres et leurs résultats
+(API de la FFTT : les scores de la liste des rencontres quand elle les donne, sinon la feuille de match, gardée en
+cache une fois la rencontre passée), puis adversaires.classement_poule.
+
+Devenir d'une équipe (chaque rencontre à jouer rapporte de 1 à 3 points ; une égalité possible compte comme possible,
+le départage n'est pas simulé) : le règlement du comité 77 (article 5.1 : le 1er de chaque poule monte, le dernier
+descend s'il existe une division en dessous, d'autres descentes selon les montées) sert pour toutes les divisions ;
+en régionale et en nationale, le nombre de montées et de descentes peut être différent : c'est une estimation.
+"""
+
+from datetime import date
+
+from . import fftt
+from .reseau import JOUR, ErreurReseau
+
+# Du meilleur au moins bon : sûr de monter, en tête (pas encore sûr), peut encore monter, peut monter ou descendre,
+# maintien assuré, pas encore sûr du maintien, sûr de descendre ; inconnu : pas de classement.
+DEVENIRS = {"monte": "sûr de monter", "bien_parti": "en tête, bien parti pour monter", "peut_monter": "peut encore monter",
+            "ouvert": "peut encore monter ou descendre", "maintien": "maintien assuré", "risque": "pas encore sûr de se maintenir",
+            "descend": "sûr de descendre", "inconnu": "classement pas encore connu"}
+
+
+def devenirs(lignes, a_division_inferieure=True):
+    """{nom de l'équipe: devenir} d'après le classement d'une poule (adversaires.classement_poule : rang, points, joues)."""
+    n = len(lignes)
+    total = n - 1 if n % 2 == 0 else n          # journées de la phase (une exempte par journée si nombre impair)
+    restes = {e["libelle"]: max(0, total - (e.get("joues") or 0)) for e in lignes}
+    fini = not any(restes.values())
+    bornes = {e["libelle"]: ((e.get("points") or 0) + restes[e["libelle"]], (e.get("points") or 0) + 3 * restes[e["libelle"]])
+              for e in lignes}
+    res = {}
+    for a in lignes:
+        autres = [b for b in lignes if b is not a]
+        if not a.get("joues") and not fini:
+            res[a["libelle"]] = "inconnu"
+            continue
+        if fini:  # classement définitif (départage compris)
+            dessous = sum(1 for b in autres if (b.get("rang") or 0) > (a.get("rang") or 0))
+            dessus = sum(1 for b in autres if (b.get("rang") or 0) < (a.get("rang") or 0))
+        else:
+            dessous = sum(1 for b in autres if bornes[b["libelle"]][1] < bornes[a["libelle"]][0])   # derrière à coup sûr
+            dessus = sum(1 for b in autres if bornes[b["libelle"]][0] > bornes[a["libelle"]][1])    # devant à coup sûr
+        sur_premier, peut_premier = dessous == n - 1, dessus == 0
+        sur_dernier = a_division_inferieure and dessus == n - 1
+        # risque : peut encore finir dernière, ou finira avant-dernière (d'autres descentes selon les montées)
+        risque = a_division_inferieure and (dessous == 0 or (dessous == 1 and dessus == n - 2))
+        res[a["libelle"]] = ("monte" if sur_premier else "descend" if sur_dernier else "ouvert" if peut_premier and risque
+                             else "bien_parti" if a.get("rang") == 1 else "peut_monter" if peut_premier
+                             else "risque" if risque else "maintien")
+    return res
+
+
+def classements(client, poules, aujourdhui=None):
+    """Classement de chaque poule (adversaires.classement_poule) : {id de poule: lignes}. Les scores de la liste des
+    rencontres servent quand elle les donne ; sinon la feuille de match de chaque rencontre jouée."""
+    from .adversaires import classement_poule
+
+    aujourdhui = aujourdhui or date.today()
+    rencontres, infos, erreurs = {}, {}, 0
+    for p in poules:
+        try:
+            rencontres[p["id"]] = fftt.rencontres_poule(client, p["id"], ttl=JOUR)
+            infos[p["id"]] = fftt.lire(client, f"/pools/{p['id']}", ttl=7 * JOUR)
+        except ErreurReseau as e:
+            print(f"  ! poule {p['id']} : {e}", flush=True)
+            erreurs += 1
+    toutes = [r for rs in rencontres.values() for r in rs]
+    dans_la_liste = {r["id"]: r for r in toutes if r.get("homeGamePoints") is not None and r.get("homePoints") is not None}
+    a_lire = [r for r in toutes if r["id"] not in dans_la_liste]
+    detail = {**fftt.details(client, a_lire, aujourdhui.isoformat()), **dans_la_liste} if a_lire else dict(dans_la_liste)
+    print(f"  montées et descentes : {len(rencontres)} poules, {len(toutes)} rencontres ({len(dans_la_liste)} scores lus dans la "
+          f"liste, {len(a_lire)} feuilles de match demandées)" + (f" ; {erreurs} poule(s) non lue(s) : relancer" if erreurs else ""),
+          flush=True)
+    return {pid: classement_poule(infos[pid], rs, detail) for pid, rs in rencontres.items()}
+
+
+def analyser(client, poules, rang_niveau, aujourdhui=None):
+    """Devenir de chaque équipe des poules du 77 : {(id de poule, nom de l'équipe): {"devenir", "rang", "points", "joues"}}.
+    poules : celles de departement.equipes_et_poules ; rang_niveau : rang d'une division (0 la plus haute). La division
+    la plus basse (masculine ou féminine) n'a pas de descente."""
+    poules = [p for p in (poules.values() if isinstance(poules, dict) else poules) if p.get("id")]
+    if not poules:
+        return {}
+    plus_basse = {f: max((rang_niveau(p["niveau"]) for p in poules if p.get("feminin") == f and p.get("niveau")), default=None)
+                  for f in (False, True)}
+    cl = classements(client, poules, aujourdhui)
+    res = {}
+    for p in poules:
+        lignes = cl.get(p["id"])
+        if not lignes:
+            continue
+        inferieure = not (p.get("niveau") and rang_niveau(p["niveau"]) >= (plus_basse[bool(p.get("feminin"))] or 0))
+        for nom, dev in devenirs(lignes, inferieure).items():
+            ligne = next(e for e in lignes if e["libelle"] == nom)
+            res[(p["id"], nom)] = {"devenir": dev, "rang": ligne.get("rang"), "points": ligne.get("points"), "joues": ligne.get("joues")}
+    return res

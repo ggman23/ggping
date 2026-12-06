@@ -22,6 +22,20 @@
 .niveau-pr td, .niveau-pr th { padding: 7px 4px; }
 .niveau-pr th { font-size: .66rem; }
 .niveau-pr .court, .legende-statuts { display: none; }
+/* Montées et descentes de tous les clubs du 77 (06/12/2026) */
+table.montees { border-collapse: separate; border-spacing: 0; font-size: .78rem; }
+table.montees th, table.montees td { padding: 0; border-bottom: 1px solid var(--bord); border-right: 1px solid var(--bord); text-align: center; }
+table.montees thead th { padding: 4px 2px; font-size: .68rem; color: var(--doux); }
+table.montees .m-club { position: sticky; left: 0; z-index: 1; background: var(--surface); text-align: left; padding: 4px 6px; max-width: 36vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+table.montees tr.nous .m-club { background: var(--accent-fond); }
+table.montees td.m-cel { min-width: 30px; height: 26px; font-weight: 750; }
+.dev-monte { background: #1e9e4a; color: #fff; } .dev-bien_parti { background: #9fdcaf; color: #0b3d1c; }
+.dev-peut_monter { background: #dcf3b8; color: #2d4a0c; } .dev-ouvert { background: linear-gradient(135deg, #dcf3b8 50%, #ffa94d 50%); color: #3a2a00; }
+.dev-maintien { background: #ffe066; color: #4a3b00; } .dev-risque { background: #ffa94d; color: #4a2500; }
+.dev-descend { background: #e03131; color: #fff; } .dev-inconnu { background: #e9ecef; color: #5b6576; }
+.legende-dev { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 4px 2px 10px; font-size: .75rem; }
+.legende-dev span { display: inline-flex; align-items: center; gap: 5px; }
+.legende-dev i { display: inline-block; width: 16px; height: 12px; border-radius: 3px; }
 @media (max-width: 520px) { .niveau-pr .long { display: none; } .niveau-pr .court { display: inline; } .niveau-pr .puce { min-width: 20px; justify-content: center; } .legende-statuts { display: inline; } .niveau-pr td.nom-niv { max-width: 40vw !important; } }
 .div-pr { font-size: .68rem; font-weight: 750; padding: 0 4px; border-radius: 5px; } .div-pr.pr { background: #dbe8fb; color: #1f4f9c; } .div-pr.d1 { background: #8e44ad; color: #fff; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .div-pr.pr { background: #1d2a40; color: #7fb0ff; } :root:not([data-theme="clair"]) .div-pr.d1 { background: #8e44ad; color: #fff; } }
@@ -209,6 +223,38 @@ function equipePR(d, cle) {
       <a href="#preregionale">${svg("retour")}<span class="grow nom">Toutes les équipes</span></a></div>`;
 }
 
+/* ---------- Montées et descentes (06/12/2026, miroir du site actuel) : tous les clubs du 77, la division de chaque
+   équipe colorée selon ce qui l'attend à la fin de la phase ---------- */
+const DEVENIRS = { monte: "Sûr de monter", bien_parti: "En tête", peut_monter: "Peut monter", ouvert: "Monter ou descendre",
+  maintien: "Maintien assuré", risque: "Maintien pas sûr", descend: "Sûr de descendre" };
+const TITRES_DEVENIRS = { monte: "sûr de monter", bien_parti: "en tête, bien parti pour monter", peut_monter: "peut encore monter",
+  ouvert: "peut encore monter ou descendre", maintien: "maintien assuré", risque: "pas encore sûr de se maintenir", descend: "sûr de descendre",
+  inconnu: "classement pas encore connu" };
+const ORDRE_NIV = ["N1", "N2", "N3", "PN", "R1", "R2", "R3", "R4", "PR", "D1", "D2", "D3", "D4", "D5", "D6"];
+const rangNiv = (n) => (ORDRE_NIV.includes(n) ? ORDRE_NIV.indexOf(n) : ORDRE_NIV.length);
+let mSexe = "M";
+function montees(d) {
+  V2.titre("Montées et descentes", "Tous les clubs du 77");
+  if (!d.montees) return V2.sousNav("equipes", "montees") + '<p class="vide">Pas encore de données : elles viennent avec la prochaine mise à jour « Clubs du 77 » (ou « Tout »).</p>';
+  const fem = mSexe === "F";
+  const clubs = d.clubs.map((c) => ({ c, eqs: new Map((c.equipes || []).filter((e) => !!e.feminin === fem && e.numero).map((e) => [e.numero, e])) }))
+    .filter((x) => x.eqs.size)
+    .sort((a, b) => Math.min(...[...a.eqs.values()].map((e) => rangNiv(e.niveau))) - Math.min(...[...b.eqs.values()].map((e) => rangNiv(e.niveau)))
+      || b.eqs.size - a.eqs.size || a.c.nom.localeCompare(b.c.nom));
+  const nb = Math.max(1, ...clubs.map((x) => Math.max(...x.eqs.keys())));
+  const cols = Array.from({ length: nb }, (_, i) => i + 1);
+  const seg = (nom, val) => `<button type="button" data-ms="${val}" class="${val === mSexe ? "actif" : ""}">${nom}</button>`;
+  const lignes = clubs.map(({ c, eqs }) => `<tr class="${c.vaires ? "nous" : ""}"><th class="m-club" scope="row"><a href="#club/${c.numero}" title="${esc(c.nom)}">${esc(c.court || V2.joli(c.nom))}</a></th>
+    ${cols.map((n) => { const e = eqs.get(n); if (!e) return "<td></td>"; const dv = e.devenir || "inconnu";
+      return `<td class="m-cel dev-${dv}" title="${esc(`${e.nom} · ${e.division || ""}${e.rang ? ` · ${rangTxt(e.rang)}${e.points != null ? ` (${e.points} pts)` : ""}` : ""} · ${TITRES_DEVENIRS[dv]}`)}">${esc(e.niveau || "?")}</td>`; }).join("")}</tr>`).join("");
+  return V2.sousNav("equipes", "montees")
+    + `<div class="segments">${seg("Hommes", "M")}${seg("Femmes", "F")}</div>
+    <div class="legende-dev">${Object.entries(DEVENIRS).map(([k, t]) => `<span><i class="dev-${k}"></i>${t}</span>`).join("")}</div>
+    <div class="carte defile" style="padding:0"><table class="montees"><thead><tr><th class="m-club">Club</th>${cols.map((n) => `<th>${n}</th>`).join("")}</tr></thead><tbody>${lignes}</tbody></table></div>
+    <p class="petit" style="margin:8px 2px">Chaque case : la division de l'équipe n° 1, 2, 3… du club. D'après le classement du moment et les points encore possibles ;
+      règlement du comité 77 (le 1er monte, le dernier descend), une estimation en régionale et en nationale.</p>`;
+}
+
 V2.demarrer({ titre: "Clubs du 77" }, async () => {
   const m = $("#contenu");
   m.innerHTML = V2.squelettes(6);
@@ -219,7 +265,8 @@ V2.demarrer({ titre: "Clubs du 77" }, async () => {
     if (h.startsWith("joueurs/")) { texte = h.slice(8); history.replaceState(null, "", "#joueurs"); }
     m.innerHTML = c ? club(d, c) : h.startsWith("joueurs") ? joueurs(d)
       : h.startsWith("preregionale/poule/") ? poulePR(d, h.slice(19)) : h.startsWith("preregionale/") ? equipePR(d, h.slice(13))
-      : h.startsWith("preregionale") ? preregionale(d) : clubs(d);
+      : h.startsWith("preregionale") ? preregionale(d) : h.startsWith("montees") ? montees(d) : clubs(d);
+    m.querySelectorAll("[data-ms]").forEach((b) => b.addEventListener("click", () => { mSexe = b.dataset.ms; afficher(true); }));
     m.querySelectorAll("[data-prp]").forEach((b) => b.addEventListener("click", () => { prVirt = b.dataset.prp === "virtuels"; V2.ecrire("cvtt-v2-pr-points", b.dataset.prp); afficher(true); }));
     m.querySelectorAll("[data-tri]").forEach((b) => b.addEventListener("click", () => { triClubs = b.dataset.tri; afficher(); }));
     m.querySelectorAll("[data-sexe]").forEach((b) => b.addEventListener("click", () => { sexe = b.dataset.sexe; limite = 100; afficher(); }));

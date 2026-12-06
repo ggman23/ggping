@@ -1349,6 +1349,31 @@ en D1 comme Vaires 1 et qui sont dans les autres poules ».
   téléphone, le statut devient un symbole (↑ monte, = maintien, ? indécis, ↓ descend, avec une ligne de légende) pour
   que le nom de l'équipe, numéro compris, ne soit jamais coupé (vérifié à 360, 390 et 412 px).
 
+### Montées et descentes de tous les clubs du 77 (06/12/2026)
+
+Demande : « un tableau récapitulatif de tous les clubs du 77 (de 1 à 20 équipes : Lognes en a beaucoup), dans quelles
+divisions sont leurs équipes et ce qui va se passer pour elles à l'instant T » ; une image pour téléphone, et une pour
+les équipes féminines.
+
+- **Données** (`montees.py`, appelé par `departement.recuperer_departement` : mise à jour « Clubs du 77 » ou « Tout ») :
+  le classement de chacune des poules où joue un club du 77 (67 au 06/12/2026 ; scores de la liste des rencontres
+  quand l'API les donne, sinon la feuille de match, gardée en cache une fois la rencontre passée : environ 1 350
+  feuilles à lire la première fois), puis le **devenir** de chaque équipe d'après les points encore possibles (1 à 3
+  par rencontre à jouer, une égalité possible comptant comme possible) : **sûr de monter** (vert plein), **en tête**
+  (vert clair), **peut monter** (vert pâle), **monter ou descendre** (vert pâle et orange en diagonale), **maintien
+  assuré** (jaune), **maintien pas sûr** (orange : peut finir dernier, ou finira avant-dernier), **sûr de descendre**
+  (rouge), gris si le classement n'est pas connu. Règle du comité 77 (le 1er monte, le dernier descend) pour toutes les
+  divisions, la plus basse sans descente ; une estimation en régionale et en nationale. Les divisions « PN
+  Messieurs/Dames » et « PRE REG D… 77/94 » sont maintenant reconnues (`fftt.division_courte`).
+- **Page /77/** : l'onglet « Pré-rég. » devient **« Phase 2 »**, avec deux vues : « Pré-régionale » (inchangée,
+  `#preregionale`) et **« Montées et descentes »** (`#montees`) : une ligne par club (nom court, colonne fixe), une
+  case par équipe (n° 1 à 21) avec sa division, colorée selon son devenir (le détail au survol ou au toucher), bascule
+  Hommes / Femmes, légende des couleurs. Clubs rangés de la meilleure division à la moins bonne.
+- **v2** : sous-rubrique « Montées » de l'onglet Équipes (`/v2/77/#montees`), le même tableau.
+- **Images** (`images.image_montees`, groupe « pré-régionale », titre « Phase 2 : pré-régionale, montées et
+  descentes ») : `montees_77.png` (tous les clubs, les 21 équipes de Lognes tiennent sur la largeur d'un téléphone)
+  et `montees_77_femmes.png`.
+
 ## Sécurité
 
 - Chaque page, l'Excel et les données envoyées par le PC sont chiffrés en AES-256-GCM avec une clé

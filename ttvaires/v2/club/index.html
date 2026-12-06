@@ -44,7 +44,7 @@ const GROUPES = ["récapitulatif", "programme", "paris", "jeunes", "classements"
 const TITRES = { "récapitulatif": "Récapitulatif de la journée", "programme": "Programme des équipes", "paris": "Championnat de Paris",
   "jeunes": "Championnat des jeunes",
   "classements": "Classements des poules", "adversaires": "Adversaires", "résultats": "Résultats des joueurs", "rencontres": "Feuilles de match",
-  "effectif": "Effectif et brûlages", "pré-régionale": "Pré-régionale : le niveau en phase 2", "classement virtuel": "Classement virtuel", "progression": "Progression des joueurs", "individuels": "Individuels" };
+  "effectif": "Effectif et brûlages", "pré-régionale": "Phase 2 : pré-régionale, montées et descentes", "classement virtuel": "Classement virtuel", "progression": "Progression des joueurs", "individuels": "Individuels" };
 const ESPACES = { paris: "Championnat de Paris", jeunes: "Championnat des jeunes", 77: "Clubs du 77", indivs: "Individuels (critérium)",
                   tournois: "Tournois autour de Vaires", cal: "Calendrier du comité" };
 const taille = (o) => !o ? "" : o >= 1e6 ? `${(o / 1e6).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} Mo` : `${Math.max(1, Math.round(o / 1e3))} Ko`;
