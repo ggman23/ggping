@@ -1448,3 +1448,39 @@ def images_progression(donnees, dossier):
                "avec une perf ; rouge : avec une contre. Chaque courbe a sa propre échelle (au moins 40 points de haut).")
         sorties.append((_enregistrer(r.image(), dossier, f"paris_progression_{code}.png"), f"Paris · Progression · {nom}"))
     return sorties
+
+
+# ---------------------------------------------------------------------------
+# Pré-régionale (06/12/2026) : le niveau des équipes qu'on retrouvera en phase 2, une ligne par équipe
+# ---------------------------------------------------------------------------
+
+STATUTS_PR = {"monte": ("Monte", POS_FOND, POS_TEXTE), "maintien": ("Maintien", PUCE_FOND, NOIR),
+              "indecis": ("Indécis", "#fff4d6", ATT_TEXTE), "descend": ("Descend", NEG_FOND, NEG_TEXTE)}
+VAIRES_FOND = "#fff1b8"
+
+
+def image_preregionale(donnees, dossier):
+    """Image pour téléphone de l'onglet « Pré-régionale » de la page Clubs du 77 (preregionale.niveau) : les équipes de
+    pré-régionale de la phase 1 et celles de D1 qui devraient monter, de la plus forte à la moins forte ; moyenne et
+    classements de la composition type (les 4 joueurs les plus alignés), statut à la fin de la phase. Nommée « _V1 » :
+    elle est aussi dans les images de Vaires 1 (vue par équipe)."""
+    _nettoyer(dossier, "preregionale_")
+    lignes_niveau = ((donnees.get("preregionale") or {}).get("niveau")) or []
+    if not lignes_niveau:
+        return []
+    colonnes = colonnes_egales([Col("Équipe", None, "g"), Col("", 62), Col("Moy.", 104), Col("Classements", 236), Col("Statut", 168)],
+                               LARGEUR - 2 * MARGE)
+    lignes = []
+    for l in lignes_niveau:
+        fond = VAIRES_FOND if l.get("vaires") else None
+        texte, pf, pc = STATUTS_PR.get(l.get("statut"), ("—", None, DOUX))
+        lignes.append([C(l.get("court") or l["nom"], fond=fond, gras=True, align="g"), C(l["niveau"], fond=fond, couleur=DOUX),
+                       C(fmt(l.get("moy")), fond=fond, gras=True), C("-".join(str(x) for x in l.get("clts") or []) or "—", fond=fond),
+                       C(puces=[(texte, pf, pc)], fond=fond, taille_puces=19) if pf else C(texte, fond=fond, couleur=pc)])
+    img = Rendu()
+    img.titre("Pré-régionale · phase 2", f"Le niveau des équipes · {_genere(donnees)}")
+    img.espace(6)
+    img.tableau(colonnes, lignes)
+    img.pied("Moy. et classements : les 4 joueurs les plus alignés. PR de la phase 1 et D1 qui devraient monter ; "
+             "Monte (PR) : en R3 si la ligue le décide.")
+    return [(_enregistrer(img.image(), dossier, "preregionale_V1.png"), "Pré-régionale : le niveau en phase 2")]

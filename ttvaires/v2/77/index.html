@@ -19,6 +19,9 @@
 .lc .droite { text-align: right; font-weight: 750; }
 .lc .droite small { display: block; font-weight: 600; font-size: .74rem; color: var(--doux); }
 .lc .vaires { background: var(--accent-fond); }
+.niveau-pr td, .niveau-pr th { padding: 7px 4px; }
+.niveau-pr th { font-size: .66rem; }
+@media (max-width: 380px) { .carte.defile.niveau { margin: 0 -8px; } .niveau-pr td, .niveau-pr th { padding: 7px 3px; } .niveau-pr .puce { font-size: .68rem; padding: 1px 4px !important; } }
 </style>
 </head>
 <body>
@@ -102,20 +105,17 @@ function joueurs(d) {
 /* ---------- Pré-régionale (06/12/2026, miroir de l'onglet du site actuel) : ce qui attend Vaires 1 en phase 2 ----------
    Équipes de pré-régionale et de D1 des autres poules : composition type (les 4 joueurs les plus alignés) et sa force
    (moyenne de leurs points actuels), comparée à Vaires 1 ; classement et compositions de chaque poule. */
-let prFiltre = "phase2";
-/* Montées et descentes (règlement du comité 77, article 5.1), d'après le classement du moment : en D1, le 1er de chaque
-   poule monte (le 2e s'il se désiste) ; en PR, la montée en R3 dépend de la ligue, le dernier descend toujours. */
+/* Statut à la fin de la phase, calculé par la mise à jour (preregionale.statuts, règlement du comité 77, article 5.1) */
+const NOMS_STATUTS = { monte: "Monte", maintien: "Maintien", indecis: "Indécis", descend: "Descend" };
+const COULEURS_STATUTS = { monte: ["var(--gagne-fond)", "var(--gagne)"], maintien: ["var(--surface2)", "var(--texte)"],
+  indecis: ["var(--nul-fond)", "var(--nul)"], descend: ["var(--perdu-fond)", "var(--perdu)"] };
+const pastilleStatut = (s) => (s ? `<span class="puce" style="background:${COULEURS_STATUTS[s][0]};color:${COULEURS_STATUTS[s][1]};font-weight:700;padding:1px 6px">${NOMS_STATUTS[s]}</span>` : "");
 function statutPR(e) {
-  const n = e.poule.equipes.length, r = e.rang;
-  if (!r || !e.joues) return null;
-  if (e.poule.niveau === "D1") return r === 1 ? ["var(--gagne)", "monte en PR"] : r === 2 ? ["var(--accent)", "monte si un 1er se désiste"] : null;
-  if (r === 1) return ["var(--accent)", "R3 ? (décision de la ligue)"];
-  if (r === n) return ["var(--perdu)", "descend en D1"];
-  if (r === n - 1) return ["var(--nul)", "descente possible"];
-  return null;
+  if (!e.statut) return null;
+  return [COULEURS_STATUTS[e.statut][1], e.statut === "monte" ? (e.poule.niveau === "PR" ? "monte en R3 si la ligue le décide" : "monte en PR")
+    : e.statut === "descend" ? "descend en D1" : e.statut === "indecis" ? (e.poule.niveau === "PR" ? "maintien ou descente : indécis" : "peut encore monter") : "maintien"];
 }
 const badgePR = (e) => { const s = statutPR(e); return s ? ` · <b style="color:${s[0]}">${s[1]}</b>` : ""; };
-const enPR2 = (e) => !!e.joues && (e.poule.niveau === "PR" ? e.rang !== e.poule.equipes.length : e.rang === 1);
 const rangTxt = (r) => (r == null ? "" : r === 1 ? "1er" : `${r}e`);
 const nombre = (x) => (x == null ? "–" : V2.nombre(x));
 function donneesPR(d) {
@@ -138,30 +138,22 @@ const ligneEqPR = (e, rang, v1) => `<a href="#preregionale/${cleEq(e)}" class="$
     <span class="petit">${e.poule.niveau} · poule ${esc(e.poule.nom || e.poule.id)} · ${rangTxt(e.rang)}${e.joues ? ` (${e.points} pts)` : ""}${badgePR(e)}</span></span>
   <span class="droite">${nombre(e.moy_type)}${e === v1 ? "<small>repère</small>" : ecartPR(e.moy_type, v1)}</span></a>`;
 function preregionale(d) {
-  V2.titre("Pré-régionale", "Ce qui attend Vaires 1 en phase 2");
+  V2.titre("Pré-régionale", "Le niveau en phase 2");
   const x = donneesPR(d);
   if (!x) return V2.sousNav("equipes", "prereg") + '<p class="vide">Pas encore de données : elles viennent avec la prochaine mise à jour « Clubs du 77 » (ou « Tout »).</p>';
-  const { PR, equipes, v1 } = x;
-  const l = equipes.filter((e) => (!e.poule.vaires || e === v1) && (prFiltre === "tout" || e === v1 || (prFiltre === "phase2" ? enPR2(e) : e.poule.niveau === prFiltre)))
-    .sort((a, b) => (b.moy_type ?? -1) - (a.moy_type ?? -1) || a.nom.localeCompare(b.nom));
-  let n = 0;
-  const seg = (nom, val) => `<button type="button" data-prf="${val}" class="${val === prFiltre ? "actif" : ""}">${nom}</button>`;
+  const { PR } = x;
+  const niveau = PR.niveau || [];
+  const lignes = niveau.map((l) => `<tr class="${l.vaires ? "nous" : ""}">
+    <td style="max-width:31vw;overflow:hidden;text-overflow:ellipsis"><a href="#preregionale/${encodeURIComponent(`${l.poule}|${l.nom}`)}" title="${esc(l.nom)}">${esc(l.court || l.nom)}</a></td>
+    <td class="petit">${l.niveau}</td><td class="n"><b>${nombre(l.moy)}</b></td><td style="font-variant-numeric:tabular-nums">${l.clts.join("-") || "–"}</td>
+    <td>${pastilleStatut(l.statut) || '<span class="petit">–</span>'}</td></tr>`).join("");
   return V2.sousNav("equipes", "prereg")
-    + `<section class="carte heros apparait"><h2 style="font-size:1.2rem">Ce qui attend Vaires 1 en phase 2</h2>
-      <p class="petit" style="margin:6px 0 0">${v1 ? `${esc(V2.joli(v1.nom))} (${libPR(v1.poule)}, ${rangTxt(v1.rang)}) : composition type à <b>${nombre(v1.moy_type)}</b> points de moyenne. ` : ""}
-        En phase 2, Vaires 1 devrait jouer en pré-régionale : voici les ${equipes.filter((e) => e.poule.niveau === "PR").length} équipes de pré-régionale
-        et les équipes de D1 des autres poules (dont celles qui vont monter), classées par force.</p></section>
-    <div class="segments">${seg("En PR en phase 2", "phase2")}${seg("Toutes", "tout")}${seg("PR", "PR")}${seg("D1", "D1")}</div>
-    <div class="liste lc">${l.map((e) => ligneEqPR(e, e === v1 ? "" : ++n, v1)).join("")}</div>
-    <p class="petit" style="margin:10px 2px">Force : moyenne des points actuels (mensuels, sinon ceux de la dernière feuille) de la composition type,
-      les 4 joueurs les plus souvent alignés cette phase ; en rouge, plus forte que Vaires 1, en vert, moins forte. En phase 2, chaque club peut
-      changer ses équipes : c'est un ordre de grandeur. Touche une équipe pour ses joueurs et ses compositions.</p>
-    <p class="petit" style="margin:0 2px 10px"><b>Montées et descentes</b> (règlement du comité 77, article 5.1) : en D1, le 1er de chaque poule monte
-      au minimum (le 2e le remplace s'il ne peut pas ou se désiste) ; en pré-régionale, la montée en R3 dépend de la décision de la ligue ; le dernier
-      de chaque poule descend toujours, d'autres peuvent descendre selon les montées et les descentes de la régionale. « En PR en phase 2 » : les
-      équipes de PR sauf la dernière de chaque poule, et le 1er de chaque poule de D1, d'après le classement du moment.</p>
-    <div class="section"><h2>Poule par poule</h2><span class="petit">classement et compositions</span></div>
-    <div class="liste">${PR.poules.map((p) => `<a href="#preregionale/poule/${encodeURIComponent(p.id)}">${svg("equipes")}<span class="grow nom">${p.niveau === "PR" ? "Pré-régionale" : "Départementale 1"} · poule ${esc(p.nom || p.id)}${p.vaires ? " <span class=\"petit\">(Vaires 1, repère)</span>" : ""}</span><span class="petit">${p.equipes.length} équipes</span></a>`).join("")}</div>`;
+    + (niveau.length ? `<div class="carte defile niveau" style="padding:4px 2px"><table class="tableau niveau-pr" style="font-size:.8rem"><thead><tr><th>Équipe</th><th></th><th class="n">Moy.</th><th>Classements</th><th>Statut</th></tr></thead>
+        <tbody>${lignes}</tbody></table></div>
+      <p class="petit" style="margin:6px 2px 10px">PR de la phase 1 et D1 qui devraient monter. Moy. et classements : les 4 joueurs les plus alignés. Monte (PR) : en R3 si la ligue le décide.</p>`
+      : '<p class="vide">Le niveau et les statuts viennent avec la prochaine mise à jour « Clubs du 77 » (ou « Tout »).</p>')
+    + `<div class="section"><h2>Poule par poule</h2><span class="petit">classement et compositions</span></div>
+    <div class="liste">${PR.poules.map((p) => `<a href="#preregionale/poule/${encodeURIComponent(p.id)}">${svg("equipes")}<span class="grow nom">${p.niveau === "PR" ? "Pré-régionale" : "Départementale 1"} · poule ${esc(p.nom || p.id)}${p.vaires ? " <span class=\"petit\">(Vaires 1)</span>" : ""}</span><span class="petit">${p.equipes.length} équipes</span></a>`).join("")}</div>`;
 }
 function poulePR(d, id) {
   const x = donneesPR(d), p = x && x.PR.poules.find((q) => String(q.id) === String(id));
@@ -216,7 +208,6 @@ V2.demarrer({ titre: "Clubs du 77" }, async () => {
     m.innerHTML = c ? club(d, c) : h.startsWith("joueurs") ? joueurs(d)
       : h.startsWith("preregionale/poule/") ? poulePR(d, h.slice(19)) : h.startsWith("preregionale/") ? equipePR(d, h.slice(13))
       : h.startsWith("preregionale") ? preregionale(d) : clubs(d);
-    m.querySelectorAll("[data-prf]").forEach((b) => b.addEventListener("click", () => { prFiltre = b.dataset.prf; afficher(); }));
     m.querySelectorAll("[data-tri]").forEach((b) => b.addEventListener("click", () => { triClubs = b.dataset.tri; afficher(); }));
     m.querySelectorAll("[data-sexe]").forEach((b) => b.addEventListener("click", () => { sexe = b.dataset.sexe; limite = 100; afficher(); }));
     m.querySelectorAll("[data-jeunes]").forEach((b) => b.addEventListener("click", () => { jeunes = !jeunes; limite = 100; afficher(); }));

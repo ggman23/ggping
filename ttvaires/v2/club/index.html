@@ -40,11 +40,11 @@ details.groupe .liste { border: 0; border-top: 1px solid var(--bord); border-rad
 <script>
 "use strict";
 const { $, esc, svg } = V2;
-const GROUPES = ["récapitulatif", "programme", "paris", "jeunes", "classements", "adversaires", "résultats", "rencontres", "effectif", "classement virtuel", "progression", "individuels"];
+const GROUPES = ["récapitulatif", "programme", "paris", "jeunes", "classements", "adversaires", "résultats", "rencontres", "effectif", "pré-régionale", "classement virtuel", "progression", "individuels"];
 const TITRES = { "récapitulatif": "Récapitulatif de la journée", "programme": "Programme des équipes", "paris": "Championnat de Paris",
   "jeunes": "Championnat des jeunes",
   "classements": "Classements des poules", "adversaires": "Adversaires", "résultats": "Résultats des joueurs", "rencontres": "Feuilles de match",
-  "effectif": "Effectif et brûlages", "classement virtuel": "Classement virtuel", "progression": "Progression des joueurs", "individuels": "Individuels" };
+  "effectif": "Effectif et brûlages", "pré-régionale": "Pré-régionale : le niveau en phase 2", "classement virtuel": "Classement virtuel", "progression": "Progression des joueurs", "individuels": "Individuels" };
 const ESPACES = { paris: "Championnat de Paris", jeunes: "Championnat des jeunes", 77: "Clubs du 77", indivs: "Individuels (critérium)",
                   tournois: "Tournois autour de Vaires", cal: "Calendrier du comité" };
 const taille = (o) => !o ? "" : o >= 1e6 ? `${(o / 1e6).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} Mo` : `${Math.max(1, Math.round(o / 1e3))} Ko`;
@@ -68,7 +68,7 @@ const RUB = Object.fromEntries(RUBRIQUES.map((r) => [r.id, r]));
 const PAGES_JOUEURS = ["classement_virtuel.html", "progression_vaires.html", "fiches_vaires.html"];
 const PAGES_CHAMP = { paris: ["rencontres_vaires.html", "classements_vaires.html", "resultats_vaires.html", "effectif_vaires.html"],
   jeunes: ["rencontres_vaires.html", "classements_vaires.html", "resultats_vaires.html"] };  // pages à sélecteur
-const GROUPES_FRANCE = ["récapitulatif", "classements", "rencontres", "résultats", "adversaires", "effectif"];
+const GROUPES_FRANCE = ["récapitulatif", "classements", "rencontres", "résultats", "adversaires", "effectif", "pré-régionale"];
 const TYPES_CHAMP = [[/recap_/, "Récapitulatif de la journée"], [/classements_/, "Classements des poules"], [/rencontres_/, "Feuilles de match"],
   [/resultats_/, "Résultats des joueurs"], [/effectif_/, "Effectif et brûlages"], [/adversaires_/, "Prochains adversaires"],
   [/progression_/, "Progression des joueurs"], [/infographie/, "Infographie"], [/affiche/, "Affiche du championnat"], [/./, "Autres images"]];

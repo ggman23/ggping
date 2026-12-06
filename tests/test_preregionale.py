@@ -124,29 +124,68 @@ def test_la_page_des_clubs_du_77_garde_les_donnees_de_l_onglet():
 
 
 def test_onglet_de_la_page_77_et_de_la_v2():
-    """L'onglet « Pré-régionale » de /77/ (comparaison avec Vaires 1, poule par poule, fiche d'une équipe) et son miroir
-    dans la v2 (sous-rubrique de l'onglet Équipes)."""
+    """L'onglet « Pré-régionale » de /77/ (le niveau, une ligne par équipe ; poule par poule ; fiche d'une équipe) et son
+    miroir dans la v2 (sous-rubrique de l'onglet Équipes)."""
     from pathlib import Path
     racine = Path(__file__).resolve().parent.parent / "ttvaires"
     page = (racine / "gabarit_77.html").read_text(encoding="utf-8")
-    for texte in ('data-vue="preregionale"', "function vuePreregionale()", "Ce qui attend Vaires 1 en phase 2", "Poule par poule",
-                  "Composition type (les", "Compositions, journée par journée", 'id="pr-poule"', "data-pr-filtre", "data-pr-equipe",
-                  "preregionale: vuePreregionale", '<span class="court">Pré-rég.</span>'):
+    for texte in ('data-vue="preregionale"', "function vuePreregionale()", "Le niveau en pré-régionale (phase 2)", "Poule par poule",
+                  "Composition type (les", "Compositions, journée par journée", 'id="pr-poule"', "data-pr-equipe", 'class="niveau-pr"',
+                  "preregionale: vuePreregionale", '<span class="court">Pré-rég.</span>', 'l.clts.join("-")', "l.court || l.nom"):
         assert texte in page, texte
     v2 = (racine / "v2" / "77" / "index.html").read_text(encoding="utf-8")
-    for texte in ("function preregionale(d)", "function poulePR(d, id)", "function equipePR(d, cle)", "Ce qui attend Vaires 1 en phase 2",
-                  'h.startsWith("preregionale/poule/")', "data-prf"):
+    for texte in ("function preregionale(d)", "function poulePR(d, id)", "function equipePR(d, cle)", "tableau niveau-pr",
+                  'h.startsWith("preregionale/poule/")', 'l.clts.join("-")', "pastilleStatut(l.statut)"):
         assert texte in v2, texte
     assert '["prereg", "Pré-régionale", "77/#preregionale"]' in (racine / "v2" / "commun.js").read_text(encoding="utf-8")
 
 
-def test_montees_et_descentes_du_reglement_du_comite_77():
-    """Article 5.1 du règlement du championnat par équipes du comité 77 : en D1, le 1er de chaque poule monte (le 2e s'il se
-    désiste) ; en PR, montée en R3 décidée par la ligue, le dernier descend toujours ; filtre « En PR en phase 2 »."""
-    from pathlib import Path
-    racine = Path(__file__).resolve().parent.parent / "ttvaires"
-    for f in ("gabarit_77.html", "v2/77/index.html"):
-        page = (racine / f).read_text(encoding="utf-8")
-        for texte in ("function statutPR(e)", '"monte en PR"', '"monte si un 1er se désiste"', '"R3 ? (décision de la ligue)"',
-                      '"descend en D1"', '"descente possible"', "const enPR2 = (e) =>", "En PR en phase 2", "article 5.1"):
-            assert texte in page, (f, texte)
+def _poule(niveau, points, joues=6):
+    return {"niveau": niveau, "equipes": [{"nom": f"E{i}", "rang": i, "points": p, "joues": joues} for i, p in enumerate(points, 1)]}
+
+
+def test_statuts_a_la_fin_de_la_phase_article_5_1():
+    """Une journée à jouer (poules de 8 : 7 journées) : de 1 à 3 points de plus chacune. PR : descend si dernière à coup
+    sûr, monte (R3, selon la ligue) si première à coup sûr, indécis si elle peut finir dernière ou finira avant-dernière ;
+    D1 : monte si première à coup sûr, indécis si elle peut encore l'être."""
+    st = preregionale.statuts(_poule("PR", [18, 15, 12, 11, 11, 10, 9, 6]))
+    assert st == {"E1": "monte", "E2": "maintien", "E3": "maintien", "E4": "maintien", "E5": "maintien", "E6": "maintien",
+                  "E7": "maintien", "E8": "descend"}
+    # 9 et 7 : la 7e peut encore finir dernière (égalité possible : le départage n'est pas simulé)
+    st = preregionale.statuts(_poule("PR", [18, 18, 12, 11, 11, 10, 9, 7]))
+    assert (st["E1"], st["E7"], st["E8"]) == ("maintien", "indecis", "indecis")
+    # Phase finie : le classement compte ; l'avant-dernière, indécise (d'autres descentes selon la ligue)
+    st = preregionale.statuts(_poule("PR", [21, 18, 15, 14, 12, 11, 10, 8], joues=7))
+    assert (st["E1"], st["E6"], st["E7"], st["E8"]) == ("monte", "maintien", "indecis", "descend")
+    st = preregionale.statuts(_poule("D1", [18, 16, 14, 12, 11, 10, 8, 6]))
+    assert (st["E1"], st["E2"], st["E3"]) == ("indecis", "indecis", None)
+    assert preregionale.statuts(_poule("D1", [18, 14, 14, 12, 11, 10, 8, 6]))["E1"] == "monte"
+
+
+def test_noms_courts_et_niveau_une_ligne_par_equipe():
+    assert preregionale.nom_court("VILLEPARISIS TT 1") == "VILLEPARISIS 1"          # sans le sigle quand c'est trop long
+    assert preregionale.nom_court("CHELLES TT 4") == "CHELLES TT 4"
+    assert preregionale.nom_court("XI TENNIS DE TABLE 2") == "XI TT 2"
+    assert preregionale.nom_court("VAIRES CVTT (3)") == "VAIRES CVTT 3"
+    assert preregionale.nom_court("AMIS PONGISTES CRECY LA CHAPELLE 3").endswith(" 3")  # le numéro est toujours gardé
+    pr = {"id": 1, "niveau": "PR", "nom": "1", "equipes": [
+        {"nom": "ALPHA TT 1", "rang": 1, "moy_type": 1380, "statut": "maintien", "type": [0, 1], "joueurs": [
+            {"mensuels": 1450, "feuille": 1400}, {"mensuels": None, "feuille": 1180}]}]}
+    d1 = {"id": 2, "niveau": "D1", "nom": "3", "equipes": [
+        {"nom": "BETA 1", "rang": 1, "moy_type": 1240, "statut": "monte", "type": [], "joueurs": []},
+        {"nom": "GAMMA 2", "rang": 5, "moy_type": 1500, "statut": None, "type": [], "joueurs": []},
+        {"nom": "CVTT VAIRES 1", "rang": 4, "moy_type": 1100, "statut": None, "vaires": True, "type": [], "joueurs": []}]}
+    niv = preregionale.niveau([pr, d1])
+    assert [(l["nom"], l["niveau"], l["moy"], l["clts"], l["statut"]) for l in niv] == [
+        ("ALPHA TT 1", "PR", 1380, [14, 11], "maintien"), ("BETA 1", "D1", 1240, [], "monte"), ("CVTT VAIRES 1", "D1", 1100, [], None)]
+
+
+def test_image_pour_telephone(tmp_path):
+    from ttvaires import images
+    niv = [{"nom": "ALPHA TT 1", "court": "ALPHA TT 1", "niveau": "PR", "moy": 1380, "clts": [14, 12, 11, 11], "statut": "maintien", "vaires": False},
+           {"nom": "CVTT VAIRES 1", "court": "CVTT VAIRES 1", "niveau": "D1", "moy": 1085, "clts": [12, 11, 10, 10], "statut": "indecis", "vaires": True}]
+    [(chemin, titre)] = images.image_preregionale({"genere_le": "2026-12-06T10:00", "preregionale": {"niveau": niv}}, tmp_path)
+    assert chemin.name == "preregionale_V1.png" and titre == "Pré-régionale : le niveau en phase 2"
+    assert images.image_preregionale({"preregionale": None}, tmp_path) == [] and not chemin.exists()
+    from ttvaires import publier
+    assert publier.GROUPES_A_PART["preregionale_"] == "pré-régionale"

@@ -233,7 +233,7 @@ const V2 = (() => {
   const PAGES_EQUIPE = [["adversaire", "vaires.html", "Adversaire"], ["feuilles", "rencontres_vaires.html", "Feuilles de match"],
     ["poule", "classements_vaires.html", "Poule"], ["effectif", "effectif_vaires.html", "Effectif"],
     ["progression", "progression_vaires.html", "Progression"], ["resultats", "resultats_vaires.html", "Résultats"]];
-  const ORDRE_IMAGES = ["adversaires", "rencontres", "effectif", "progression", "paris"];
+  const ORDRE_IMAGES = ["adversaires", "rencontres", "effectif", "progression", "pré-régionale", "paris"];
   const codeEquipe = (t) => t.comp === "femmes" ? `v${t.numero}f` : `v${t.numero}`;  // v2, v1f (pages du site) ; Paris, jeunes : v1...
   function imagesEquipe(t, club) {
     const docs = club?.documents || [];

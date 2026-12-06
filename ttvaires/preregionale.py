@@ -17,6 +17,7 @@ chaque rencontre (points des feuilles) et la plus forte composition alignée. La
 servir de repère (« vaires ») : elle est déjà détaillée dans la page des adversaires.
 """
 
+import re
 from collections import Counter
 from datetime import date
 
@@ -103,6 +104,93 @@ def analyse_equipe(e, actuels):
     }
 
 
+STATUTS = {"monte": "Monte", "maintien": "Maintien", "indecis": "Indécis", "descend": "Descend"}
+
+
+def statuts(poule):
+    """Statut de chaque équipe à la fin de la phase (règlement du comité 77, article 5.1), d'après les points encore
+    possibles : chaque rencontre à jouer rapporte de 1 (défaite) à 3 points (victoire). Égalité possible = indécis
+    (le départage n'est pas simulé). Pré-régionale : « descend » si elle finira dernière à coup sûr, « monte » (en R3,
+    selon la décision de la ligue) si elle finira première à coup sûr, « indecis » si elle peut encore finir dernière
+    ou si elle finira avant-dernière à coup sûr (d'autres descentes que le dernier dépendent de la ligue), sinon
+    « maintien ». D1 : « monte »
+    (en PR) si elle finira première à coup sûr, « indecis » si elle peut encore finir première, sinon rien.
+    Renvoie {nom de l'équipe: statut ou None}."""
+    equipes = poule["equipes"]
+    n = len(equipes)
+    total = n - 1 if n % 2 == 0 else n          # journées de la phase (une exempte par journée si nombre impair)
+    restes = {e["nom"]: max(0, total - (e.get("joues") or 0)) for e in equipes}
+    fini = not any(restes.values())
+    bornes = {e["nom"]: ((e.get("points") or 0) + restes[e["nom"]], (e.get("points") or 0) + 3 * restes[e["nom"]]) for e in equipes}
+    res = {}
+    for a in equipes:
+        autres = [b for b in equipes if b is not a]
+        if fini:  # classement définitif (départage compris)
+            dessous = sum(1 for b in autres if (b.get("rang") or 0) > (a.get("rang") or 0))
+            dessus = sum(1 for b in autres if (b.get("rang") or 0) < (a.get("rang") or 0))
+            peut_premier = dessus == 0
+        else:
+            dessous = sum(1 for b in autres if bornes[b["nom"]][1] < bornes[a["nom"]][0])   # finiront derrière à coup sûr
+            dessus = sum(1 for b in autres if bornes[b["nom"]][0] > bornes[a["nom"]][1])    # finiront devant à coup sûr
+            peut_premier = dessus == 0
+        if not (a.get("joues") or fini):
+            res[a["nom"]] = None if poule["niveau"] == "D1" else "indecis"
+        elif poule["niveau"] == "PR":
+            res[a["nom"]] = ("descend" if dessus == n - 1 else "monte" if dessous == n - 1
+                             else "indecis" if dessous == 0 or (dessous == 1 and dessus == n - 2) else "maintien")
+        else:
+            res[a["nom"]] = "monte" if dessous == n - 1 else "indecis" if peut_premier else None
+    return res
+
+
+ABREVIATIONS = [(r"\bTENNIS\s+DE\s+TABLE\b", "TT"), (r"\bTENNIS\s+TABLE\b", "TT"), (r"\bPING\s*PONG\b", "PP"),
+                (r"\bASSOCIATION\b", "A."), (r"\bSPORTIVE?S?\b", "S."), (r"\bCLUB\b", "C."), (r"\bSAINTE?\b", "St"),
+                (r"\s*-\s*", "-"), (r"\s+", " ")]
+
+
+SIGLES = {"TT", "ATT", "CTT", "ASTT", "STT", "SMTT", "TTC", "US", "CS", "AS", "ES", "AP", "EP", "UMS", "USM", "COMT", "AJ", "OC"}
+
+
+def nom_court(nom, longueur=15):
+    """Nom d'équipe sur une ligne de téléphone, numéro toujours gardé : « TENNIS DE TABLE » → « TT »... ; trop long, sans
+    le sigle du club (« VILLEPARISIS TT 1 » → « VILLEPARISIS 1 »), sinon coupé avant le numéro."""
+    m = re.match(r"^(.*?)\s*(\(?\d+\)?)?$", (nom or "").strip())
+    base, num = m.group(1), (m.group(2) or "").strip("()")
+    for motif, court in ABREVIATIONS:
+        base = re.sub(motif, court, base, flags=re.I).strip()
+    place = longueur - len(num) - (1 if num else 0)
+    mots = base.split(" ")
+    while len(" ".join(mots)) > place and any(x.upper() in SIGLES for x in mots[1:]) and len(mots) > 1:
+        i = max(k for k, x in enumerate(mots) if k > 0 and x.upper() in SIGLES)   # le dernier sigle d'abord
+        del mots[i]
+    if len(" ".join(mots)) > place and mots[0].upper() in SIGLES and len(mots) > 1:
+        del mots[0]
+    base = " ".join(mots)
+    if len(base) > place:
+        base = base[:place - 1].rstrip(" .-/'") + "."
+    return f"{base} {num}".strip()
+
+
+def classements(e):
+    """Classements (points // 100, 5 au moins) des joueurs de la composition type, du mieux classé au moins bien classé."""
+    pts = [e["joueurs"][i]["mensuels"] or e["joueurs"][i]["feuille"] for i in e["type"]]
+    return sorted((max(5, p // 100) for p in pts if p), reverse=True)
+
+
+def niveau(poules):
+    """Le niveau en pré-régionale en phase 2 (06/12/2026, demande : « chelles 4 (moy 1380) PR : 14 - 12 - 11 - 11 ») :
+    toutes les équipes de PR de la phase 1 avec leur statut, et les équipes de D1 qui devraient monter (première de leur
+    poule à coup sûr, ou qui peuvent encore l'être), Vaires 1 toujours ; une ligne par équipe, de la plus forte à la
+    moins forte (moyenne des points de la composition type)."""
+    lignes = []
+    for p in poules:
+        for e in p["equipes"]:
+            if p["niveau"] == "PR" or e.get("statut") or e.get("vaires"):
+                lignes.append({"nom": e["nom"], "court": nom_court(e["nom"]), "poule": p["id"], "niveau": p["niveau"], "poule_nom": p["nom"], "rang": e.get("rang"),
+                               "moy": e.get("moy_type"), "clts": classements(e), "statut": e.get("statut"), "vaires": e.get("vaires", False)})
+    return sorted(lignes, key=lambda x: (x["moy"] is None, -(x["moy"] or 0), x["nom"]))
+
+
 def analyser(client, poules, joueurs_par_club, virtuels, numero_club, aujourdhui=None):
     """Poules de PR et de D1 (departement.equipes_et_poules), leurs classements et les compositions de leurs équipes.
     joueurs_par_club : {numéro: [joueur de la liste des licenciés]} ; virtuels : {licence: [virtuels, progression...]}."""
@@ -139,9 +227,16 @@ def analyser(client, poules, joueurs_par_club, virtuels, numero_club, aujourdhui
                             "departage": ligne.get("departage"), "vaires": (ligne["club"] or e["club"]) == numero_club,
                             **analyse_equipe(e, actuels)})
         jouees = sorted({c["j"] for e in equipes for c in e["compos"] if c["j"]})
-        sortie.append({"id": p["id"], "division": p["division"], "niveau": p["niveau"], "nom": p.get("nom") or "",
-                       "vaires": p["vaires"], "journees": len(jouees), "equipes": equipes})
+        poule = {"id": p["id"], "division": p["division"], "niveau": p["niveau"], "nom": p.get("nom") or "",
+                 "vaires": p["vaires"], "journees": len(jouees), "equipes": equipes}
+        for e in equipes:
+            e["statut"] = None
+        if jouees:
+            st = statuts(poule)
+            for e in equipes:
+                e["statut"] = st[e["nom"]]
+        sortie.append(poule)
     nb_feuilles = sum(len(e["compos"]) for p in sortie for e in p["equipes"]) // 2
     print(f"  pré-régionale et D1 : {sum(len(p['equipes']) for p in sortie)} équipes, {nb_feuilles} feuilles de match"
           + (f" ; {len(erreurs)} poule(s) non lue(s) : relancer" if erreurs else ""), flush=True)
-    return {"niveaux": list(NIVEAUX), "poules": sortie, "erreurs": len(erreurs)}
+    return {"niveaux": list(NIVEAUX), "poules": sortie, "niveau": niveau(sortie), "statuts": STATUTS, "erreurs": len(erreurs)}

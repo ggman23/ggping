@@ -1326,6 +1326,18 @@ en D1 comme Vaires 1 et qui sont dans les autres poules ».
   montées et les descentes de la régionale (l'avant-dernier : « descente possible »). Filtre par défaut **« En PR en
   phase 2 »** : les équipes de PR sauf la dernière de chaque poule, et le 1er de chaque poule de D1, d'après le
   classement du moment.
+- **Le niveau, une ligne par équipe** (même jour, demande : « chelles 4 (moy 1380) PR : 14 - 12 - 11 - 11 », « que les
+  clubs qui sont en PR en phase 1, et ceux de D1 qui devraient monter, une ligne chacun, format mobile, sans baratin »)
+  : en tête de l'onglet (v1 et v2, à la place du tableau de comparaison et de ses filtres), et en **image pour
+  téléphone** (`images.image_preregionale`, `preregionale_V1.png`, groupe « pré-régionale » : rubrique France de
+  /club/, images de Vaires 1 dans la vue par équipe et dans la v2). Chaque équipe : nom court
+  (`preregionale.nom_court` : « TENNIS DE TABLE » → « TT », sans le sigle du club si c'est trop long, numéro gardé),
+  PR ou D1, moyenne et classements de la composition type (les 4 joueurs les plus alignés), **statut** calculé par
+  la mise à jour (`preregionale.statuts`, d'après les points encore possibles : 1 à 3 par rencontre à jouer) :
+  **Monte** (première à coup sûr : en PR pour la D1, en R3 si la ligue le décide pour la PR), **Maintien**,
+  **Indécis** (PR : peut encore finir dernière, ou finira avant-dernière ; D1 : peut encore finir première),
+  **Descend** (dernière à coup sûr). Liste (`preregionale.niveau`) : toutes les équipes de PR, celles de D1 qui
+  montent ou peuvent encore monter, et Vaires 1, de la plus forte à la moins forte.
 
 ## Sécurité
 

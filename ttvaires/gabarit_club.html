@@ -191,10 +191,10 @@ details.groupe-images .liste { padding: 0 8px 8px; }
 "use strict";
 const D = JSON.parse(document.getElementById("donnees").textContent);
 const CLE = "cvtt-vaires-cle-club";  // distincte de celle de /gg/ (autre mot de passe, même site)
-const GROUPES = ["récapitulatif", "programme", "paris", "classements", "adversaires", "résultats", "rencontres", "effectif", "classement virtuel", "progression", "individuels"];
+const GROUPES = ["récapitulatif", "programme", "paris", "classements", "adversaires", "résultats", "rencontres", "effectif", "pré-régionale", "classement virtuel", "progression", "individuels"];
 const TITRES_GROUPES = { "récapitulatif": "Récapitulatif de la journée (à compléter avec la photo)",
   "programme": "Programme des équipes (France, Paris, jeunes)", "paris": "Championnat de Paris", "jeunes": "Championnat des jeunes",
-  "classements": "Classements des poules",
+  "classements": "Classements des poules", "pré-régionale": "Pré-régionale : le niveau en phase 2",
   "adversaires": "Adversaires", "résultats": "Résultats des joueurs", "rencontres": "Feuilles de match",
   "effectif": "Effectif et brûlages", "classement virtuel": "Classement virtuel", "progression": "Progression des joueurs",
   "individuels": "Individuels (poules du critérium)" };
@@ -291,7 +291,7 @@ const RUBRIQUES = [
 ];
 const RUB = Object.fromEntries(RUBRIQUES.map((r) => [r.id, r]));
 const PAGES_JOUEURS = ["classement_virtuel.html", "progression_vaires.html", "fiches_vaires.html"];
-const GROUPES_RUBRIQUE = { france: ["récapitulatif", "classements", "rencontres", "résultats", "adversaires", "effectif"],
+const GROUPES_RUBRIQUE = { france: ["récapitulatif", "classements", "rencontres", "résultats", "adversaires", "effectif", "pré-régionale"],
   joueurs: ["classement virtuel", "progression"], individuels: ["individuels"] };
 // Images de Paris et des jeunes (paris_..., jeunes_...) rangées par type d'après leur nom
 const TYPES_CHAMP = [[/recap_/, "Récapitulatif de la journée"], [/classements_/, "Classements des poules"], [/rencontres_/, "Feuilles de match"],
