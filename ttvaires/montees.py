@@ -11,9 +11,14 @@ Classement de chaque poule où joue un club du 77 (departement.equipes_et_poules
 cache une fois la rencontre passée), puis adversaires.classement_poule.
 
 Devenir d'une équipe (chaque rencontre à jouer rapporte de 1 à 3 points ; une égalité possible compte comme possible,
-le départage n'est pas simulé) : le règlement du comité 77 (article 5.1 : le 1er de chaque poule monte, le dernier
-descend s'il existe une division en dessous, d'autres descentes selon les montées) sert pour toutes les divisions ;
-en régionale et en nationale, le nombre de montées et de descentes peut être différent : c'est une estimation.
+le départage n'est pas simulé) :
+- divisions du comité 77 (PR à D5, article 5.1) : le 1er de chaque poule monte, le dernier descend s'il existe une
+  division en dessous, d'autres descentes selon les montées (l'avant-dernier n'est pas sûr de se maintenir) ;
+- régionale de la ligue d'Île-de-France (R1, R2, R3, PN ; « Dispositions communes du championnat régional », version
+  du 06/07/2025, tableaux des montées et descentes ; 06/12/2026) : le 1er monte (en PN messieurs, le 1er et le 2e : 4
+  montées en N3 pour 2 poules), le 7e et le 8e descendent (dans une poule de 7, le 7e) ; des 7es peuvent être maintenus
+  ou des 6es descendre selon les descentes de N3 : le 6e n'est pas sûr de se maintenir ;
+- nationale : mêmes règles que le comité 77, c'est une estimation.
 """
 
 from datetime import date
@@ -28,8 +33,19 @@ DEVENIRS = {"monte": "sûr de monter", "bien_parti": "en tête, bien parti pour 
             "descend": "sûr de descendre", "inconnu": "classement pas encore connu"}
 
 
-def devenirs(lignes, a_division_inferieure=True):
-    """{nom de l'équipe: devenir} d'après le classement d'une poule (adversaires.classement_poule : rang, points, joues)."""
+REGIONALES = ("PN", "R1", "R2", "R3", "R4")
+
+
+def places(niveau, feminin, n):
+    """(montées, descentes) d'une poule de n équipes : voir plus haut (régionale de la ligue, sinon comité 77)."""
+    if niveau in REGIONALES:
+        return (2 if niveau == "PN" and not feminin else 1), max(1, n - 6)
+    return 1, 1
+
+
+def devenirs(lignes, a_division_inferieure=True, montees=1, descentes=1):
+    """{nom de l'équipe: devenir} d'après le classement d'une poule (adversaires.classement_poule : rang, points, joues).
+    montees : places qui montent (les premières) ; descentes : places qui descendent (les dernières)."""
     n = len(lignes)
     total = n - 1 if n % 2 == 0 else n          # journées de la phase (une exempte par journée si nombre impair)
     restes = {e["libelle"]: max(0, total - (e.get("joues") or 0)) for e in lignes}
@@ -48,12 +64,13 @@ def devenirs(lignes, a_division_inferieure=True):
         else:
             dessous = sum(1 for b in autres if bornes[b["libelle"]][1] < bornes[a["libelle"]][0])   # derrière à coup sûr
             dessus = sum(1 for b in autres if bornes[b["libelle"]][0] > bornes[a["libelle"]][1])    # devant à coup sûr
-        sur_premier, peut_premier = dessous == n - 1, dessus == 0
-        sur_dernier = a_division_inferieure and dessus == n - 1
-        # risque : peut encore finir dernière, ou finira avant-dernière (d'autres descentes selon les montées)
-        risque = a_division_inferieure and (dessous == 0 or (dessous == 1 and dessus == n - 2))
+        sur_premier, peut_premier = dessous >= n - montees, dessus <= montees - 1
+        sur_dernier = a_division_inferieure and dessus >= n - descentes
+        # risque : peut encore finir dans les places qui descendent, ou finira juste au-dessus (d'autres descentes
+        # selon les montées)
+        risque = a_division_inferieure and (dessous <= descentes - 1 or (dessous == descentes and dessus == n - descentes - 1))
         res[a["libelle"]] = ("monte" if sur_premier else "descend" if sur_dernier else "ouvert" if peut_premier and risque
-                             else "bien_parti" if a.get("rang") == 1 else "peut_monter" if peut_premier
+                             else "bien_parti" if (a.get("rang") or 99) <= montees else "peut_monter" if peut_premier
                              else "risque" if risque else "maintien")
     return res
 
@@ -113,7 +130,8 @@ def analyser(client, poules, rang_niveau, aujourdhui=None):
             continue
         inferieure = not (p.get("niveau") and rang_niveau(p["niveau"]) >= (plus_basse[bool(p.get("feminin"))] or 0))
         suivants = prochains(rencontres.get(p["id"], []), detail, aujourdhui)
-        for nom, dev in devenirs(lignes, inferieure).items():
+        haut, bas = places(p.get("niveau"), p.get("feminin"), len(lignes))
+        for nom, dev in devenirs(lignes, inferieure, haut, bas).items():
             ligne = next(e for e in lignes if e["libelle"] == nom)
             # Points-parties (06/12/2026 : départager deux 2es de poules différentes, article 5.3) et prochain match
             res[(p["id"], nom)] = {"devenir": dev, "rang": ligne.get("rang"), "points": ligne.get("points"), "joues": ligne.get("joues"),

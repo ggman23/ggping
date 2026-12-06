@@ -1362,8 +1362,13 @@ les équipes féminines.
   par rencontre à jouer, une égalité possible comptant comme possible) : **sûr de monter** (vert plein), **en tête**
   (vert clair), **peut monter** (vert pâle), **monter ou descendre** (vert pâle et orange en diagonale), **maintien
   assuré** (jaune), **maintien pas sûr** (orange : peut finir dernier, ou finira avant-dernier), **sûr de descendre**
-  (rouge), gris si le classement n'est pas connu. Règle du comité 77 (le 1er monte, le dernier descend) pour toutes les
-  divisions, la plus basse sans descente ; une estimation en régionale et en nationale. Les divisions « PN
+  (rouge), gris si le classement n'est pas connu. Règle du comité 77 (le 1er monte, le dernier descend) pour ses
+  divisions, la plus basse sans descente ; **en régionale, celle de la ligue d'Île-de-France** (`montees.places`,
+  06/12/2026, « Dispositions communes du championnat régional », version du 06/07/2025, tableaux des montées et
+  descentes) : le 1er monte (en PN messieurs, le 1er et le 2e), le **7e et le 8e descendent** (le 7e dans une poule de
+  7), le 6e n'est pas sûr de se maintenir (descentes supplémentaires selon les descentes de N3) ; une estimation en
+  nationale. Le classement complet de chaque poule (toutes ses équipes, du 77 ou non : rang, points, points-parties,
+  devenir, prochain match) est dans les données de la page (`poules[].equipes`). Les divisions « PN
   Messieurs/Dames » et « PRE REG D… 77/94 » sont maintenant reconnues (`fftt.division_courte`).
 - **Page /77/** : l'onglet « Pré-rég. » devient **« Phase 2 »**, avec deux vues : « Pré-régionale » (inchangée,
   `#preregionale`) et **« Montées et descentes »** (`#montees`) : une ligne par club (nom court, colonne fixe), une

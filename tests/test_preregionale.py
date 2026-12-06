@@ -291,3 +291,31 @@ def test_points_parties_et_prochain_match_de_chaque_equipe():
     p = montees.prochains(rs, {1: {}}, d(2026, 12, 6))
     assert p == {"B 1": {"contre": "A 1", "date": "2026-12-11", "dom": True}, "A 1": {"contre": "B 1", "date": "2026-12-11", "dom": False},
                  "C 1": {"contre": "A 1", "date": "2026-12-18", "dom": False}}
+
+
+def test_regles_de_la_ligue_en_regionale():
+    """06/12/2026 : « combien d'équipes du 77 descendent de R3 » : en régionale (ligue d'Île-de-France), le 7e et le 8e
+    descendent (dans une poule de 7, le 7e) ; en PN messieurs, le 1er et le 2e montent ; le comité 77 garde ses règles."""
+    from ttvaires import montees
+    assert montees.places("R3", False, 8) == (1, 2) and montees.places("R3", False, 7) == (1, 1)
+    assert montees.places("PN", False, 8) == (2, 2) and montees.places("PN", True, 8) == (1, 2)
+    assert montees.places("D2", False, 8) == montees.places("PR", False, 8) == montees.places("N3", False, 8) == (1, 1)
+    # R3 après 6 journées : la 7e (8 pts) ne peut plus rattraper la 5e (12) mais peut encore passer la 6e (10) ;
+    # la 8e (4) est sûre de finir 7e ou 8e ; la 6e peut encore finir 7e
+    dv = montees.devenirs(_lignes([18, 15, 14, 13, 12, 10, 8, 4]), True, 1, 2)
+    assert (dv["E5"], dv["E6"], dv["E7"], dv["E8"]) == ("maintien", "risque", "risque", "descend")
+    # La 7e et la 8e ne peuvent plus rattraper la 6e : toutes deux descendent ; la 6e est sûre de rester devant elles
+    dv = montees.devenirs(_lignes([20, 18, 17, 16, 15, 14, 6, 5]), True, 1, 2)
+    assert (dv["E6"], dv["E7"], dv["E8"]) == ("maintien", "descend", "descend")
+    # PN messieurs : la 2e monte aussi
+    dv = montees.devenirs(_lignes([20, 18, 12, 11, 11, 10, 9, 6]), True, 2, 2)
+    assert (dv["E1"], dv["E2"], dv["E3"]) == ("monte", "monte", "maintien")
+    # Comité 77 : inchangé (le dernier descend, l'avant-dernier n'est pas sûr)
+    assert montees.devenirs(_lignes([18, 15, 12, 11, 11, 10, 9, 6])) == montees.devenirs(_lignes([18, 15, 12, 11, 11, 10, 9, 6]), True, 1, 1)
+
+
+def test_classement_complet_des_poules_publie():
+    """06/12/2026 : chaque équipe d'une poule, du 77 ou non, a son rang, ses points et ses points-parties."""
+    from pathlib import Path
+    source = (Path(__file__).resolve().parent.parent / "ttvaires" / "departement.py").read_text(encoding="utf-8")
+    assert '"vaires": e["club"] == numero_club, "dans_le_77": club is not None,\n                           **devenirs.get((p["id"], e["nom"]), {})}' in source

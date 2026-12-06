@@ -252,7 +252,7 @@ function montees(d) {
     <div class="legende-dev">${Object.entries(DEVENIRS).map(([k, t]) => `<span><i class="dev-${k}"></i>${t}</span>`).join("")}</div>
     <div class="carte defile" style="padding:0"><table class="montees"><thead><tr><th class="m-club">Club</th>${cols.map((n) => `<th>${n}</th>`).join("")}</tr></thead><tbody>${lignes}</tbody></table></div>
     <p class="petit" style="margin:8px 2px">Chaque case : la division de l'équipe n° 1, 2, 3… du club. D'après le classement du moment et les points encore possibles ;
-      règlement du comité 77 (le 1er monte, le dernier descend), une estimation en régionale et en nationale.</p>`;
+      comité 77 : le 1er monte, le dernier descend ; régionale (ligue) : le 1er monte (en PN messieurs, les 2 premiers), le 7e et le 8e descendent ; une estimation en nationale.</p>`;
 }
 
 V2.demarrer({ titre: "Clubs du 77" }, async () => {

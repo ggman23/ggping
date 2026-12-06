@@ -1595,7 +1595,7 @@ def _dessin_montees(clubs, donnees, feminin):
             d.line([x * S, (y + h_tete) * S, x * S, yy * S], fill=BORD, width=S)
     img.elements.append((h_tete + h_ligne * len(clubs) + 4, dessiner_grille))
     img.pied("Chaque case : la division de l'équipe n° 1, 2, 3… du club. D'après le classement du moment et les points encore "
-             "possibles ; règlement du comité 77 (1er monte, dernier descend), une estimation en régionale et en nationale.")
+             "possibles ; comité 77 : 1er monte, dernier descend ; régionale : 7e et 8e descendent ; estimation en nationale.")
     return img.image()
 
 
