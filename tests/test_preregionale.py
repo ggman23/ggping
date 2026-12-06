@@ -131,11 +131,11 @@ def test_onglet_de_la_page_77_et_de_la_v2():
     page = (racine / "gabarit_77.html").read_text(encoding="utf-8")
     for texte in ('data-vue="preregionale"', "function vuePreregionale()", "Le niveau en pré-régionale (phase 2)", "Poule par poule",
                   "Composition type (les", "Compositions, journée par journée", 'id="pr-poule"', "data-pr-equipe", 'class="niveau-pr"',
-                  "preregionale: vuePreregionale", '<span class="court">Pré-rég.</span>', 'l.clts.join("-")', "l.court || l.nom"):
+                  "preregionale: vuePreregionale", '<span class="court">Pré-rég.</span>', '(l[cClts] || []).join("-")', "l.court || l.nom"):
         assert texte in page, texte
     v2 = (racine / "v2" / "77" / "index.html").read_text(encoding="utf-8")
     for texte in ("function preregionale(d)", "function poulePR(d, id)", "function equipePR(d, cle)", "tableau niveau-pr",
-                  'h.startsWith("preregionale/poule/")', 'l.clts.join("-")', "pastilleStatut(l.statut)"):
+                  'h.startsWith("preregionale/poule/")', '(l[cClts] || []).join("-")', "pastilleStatut(l.statut)"):
         assert texte in v2, texte
     assert '["prereg", "Pré-régionale", "77/#preregionale"]' in (racine / "v2" / "commun.js").read_text(encoding="utf-8")
 
@@ -189,3 +189,24 @@ def test_image_pour_telephone(tmp_path):
     assert images.image_preregionale({"preregionale": None}, tmp_path) == [] and not chemin.exists()
     from ttvaires import publier
     assert publier.GROUPES_A_PART["preregionale_"] == "pré-régionale"
+
+
+def test_niveau_et_image_en_points_virtuels(tmp_path):
+    """06/12/2026 : « la même image mais avec le classement virtuel » (en phase 2, le classement officiel est le dernier
+    classement virtuel de la phase 1) : moyenne et classements de la composition type en points virtuels quand ils sont
+    connus, sinon les points mensuels ; deuxième image ; bouton Points virtuels / Points mensuels (v1 et v2)."""
+    from pathlib import Path
+    from ttvaires import images
+    pr = {"id": 1, "niveau": "PR", "nom": "1", "equipes": [
+        {"nom": "ALPHA TT 1", "rang": 1, "moy_type": 1300, "statut": "maintien", "type": [0, 1], "joueurs": [
+            {"mensuels": 880, "feuille": 870, "virt": 934}, {"mensuels": 1210, "feuille": 1200, "virt": None}]}]}
+    [l] = preregionale.niveau([pr])
+    assert (l["clts"], l["clts_virt"], l["moy_virt"], l["sans_virt"]) == ([12, 8], [12, 9], round((934 + 1210) / 2), 1)
+    r = images.image_preregionale({"genere_le": "2026-12-06T10:00", "preregionale": {"niveau": [{**l, "court": l["nom"]}]}}, tmp_path)
+    assert [(c.name, t) for c, t in r] == [("preregionale_V1.png", "Pré-régionale : le niveau en phase 2"),
+                                          ("preregionale_virtuel_V1.png", "Pré-régionale : le niveau en points virtuels")]
+    racine = Path(__file__).resolve().parent.parent / "ttvaires"
+    page = (racine / "gabarit_77.html").read_text(encoding="utf-8")
+    assert "data-pr-points" in page and '["moy_virt", "clts_virt"]' in page and "Points virtuels" in page
+    v2 = (racine / "v2" / "77" / "index.html").read_text(encoding="utf-8")
+    assert "data-prp" in v2 and '["moy_virt", "clts_virt"]' in v2

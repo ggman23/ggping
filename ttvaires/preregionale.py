@@ -171,10 +171,23 @@ def nom_court(nom, longueur=15):
     return f"{base} {num}".strip()
 
 
-def classements(e):
+def _points(j, virtuel=False):
+    """Points d'un joueur : mensuels (sinon ceux de la dernière feuille) ; virtuel : ses points virtuels quand ils sont
+    connus (06/12/2026 : le classement officiel de la phase 2 sera le dernier classement virtuel de la phase 1)."""
+    if virtuel and j.get("virt") is not None:
+        return j["virt"]
+    return j.get("mensuels") or j.get("feuille")
+
+
+def classements(e, virtuel=False):
     """Classements (points // 100, 5 au moins) des joueurs de la composition type, du mieux classé au moins bien classé."""
-    pts = [e["joueurs"][i]["mensuels"] or e["joueurs"][i]["feuille"] for i in e["type"]]
-    return sorted((max(5, p // 100) for p in pts if p), reverse=True)
+    pts = [_points(e["joueurs"][i], virtuel) for i in e["type"]]
+    return sorted((max(5, int(p) // 100) for p in pts if p), reverse=True)
+
+
+def _moyenne_type(e, virtuel=False):
+    pts = [_points(e["joueurs"][i], virtuel) for i in e["type"]]
+    return _moyenne(pts)
 
 
 def niveau(poules):
@@ -187,7 +200,10 @@ def niveau(poules):
         for e in p["equipes"]:
             if p["niveau"] == "PR" or e.get("statut") or e.get("vaires"):
                 lignes.append({"nom": e["nom"], "court": nom_court(e["nom"]), "poule": p["id"], "niveau": p["niveau"], "poule_nom": p["nom"], "rang": e.get("rang"),
-                               "moy": e.get("moy_type"), "clts": classements(e), "statut": e.get("statut"), "vaires": e.get("vaires", False)})
+                               "moy": e.get("moy_type"), "clts": classements(e), "statut": e.get("statut"), "vaires": e.get("vaires", False),
+                               # En points virtuels (06/12/2026) : le classement officiel de la phase 2
+                               "moy_virt": _moyenne_type(e, True), "clts_virt": classements(e, True),
+                               "sans_virt": sum(1 for i in e["type"] if e["joueurs"][i].get("virt") is None)})
     return sorted(lignes, key=lambda x: (x["moy"] is None, -(x["moy"] or 0), x["nom"]))
 
 

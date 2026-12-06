@@ -664,6 +664,8 @@ const PR = D.preregionale || null;
 const PR_EQUIPES = PR ? PR.poules.flatMap((p) => p.equipes.map((e) => ({ ...e, poule: p }))) : [];
 const VAIRES1 = PR_EQUIPES.find((e) => e.vaires && /\b1$/.test(e.nom.trim())) || PR_EQUIPES.find((e) => e.vaires) || null;
 let prPoule = lire("77-pr-poule") || "", prOuverte = "";
+// Niveau en points virtuels (par défaut) ou mensuels : en phase 2, le classement officiel est le dernier virtuel de la phase 1
+let prVirt = lire("77-pr-points") !== "mensuels";
 const rangTxt = (r) => (r == null ? "" : r === 1 ? "1er" : `${r}e`);
 const libPoule = (p) => `${p.niveau === "PR" ? "Pré-régionale" : "D1"} · poule ${esc(p.nom || p.id)}`;
 const NOMS_STATUTS = { monte: "Monte", maintien: "Maintien", indecis: "Indécis", descend: "Descend" };
@@ -700,10 +702,13 @@ function ficheEquipePR(e) {
 function vuePreregionale() {
   if (!PR || !PR.poules.length) return `<section class="carte"><h2>Pré-régionale</h2><p class="vide">Pas encore de données : elles viennent
     avec la prochaine mise à jour « Clubs du 77 » (ou « Tout »).</p></section>`;
-  const niveau = PR.niveau || [];
+  const avecVirt = (PR.niveau || []).some((l) => l.moy_virt != null), virt = prVirt && avecVirt;
+  const [cMoy, cClts] = virt ? ["moy_virt", "clts_virt"] : ["moy", "clts"];
+  const niveau = (PR.niveau || []).slice().sort((a, b) => (a[cMoy] == null) - (b[cMoy] == null) || (b[cMoy] || 0) - (a[cMoy] || 0) || a.nom.localeCompare(b.nom));
+  const boutPts = (v, t) => `<button type="button" data-pr-points="${v}" aria-pressed="${(v === "virtuels") === virt}">${t}</button>`;
   const lignes = niveau.map((l) => `<tr class="${l.vaires ? "vaires" : ""}">
     <td class="niv-nom"><button type="button" class="nom" data-pr-equipe="${esc(`${l.poule}|${l.nom}`)}" title="${esc(`${l.nom} · ${l.niveau} · poule ${l.poule_nom} · ${rangTxt(l.rang)}`)}">${esc(l.court || l.nom)}</button></td>
-    <td class="niv-div">${l.niveau}</td><td class="n">${fr(l.moy)}</td><td class="niv-clts">${l.clts.join("-") || "—"}</td>
+    <td class="niv-div">${l.niveau}</td><td class="n">${fr(l[cMoy])}</td><td class="niv-clts">${(l[cClts] || []).join("-") || "—"}</td>
     <td>${l.statut ? `<span class="statut-pr ${l.statut}" title="${esc(titreStatut(l.statut, l.niveau))}">${NOMS_STATUTS[l.statut]}</span>` : '<span class="doux">—</span>'}</td></tr>`).join("");
   const poules = PR.poules;
   const p = poules.find((x) => String(x.id) === String(prPoule)) || poules[0];
@@ -712,8 +717,9 @@ function vuePreregionale() {
     <td class="n">${fr(e.moy_type)}</td></tr>`).join("");
   const options = poules.map((x) => `<option value="${esc(x.id)}"${x === p ? " selected" : ""}>${x.niveau === "PR" ? "Pré-régionale" : "Départementale 1"} · poule ${esc(x.nom || x.id)}${x.vaires ? " (poule de Vaires 1)" : ""}</option>`).join("");
   return `<section class="carte niveau-carte"><h2>Le niveau en pré-régionale (phase 2)</h2>
+    ${avecVirt ? `<div class="filtres" style="margin:6px 0 8px"><span class="bascule">${boutPts("virtuels", "Points virtuels")}${boutPts("mensuels", "Points mensuels")}</span></div>` : ""}
     ${niveau.length ? `<div class="defil"><table class="niveau-pr"><tr><th>Équipe</th><th></th><th class="n">Moy.</th><th>Classements</th><th>Statut</th></tr>${lignes}</table></div>
-    <p class="note">PR de la phase 1 et D1 qui devraient monter. Moy. et classements : les 4 joueurs les plus alignés. Monte (PR) : en R3, si la ligue le décide.</p>`
+    <p class="note">PR de la phase 1 et D1 qui devraient monter. Moy. et classements : les 4 joueurs les plus alignés, en points ${virt ? "virtuels (le classement officiel de la phase 2)" : "mensuels"}. Monte (PR) : en R3, si la ligue le décide.</p>`
     : '<p class="vide">Le niveau et les statuts viennent avec la prochaine mise à jour « Clubs du 77 » (ou « Tout »).</p>'}</section>
   <section class="carte"><h2>Poule par poule</h2>
     <div class="filtres"><select id="pr-poule" aria-label="Poule">${options}</select></div>
@@ -742,6 +748,8 @@ function afficher() {
 }
 document.getElementById("vue").addEventListener("click", (ev) => {
   if (ev.target.closest("[data-tout-compter]")) { filtre = PAR_DEFAUT(); changer(); return; }
+  const pp = ev.target.closest("[data-pr-points]");
+  if (pp) { prVirt = pp.dataset.prPoints === "virtuels"; ecrire("77-pr-points", pp.dataset.prPoints); compterAction("filtre", `preregionale-${pp.dataset.prPoints}`, `Pré-régionale : ${pp.textContent.trim()}`); afficher(); return; }
   const pe = ev.target.closest("[data-pr-equipe]");
   if (pe) {  // l'équipe choisie : sa poule, sa fiche ouverte
     prOuverte = pe.dataset.prEquipe; prPoule = prOuverte.split("|")[0]; ecrire("77-pr-poule", prPoule);

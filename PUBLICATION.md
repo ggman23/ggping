@@ -1338,6 +1338,12 @@ en D1 comme Vaires 1 et qui sont dans les autres poules ».
   **Indécis** (PR : peut encore finir dernière, ou finira avant-dernière ; D1 : peut encore finir première),
   **Descend** (dernière à coup sûr). Liste (`preregionale.niveau`) : toutes les équipes de PR, celles de D1 qui
   montent ou peuvent encore monter, et Vaires 1, de la plus forte à la moins forte.
+- **En points virtuels** (même jour : « la même image mais avec le classement virtuel ; en phase 2, les gens auront le
+  dernier classement virtuel de la phase 1 comme classement officiel ») : moyenne et classements de la composition
+  type aussi en points virtuels (`moy_virt`, `clts_virt` ; les points mensuels pour un joueur sans virtuels), une
+  **deuxième image** (`preregionale_virtuel_V1.png`, « Pré-régionale : le niveau en points virtuels ») et, dans
+  l'onglet (v1 et v2), un bouton **Points virtuels / Points mensuels** (virtuels par défaut, choix retenu sur
+  l'appareil).
 
 ## Sécurité
 

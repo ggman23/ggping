@@ -1460,27 +1460,42 @@ VAIRES_FOND = "#fff1b8"
 
 
 def image_preregionale(donnees, dossier):
-    """Image pour téléphone de l'onglet « Pré-régionale » de la page Clubs du 77 (preregionale.niveau) : les équipes de
+    """Images pour téléphone de l'onglet « Pré-régionale » de la page Clubs du 77 (preregionale.niveau) : les équipes de
     pré-régionale de la phase 1 et celles de D1 qui devraient monter, de la plus forte à la moins forte ; moyenne et
-    classements de la composition type (les 4 joueurs les plus alignés), statut à la fin de la phase. Nommée « _V1 » :
-    elle est aussi dans les images de Vaires 1 (vue par équipe)."""
+    classements de la composition type (les 4 joueurs les plus alignés), statut à la fin de la phase. Deux images : en
+    points mensuels, et en points virtuels (06/12/2026 : le classement officiel de la phase 2 sera le dernier
+    classement virtuel de la phase 1). Nommées « _V1 » : elles sont aussi dans les images de Vaires 1."""
     _nettoyer(dossier, "preregionale_")
     lignes_niveau = ((donnees.get("preregionale") or {}).get("niveau")) or []
     if not lignes_niveau:
         return []
+    sorties = [_image_niveau_pr(lignes_niveau, donnees, dossier, virtuel=False)]
+    if any(l.get("moy_virt") is not None for l in lignes_niveau):
+        sorties.append(_image_niveau_pr(lignes_niveau, donnees, dossier, virtuel=True))
+    return sorties
+
+
+def _image_niveau_pr(lignes_niveau, donnees, dossier, virtuel):
+    moy, clts = ("moy_virt", "clts_virt") if virtuel else ("moy", "clts")
+    ordre = sorted(lignes_niveau, key=lambda l: (l.get(moy) is None, -(l.get(moy) or 0), l["nom"]))
     colonnes = colonnes_egales([Col("Équipe", None, "g"), Col("", 62), Col("Moy.", 104), Col("Classements", 236), Col("Statut", 168)],
                                LARGEUR - 2 * MARGE)
     lignes = []
-    for l in lignes_niveau:
+    for l in ordre:
         fond = VAIRES_FOND if l.get("vaires") else None
         texte, pf, pc = STATUTS_PR.get(l.get("statut"), ("—", None, DOUX))
         lignes.append([C(l.get("court") or l["nom"], fond=fond, gras=True, align="g"), C(l["niveau"], fond=fond, couleur=DOUX),
-                       C(fmt(l.get("moy")), fond=fond, gras=True), C("-".join(str(x) for x in l.get("clts") or []) or "—", fond=fond),
+                       C(fmt(l.get(moy)), fond=fond, gras=True), C("-".join(str(x) for x in l.get(clts) or []) or "—", fond=fond),
                        C(puces=[(texte, pf, pc)], fond=fond, taille_puces=19) if pf else C(texte, fond=fond, couleur=pc)])
     img = Rendu()
-    img.titre("Pré-régionale · phase 2", f"Le niveau des équipes · {_genere(donnees)}")
+    if virtuel:
+        img.titre("Pré-régionale · phase 2 · virtuels", f"Le niveau en points virtuels (classement de la phase 2) · {_genere(donnees)}")
+    else:
+        img.titre("Pré-régionale · phase 2", f"Le niveau des équipes · {_genere(donnees)}")
     img.espace(6)
     img.tableau(colonnes, lignes)
-    img.pied("Moy. et classements : les 4 joueurs les plus alignés. PR de la phase 1 et D1 qui devraient monter ; "
-             "Monte (PR) : en R3 si la ligue le décide.")
-    return [(_enregistrer(img.image(), dossier, "preregionale_V1.png"), "Pré-régionale : le niveau en phase 2")]
+    img.pied(f"Moy. et classements : les 4 joueurs les plus alignés, en points {'virtuels' if virtuel else 'mensuels'}. "
+             "PR de la phase 1 et D1 qui devraient monter ; Monte (PR) : en R3 si la ligue le décide.")
+    nom, titre = (("preregionale_virtuel_V1.png", "Pré-régionale : le niveau en points virtuels") if virtuel
+                  else ("preregionale_V1.png", "Pré-régionale : le niveau en phase 2"))
+    return (_enregistrer(img.image(), dossier, nom), titre)

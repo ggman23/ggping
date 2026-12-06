@@ -107,6 +107,8 @@ function joueurs(d) {
    (moyenne de leurs points actuels), comparée à Vaires 1 ; classement et compositions de chaque poule. */
 /* Statut à la fin de la phase, calculé par la mise à jour (preregionale.statuts, règlement du comité 77, article 5.1) */
 const NOMS_STATUTS = { monte: "Monte", maintien: "Maintien", indecis: "Indécis", descend: "Descend" };
+// Niveau en points virtuels (par défaut : le classement officiel de la phase 2) ou mensuels
+let prVirt = V2.lire("cvtt-v2-pr-points") !== "mensuels";
 const COULEURS_STATUTS = { monte: ["var(--gagne-fond)", "var(--gagne)"], maintien: ["var(--surface2)", "var(--texte)"],
   indecis: ["var(--nul-fond)", "var(--nul)"], descend: ["var(--perdu-fond)", "var(--perdu)"] };
 const pastilleStatut = (s) => (s ? `<span class="puce" style="background:${COULEURS_STATUTS[s][0]};color:${COULEURS_STATUTS[s][1]};font-weight:700;padding:1px 6px">${NOMS_STATUTS[s]}</span>` : "");
@@ -142,15 +144,19 @@ function preregionale(d) {
   const x = donneesPR(d);
   if (!x) return V2.sousNav("equipes", "prereg") + '<p class="vide">Pas encore de données : elles viennent avec la prochaine mise à jour « Clubs du 77 » (ou « Tout »).</p>';
   const { PR } = x;
-  const niveau = PR.niveau || [];
+  const avecVirt = (PR.niveau || []).some((l) => l.moy_virt != null), virt = prVirt && avecVirt;
+  const [cMoy, cClts] = virt ? ["moy_virt", "clts_virt"] : ["moy", "clts"];
+  const niveau = (PR.niveau || []).slice().sort((a, b) => (a[cMoy] == null) - (b[cMoy] == null) || (b[cMoy] || 0) - (a[cMoy] || 0) || a.nom.localeCompare(b.nom));
+  const seg = (nom, val) => `<button type="button" data-prp="${val}" class="${(val === "virtuels") === virt ? "actif" : ""}">${nom}</button>`;
   const lignes = niveau.map((l) => `<tr class="${l.vaires ? "nous" : ""}">
     <td style="max-width:31vw;overflow:hidden;text-overflow:ellipsis"><a href="#preregionale/${encodeURIComponent(`${l.poule}|${l.nom}`)}" title="${esc(l.nom)}">${esc(l.court || l.nom)}</a></td>
-    <td class="petit">${l.niveau}</td><td class="n"><b>${nombre(l.moy)}</b></td><td style="font-variant-numeric:tabular-nums">${l.clts.join("-") || "–"}</td>
+    <td class="petit">${l.niveau}</td><td class="n"><b>${nombre(l[cMoy])}</b></td><td style="font-variant-numeric:tabular-nums">${(l[cClts] || []).join("-") || "–"}</td>
     <td>${pastilleStatut(l.statut) || '<span class="petit">–</span>'}</td></tr>`).join("");
   return V2.sousNav("equipes", "prereg")
+    + (avecVirt ? `<div class="segments">${seg("Points virtuels", "virtuels")}${seg("Points mensuels", "mensuels")}</div>` : "")
     + (niveau.length ? `<div class="carte defile niveau" style="padding:4px 2px"><table class="tableau niveau-pr" style="font-size:.8rem"><thead><tr><th>Équipe</th><th></th><th class="n">Moy.</th><th>Classements</th><th>Statut</th></tr></thead>
         <tbody>${lignes}</tbody></table></div>
-      <p class="petit" style="margin:6px 2px 10px">PR de la phase 1 et D1 qui devraient monter. Moy. et classements : les 4 joueurs les plus alignés. Monte (PR) : en R3 si la ligue le décide.</p>`
+      <p class="petit" style="margin:6px 2px 10px">PR de la phase 1 et D1 qui devraient monter. Moy. et classements : les 4 joueurs les plus alignés, en points ${virt ? "virtuels (le classement officiel de la phase 2)" : "mensuels"}. Monte (PR) : en R3 si la ligue le décide.</p>`
       : '<p class="vide">Le niveau et les statuts viennent avec la prochaine mise à jour « Clubs du 77 » (ou « Tout »).</p>')
     + `<div class="section"><h2>Poule par poule</h2><span class="petit">classement et compositions</span></div>
     <div class="liste">${PR.poules.map((p) => `<a href="#preregionale/poule/${encodeURIComponent(p.id)}">${svg("equipes")}<span class="grow nom">${p.niveau === "PR" ? "Pré-régionale" : "Départementale 1"} · poule ${esc(p.nom || p.id)}${p.vaires ? " <span class=\"petit\">(Vaires 1)</span>" : ""}</span><span class="petit">${p.equipes.length} équipes</span></a>`).join("")}</div>`;
@@ -208,6 +214,7 @@ V2.demarrer({ titre: "Clubs du 77" }, async () => {
     m.innerHTML = c ? club(d, c) : h.startsWith("joueurs") ? joueurs(d)
       : h.startsWith("preregionale/poule/") ? poulePR(d, h.slice(19)) : h.startsWith("preregionale/") ? equipePR(d, h.slice(13))
       : h.startsWith("preregionale") ? preregionale(d) : clubs(d);
+    m.querySelectorAll("[data-prp]").forEach((b) => b.addEventListener("click", () => { prVirt = b.dataset.prp === "virtuels"; V2.ecrire("cvtt-v2-pr-points", b.dataset.prp); afficher(true); }));
     m.querySelectorAll("[data-tri]").forEach((b) => b.addEventListener("click", () => { triClubs = b.dataset.tri; afficher(); }));
     m.querySelectorAll("[data-sexe]").forEach((b) => b.addEventListener("click", () => { sexe = b.dataset.sexe; limite = 100; afficher(); }));
     m.querySelectorAll("[data-jeunes]").forEach((b) => b.addEventListener("click", () => { jeunes = !jeunes; limite = 100; afficher(); }));
