@@ -475,6 +475,11 @@ def recuperer_departement(client, numero_club="08770250", aujourdhui=None, dossi
             lignes.append({"nom": e["nom"], "club": e["club"], "force": force.get("force"), "nb": force.get("nb", 0),
                            "vaires": e["club"] == numero_club, "dans_le_77": club is not None,
                            **devenirs.get((p["id"], e["nom"]), {})})
+        # Équipes du classement de la poule qu'aucune rencontre lue pour les clubs du 77 ne nomme (06/12/2026 : il en
+        # manquait une en R3) : ajoutées avec leur classement
+        vues = {e["nom"] for e in p["equipes"]}
+        lignes += [{"nom": nom, "club": None, "force": None, "nb": 0, "vaires": False, "dans_le_77": False, **v}
+                   for (pid, nom), v in sorted(devenirs.items(), key=lambda x: x[0][1]) if pid == p["id"] and nom not in vues]
         lignes.sort(key=lambda x: (x["force"] is None, -(x["force"] or 0), x["nom"]))
         poules_sortie.append({"id": p["id"], "division": p["division"], "niveau": p["niveau"], "feminin": p["feminin"],
                               "nom": p["nom"], "equipes": lignes})

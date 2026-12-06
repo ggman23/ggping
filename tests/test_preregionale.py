@@ -319,3 +319,4 @@ def test_classement_complet_des_poules_publie():
     from pathlib import Path
     source = (Path(__file__).resolve().parent.parent / "ttvaires" / "departement.py").read_text(encoding="utf-8")
     assert '"vaires": e["club"] == numero_club, "dans_le_77": club is not None,\n                           **devenirs.get((p["id"], e["nom"]), {})}' in source
+    assert 'for (pid, nom), v in sorted(devenirs.items(), key=lambda x: x[0][1]) if pid == p["id"] and nom not in vues]' in source
