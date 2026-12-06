@@ -16,6 +16,10 @@ adversaires des 7 équipes du **CVTT Vaires** (club FFTT n° **08770250**) et g�
 
 ## À faire (noté le 03/12/2026)
 
+- **Onglet « Pré-régionale »** (fait le 06/12, page /77/ et v2) : compositions des équipes de pré-régionale et de D1
+  des autres poules, comparées à Vaires 1 (voir PUBLICATION.md). À vérifier après la prochaine mise à jour « Clubs du
+  77 » ou « Tout » (premières vraies données). Règle des montées de D1 en PR et des descentes à confirmer pour marquer
+  les équipes qui changeront de division en phase 2.
 - **Principe : la v2 est un vrai miroir de la v1** : exactement les mêmes informations et les mêmes options.
   Toute nouveauté de la v1 doit aussi aller dans la v2 (« la v2 doit avoir exactement les mêmes infos et options
   que la v1, ça doit être un vrai miroir »).

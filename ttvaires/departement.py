@@ -415,6 +415,15 @@ def recuperer_departement(client, numero_club="08770250", aujourdhui=None, dossi
         print("4/4 Points virtuels : calculés par la mise à jour en ligne seulement", flush=True)
         virt, controle_virt = {}, None
 
+    # Onglet « Pré-régionale » (06/12/2026) : compositions des équipes de PR et de D1, ce qui attend Vaires 1 en phase 2 ;
+    # jamais bloquant pour le reste de la page
+    try:
+        from .preregionale import analyser
+        phase2 = analyser(client, poules, joueurs_par_club, virt, numero_club, aujourdhui)
+    except Exception as e:  # noqa: BLE001
+        print(f"::warning::Pré-régionale : compositions non lues ({type(e).__name__} : {e})", flush=True)
+        phase2 = None
+
     sortie, sans_liste = [], []
     for num, club in sorted(clubs.items(), key=lambda x: x[1]["nom"]):
         eqs = equipes.get(num, [])
@@ -456,7 +465,7 @@ def recuperer_departement(client, numero_club="08770250", aujourdhui=None, dossi
     return {"genere_le": datetime.now().isoformat(timespec="minutes"), "saison": saison, "phase": phase,
             "departement": DEPARTEMENT, "club": numero_club, "clubs": sortie, "poules": poules_sortie,
             "categories": CATEGORIES, "ordre_niveaux": ORDRE_NIVEAUX, "joueurs_par_equipe": JOUEURS_PAR_EQUIPE,
-            "debut_phase": debut, "virtuels": controle_virt,
+            "debut_phase": debut, "virtuels": controle_virt, "preregionale": phase2,
             "controle": {"clubs": len(sortie), "sans_liste": sans_liste, "listes_reportees": reportees}}
 
 

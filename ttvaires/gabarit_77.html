@@ -123,6 +123,22 @@ dialog::backdrop { background: rgba(10, 15, 25, .45); }
 th .estim { display: block; font-size: 11px; font-weight: 500; color: var(--doux); }
 .plus-lignes { margin: 12px 0 0; }
 .lien { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; }
+/* Pré-régionale (06/12/2026) : équipes de PR et de D1, compositions alignées */
+.onglets .court { display: none; }
+.plus-fort { color: #c62828; font-weight: 650; } .moins-fort { color: #1e7b34; font-weight: 650; }
+@media (prefers-color-scheme: dark) { .plus-fort { color: #ff7b72; } .moins-fort { color: #5cc977; } }
+details.eq-pr { border: 1px solid var(--bord); border-radius: 10px; margin: 8px 0; background: var(--surface); scroll-margin-top: 56px; }
+details.eq-pr > summary { cursor: pointer; padding: 9px 12px; font-size: 14.5px; list-style-position: inside; }
+details.eq-pr[open] > summary { border-bottom: 1px solid var(--bord); }
+details.eq-pr.vaires > summary { background: var(--vaires-fond); border-radius: 10px; }
+details.eq-pr .corps { padding: 6px 12px 12px; }
+details.eq-pr h3 { font-size: 13.5px; margin: 12px 0 6px; color: var(--doux); }
+.compo-type { display: flex; flex-wrap: wrap; gap: 6px; }
+.compo-type span { background: var(--surface2); border-radius: 8px; padding: 3px 9px; font-size: 13.5px; }
+.compos-j { list-style: none; margin: 0; padding: 0; font-size: 13.5px; }
+.compos-j li { padding: 6px 0; border-bottom: 1px solid var(--grille); }
+.compos-j li:last-child { border-bottom: 0; }
+td.eq-pr-nom { white-space: normal; min-width: 150px; }
 @media (max-width: 700px) {
   /* Jeunes : virtuels et +/− à l'écran ; les points mensuels, la colonne sexe et les parties s'effacent */
   #table-joueurs .col-club, #table-joueurs.avec-virt .col-sexe, #table-joueurs.avec-virt .col-points, #table-joueurs .col-parties,
@@ -146,10 +162,14 @@ th .estim { display: block; font-size: 11px; font-weight: 500; color: var(--doux
   /* Sept espaces : les liens sur deux lignes de trois (une seule ligne déborderait à 360 px) */
   .espaces { order: 3; flex-basis: 100%; flex-wrap: wrap; gap: 6px; }
   .espaces a { flex: 1 0 30%; padding: 7px 4px; font-size: 13.5px; text-align: center; }
-  /* Les cinq onglets tiennent sur un écran de téléphone (360 px) : « Joueurs » visible sans faire défiler */
-  .onglets { gap: 0; padding: 6px 4px 0; justify-content: space-between; }
-  .onglets a { padding: 8px 5px; font-size: 13px; }
+  /* Les six onglets tiennent sur un écran de téléphone (360 px) : « Pré-rég. » visible sans faire défiler */
+  .onglets { gap: 0; padding: 6px 2px 0; justify-content: space-between; }
+  .onglets a { padding: 8px 3px; font-size: 12.5px; }
+  .onglets .long { display: none; } .onglets .court { display: inline; }
+  /* Pré-régionale : l'essentiel à l'écran (force, écart avec Vaires 1 ; points mensuels des joueurs) */
+  .col-pr-sec { display: none; }
 }
+@media (max-width: 380px) { .onglets a { font-size: 12px; padding: 8px 2px; } }
 </style>
 </head>
 <body>
@@ -170,6 +190,7 @@ th .estim { display: block; font-size: 11px; font-weight: 500; color: var(--doux
   <a href="#comparer" data-vue="comparer">Comparer</a>
   <a href="#poules" data-vue="poules">Poules</a>
   <a href="#joueurs" data-vue="joueurs">Joueurs</a>
+  <a href="#preregionale" data-vue="preregionale"><span class="long">Pré-régionale</span><span class="court">Pré-rég.</span></a>
 </nav>
 <main>
   <section class="carte" id="filtres-joueurs" aria-label="Joueurs comptés">
@@ -617,17 +638,92 @@ document.getElementById("fiche").addEventListener("click", (ev) => {
   if (location.hash === "#joueurs") afficher();
 });
 
+/* ---------- Vue « Pré-régionale » (06/12/2026) : ce qui attend Vaires 1 en phase 2 ----------
+   Équipes de pré-régionale (PR) et de D1 des autres poules (preregionale.py) : joueurs alignés d'après les feuilles de
+   match, composition type (les 4 joueurs les plus alignés) et sa force (moyenne de leurs points actuels), comparée à
+   celle de Vaires 1 ; classement et compositions de chaque poule. */
+const PR = D.preregionale || null;
+const PR_EQUIPES = PR ? PR.poules.flatMap((p) => p.equipes.map((e) => ({ ...e, poule: p }))) : [];
+const VAIRES1 = PR_EQUIPES.find((e) => e.vaires && /\b1$/.test(e.nom.trim())) || PR_EQUIPES.find((e) => e.vaires) || null;
+let prFiltre = "tout", prPoule = lire("77-pr-poule") || "", prOuverte = "";
+const rangTxt = (r) => (r == null ? "" : r === 1 ? "1er" : `${r}e`);
+const libPoule = (p) => `${p.niveau === "PR" ? "Pré-régionale" : "D1"} · poule ${esc(p.nom || p.id)}`;
+const ecartTxt = (x) => {
+  if (!VAIRES1 || !VAIRES1.moy_type || x == null) return "—";
+  const d = x - VAIRES1.moy_type;
+  return `<span class="${d > 0 ? "plus-fort" : d < 0 ? "moins-fort" : ""}">${d > 0 ? "+" : d < 0 ? "−" : "±"}${fr(Math.abs(d))}</span>`;
+};
+const cleEq = (e) => `${e.poule.id}|${e.nom}`;
+const idEq = (cle) => `pr-${cle.replace(/[^\w-]/g, "_")}`;
+const moyenneTxt = (pts) => { const l = pts.filter(Boolean); return l.length ? fr(l.reduce((a, b) => a + b, 0) / l.length) : ""; };
+function ligneJoueurPR(j) {
+  return `<tr><td>${esc(j.nom)}</td><td class="n">${j.matchs}</td><td class="n col-pr-sec">${fr(j.feuille)}</td><td class="n">${fr(j.mensuels)}</td>
+    <td class="n">${j.virt != null ? fr(j.virt) : "—"}</td><td class="n">${j.prog != null ? signe(j.prog) : ""}</td></tr>`;
+}
+function ficheEquipePR(e) {
+  const type = e.type.map((i) => e.joueurs[i]).filter(Boolean);
+  const compos = e.compos.map((c) => `<li><b>J${c.j}</b> · ${jourMois(c.date)} · ${c.dom ? "reçoit" : "à"} ${esc(c.contre || "?")}${c.score ? ` · <b>${c.score[0]}–${c.score[1]}</b>` : ""}<br>
+      ${c.joueurs.length ? c.joueurs.map((i, k) => `${esc(e.joueurs[i].nom)} <span class="doux">${c.pts[k] ?? ""}</span>`).join(", ") : '<span class="doux">feuille sans joueurs (forfait ?)</span>'}
+      ${moyenneTxt(c.pts) ? `<span class="doux"> · moy. ${moyenneTxt(c.pts)}</span>` : ""}</li>`).join("");
+  return `<details class="eq-pr${e.vaires ? " vaires" : ""}" id="${esc(idEq(cleEq(e)))}"${prOuverte === cleEq(e) ? " open" : ""}>
+    <summary><b>${esc(e.nom)}</b> · ${rangTxt(e.rang)} · force ${fr(e.moy_type)}${e.vaires ? "" : ` <span class="doux">(${ecartTxt(e.moy_type)} / Vaires 1)</span>`}</summary>
+    <div class="corps">
+      ${type.length ? `<h3>Composition type (les ${type.length} plus alignés)</h3><div class="compo-type">${type.map((j) => `<span>${esc(j.nom)} <b>${fr(j.mensuels || j.feuille)}</b></span>`).join("")}</div>` : '<p class="vide">Aucune feuille de match saisie.</p>'}
+      ${e.joueurs.length ? `<h3>Joueurs alignés (${e.joueurs.length})</h3><div class="defil"><table><tr><th>Joueur</th><th class="n">Matchs</th><th class="n col-pr-sec">Feuille</th>
+        <th class="n">Mensuels</th><th class="n">Virtuels</th><th class="n">+/−</th></tr>${e.joueurs.map(ligneJoueurPR).join("")}</table></div>` : ""}
+      ${compos ? `<h3>Compositions, journée par journée</h3><ul class="compos-j">${compos}</ul>` : ""}
+    </div></details>`;
+}
+function vuePreregionale() {
+  if (!PR || !PR.poules.length) return `<section class="carte"><h2>Pré-régionale</h2><p class="vide">Pas encore de données : elles viennent
+    avec la prochaine mise à jour « Clubs du 77 » (ou « Tout »).</p></section>`;
+  const comparees = PR_EQUIPES.filter((e) => (!e.poule.vaires || e === VAIRES1)
+    && (prFiltre === "tout" || e === VAIRES1 || (prFiltre === "PR" ? e.poule.niveau === "PR" : e.poule.niveau === "D1")))
+    .sort((a, b) => (b.moy_type ?? -1) - (a.moy_type ?? -1) || a.nom.localeCompare(b.nom));
+  let n = 0;
+  const lignes = comparees.map((e) => `<tr class="${e === VAIRES1 ? "vaires" : ""}"><td class="rang">${e === VAIRES1 ? "" : ++n}</td>
+    <td class="eq-pr-nom"><button type="button" class="nom" data-pr-equipe="${esc(cleEq(e))}">${esc(e.nom)}</button>
+      <span class="doux" style="display:block">${e.poule.niveau} · poule ${esc(e.poule.nom || e.poule.id)} · ${rangTxt(e.rang)}${e.joues ? ` (${e.points} pts)` : ""}</span></td>
+    <td class="n"><b>${fr(e.moy_type)}</b></td><td class="n">${e === VAIRES1 ? "repère" : ecartTxt(e.moy_type)}</td>
+    <td class="n col-pr-sec">${fr(e.max_feuilles)}</td><td class="n col-pr-sec">${e.joueurs.length}</td></tr>`).join("");
+  const bout = (v, t) => `<button type="button" data-pr-filtre="${v}" aria-pressed="${prFiltre === v}">${t}</button>`;
+  const poules = PR.poules;
+  const p = poules.find((x) => String(x.id) === String(prPoule)) || poules[0];
+  const classement = p.equipes.map((e) => `<tr class="${e.vaires ? "vaires" : ""}"><td class="rang"${e.departage ? ` title="${esc("Départagée : " + e.departage)}"` : ""}>${e.rang ?? ""}</td>
+    <td class="eq-pr-nom">${esc(e.nom)}</td><td class="n"><b>${e.points}</b></td><td class="n">${e.joues}</td><td class="n">${e.v}</td><td class="n">${e.n}</td><td class="n">${e.d}</td>
+    <td class="n">${fr(e.moy_type)}</td></tr>`).join("");
+  const options = poules.map((x) => `<option value="${esc(x.id)}"${x === p ? " selected" : ""}>${x.niveau === "PR" ? "Pré-régionale" : "Départementale 1"} · poule ${esc(x.nom || x.id)}${x.vaires ? " (poule de Vaires 1, repère)" : ""}</option>`).join("");
+  const nbPR = PR_EQUIPES.filter((e) => e.poule.niveau === "PR").length;
+  return `<section class="carte"><h2>Ce qui attend Vaires 1 en phase 2</h2>
+    <p class="intro">${VAIRES1 ? `${esc(VAIRES1.nom)} (${libPoule(VAIRES1.poule)}, ${rangTxt(VAIRES1.rang)}) : composition type à <b>${fr(VAIRES1.moy_type)}</b> points de moyenne. ` : ""}
+      En phase 2, Vaires 1 devrait jouer en pré-régionale : voici les ${nbPR} équipes de pré-régionale et les équipes de D1 des autres poules
+      (dont celles qui vont monter), classées par force.</p>
+    <div class="filtres"><span class="bascule">${bout("tout", "Toutes")}${bout("PR", "Pré-régionale")}${bout("D1", "D1 (autres poules)")}</span></div>
+    <div class="defil"><table><tr><th>#</th><th>Équipe</th><th class="n">Force</th><th class="n">/ Vaires 1</th><th class="n col-pr-sec">Meilleure compo</th><th class="n col-pr-sec">Alignés</th></tr>${lignes}</table></div>
+    <p class="note">Force : moyenne des points actuels (mensuels, sinon ceux de la dernière feuille) de la composition type, les 4 joueurs les plus
+      souvent alignés cette phase (sur téléphone, tourne l'écran pour voir aussi la meilleure composition alignée et le nombre de joueurs alignés). « / Vaires 1 » : en rouge, plus forte que Vaires 1 ; en vert, moins forte. Meilleure compo : la plus forte
+      moyenne alignée sur une feuille de match (points du jour). En phase 2, chaque club peut changer ses équipes : c'est un ordre de grandeur.
+      Touche une équipe pour voir ses joueurs et ses compositions.</p></section>
+  <section class="carte"><h2>Poule par poule</h2>
+    <div class="filtres"><select id="pr-poule" aria-label="Poule">${options}</select></div>
+    <div class="defil"><table><tr><th>#</th><th>Équipe</th><th class="n">Pts</th><th class="n">J</th><th class="n">V</th><th class="n">N</th><th class="n">D</th><th class="n">Force</th></tr>${classement}</table></div>
+    <p class="note">${esc(p.division)} · poule ${esc(p.nom || p.id)} · ${p.journees} journée${p.journees > 1 ? "s" : ""} jouée${p.journees > 1 ? "s" : ""} · classement
+      d'après les feuilles de match saisies${p.vaires ? " · poule de Vaires 1 : détaillée aussi dans la page des adversaires" : ""}. Touche une équipe
+      ci-dessous pour ses joueurs et ses compositions.</p>
+    ${p.equipes.map((e) => ficheEquipePR({ ...e, poule: p })).join("")}</section>`;
+}
+
 /* ---------- Affichage et évènements ---------- */
-const VUES = { clubs: vueClubs, classements: vueClassements, comparer: vueComparer, poules: vuePoules, joueurs: vueJoueurs };
+const VUES = { clubs: vueClubs, classements: vueClassements, comparer: vueComparer, poules: vuePoules, joueurs: vueJoueurs, preregionale: vuePreregionale };
 let vue = "clubs", vueComptee = null;
-const NOMS_VUES = { clubs: "Clubs", classements: "Classements", comparer: "Comparer", poules: "Poules", joueurs: "Joueurs" };
+const NOMS_VUES = { clubs: "Clubs", classements: "Classements", comparer: "Comparer", poules: "Poules", joueurs: "Joueurs", preregionale: "Pré-régionale" };
 function afficher() {
   const h = location.hash.slice(1);
   vue = VUES[h] ? h : (VUES[lire("77-vue")] ? lire("77-vue") : "clubs");
   ecrire("77-vue", vue);
   if (vue !== vueComptee) { vueComptee = vue; compterAction("onglet", vue, `onglet ${NOMS_VUES[vue]}`); }  // pas à chaque filtre
   document.querySelectorAll(".onglets a").forEach((a) => a.setAttribute("aria-current", a.dataset.vue === vue ? "page" : "false"));
-  document.getElementById("filtres-joueurs").hidden = vue === "poules" || vue === "joueurs";
+  document.getElementById("filtres-joueurs").hidden = vue === "poules" || vue === "joueurs" || vue === "preregionale";
   document.getElementById("vue").innerHTML = VUES[vue]();
   const r = document.getElementById("recherche");
   if (r) r.addEventListener("input", () => { recherche = r.value; const pos = r.selectionStart; afficher(); const n = document.getElementById("recherche"); n.focus(); n.setSelectionRange(pos, pos); });
@@ -636,6 +732,17 @@ function afficher() {
 }
 document.getElementById("vue").addEventListener("click", (ev) => {
   if (ev.target.closest("[data-tout-compter]")) { filtre = PAR_DEFAUT(); changer(); return; }
+  const pf = ev.target.closest("[data-pr-filtre]");
+  if (pf) { prFiltre = pf.dataset.prFiltre; compterAction("filtre", `preregionale-${prFiltre}`, `Pré-régionale : ${pf.textContent.trim()}`); afficher(); return; }
+  const pe = ev.target.closest("[data-pr-equipe]");
+  if (pe) {  // l'équipe choisie : sa poule, sa fiche ouverte
+    prOuverte = pe.dataset.prEquipe; prPoule = prOuverte.split("|")[0]; ecrire("77-pr-poule", prPoule);
+    compterAction("bouton", "preregionale-equipe", `Pré-régionale : ${pe.textContent.trim()}`);
+    afficher();
+    const cible = document.getElementById(idEq(prOuverte));
+    if (cible) cible.scrollIntoView({ block: "start" });
+    return;
+  }
   const tj = ev.target.closest("[data-tri-j]");
   if (tj) { const k = tj.dataset.triJ; compterAction("tri", `joueurs-${k}`, `Joueurs : tri par ${tj.textContent.trim()}`); vj.tri = { cle: k, sens: vj.tri.cle === k ? -vj.tri.sens : ["points", "virt", "prog"].includes(k) ? -1 : 1 }; afficher(); return; }
   if (ev.target.closest("[data-jeunes-prog]")) { compterAction("bouton", "jeunes-par-progression", "Voir les jeunes classés par progression"); vj = { ...vj, cat: "jeunes", tri: { cle: "prog", sens: -1 }, n: 200 }; afficher(); return; }
@@ -658,7 +765,7 @@ document.getElementById("vue").addEventListener("change", (ev) => {
   const t = ev.target;
   if (t.tagName === "SELECT" && t.value) {
     const quoi = { niveau: ["filtre", "niveau"], mesure: ["classement", ""], ajout: ["comparer", "ajout"], "poule-comparer": ["comparer", "poule"],
-                   poule: ["poule", ""], "cat-j": ["filtre", "joueurs-categorie"], "club-j": ["filtre", "joueurs-club"] }[t.id];
+                   poule: ["poule", ""], "pr-poule": ["poule", "preregionale"], "cat-j": ["filtre", "joueurs-categorie"], "club-j": ["filtre", "joueurs-club"] }[t.id];
     if (quoi) compterAction(quoi[0], [quoi[1], texteChoisi(t)].filter(Boolean).join("-"), `${NOMS_VUES[vue]} : ${texteChoisi(t)}`);
   }
   if (t.id === "niveau") { niveauFiltre = t.value; afficher(); }
@@ -666,6 +773,7 @@ document.getElementById("vue").addEventListener("change", (ev) => {
   else if (t.id === "ajout" && t.value) { if (choisis.length < MAX) choisis.push(t.value); sauverChoix(); afficher(); }
   else if (t.id === "poule-comparer" && t.value) { prendrePoule(t.value); afficher(); }
   else if (t.id === "poule") { pouleChoisie = t.value; ecrire("77-poule", t.value); afficher(); }
+  else if (t.id === "pr-poule") { prPoule = t.value; prOuverte = ""; ecrire("77-pr-poule", t.value); afficher(); }
   else if (t.id === "cat-j") { vj.cat = t.value; vj.n = 200; afficher(); }
   else if (t.id === "club-j") { vj.club = t.value; vj.n = 200; afficher(); }
 });

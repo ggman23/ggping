@@ -1299,6 +1299,27 @@ D'où viennent les données :
   les points de la phase ; la note de chaque page dit lequel est utilisé. Les clubs du 77 passent après les adversaires : si
   la FFTT refusait des requêtes pendant la lecture des jeunes, la page des adversaires serait déjà faite.
 
+### Onglet « Pré-régionale » : ce qui attend Vaires 1 en phase 2 (06/12/2026)
+
+Demande : « un onglet pré-régionale qui analyse les compos des clubs qui jouent en pré-régionale 77, afin de voir ce
+qui attend l'équipe 1 de Vaires qui devrait jouer en pré-régionale en phase 2 ; et de la même façon les clubs qui sont
+en D1 comme Vaires 1 et qui sont dans les autres poules ».
+
+- **Données** (`preregionale.py`, appelé par `departement.recuperer_departement`, donc à chaque mise à jour « Tout » ou
+  « Clubs du 77 ») : les poules masculines de pré-régionale et de D1 où joue un club du 77 (4 + 6 au 06/12/2026), leurs
+  rencontres et leurs feuilles de match (API FFTT ; environ 240 feuilles la première fois, puis gardées en cache), le
+  classement de chaque poule, et pour chaque équipe qui a joué à chaque journée. Chaque joueur aligné : nombre de
+  matchs, points de la dernière feuille, points mensuels (liste de son club) et points virtuels quand ils sont connus.
+  **Composition type** : les 4 joueurs les plus souvent alignés ; **force** : moyenne de leurs points actuels.
+  Jamais bloquant pour le reste de la page /77/.
+- **Page /77/, onglet « Pré-régionale »** (« Pré-rég. » sur téléphone) : « Ce qui attend Vaires 1 en phase 2 », toutes
+  les équipes de PR et de D1 des autres poules classées par force, avec **Vaires 1 en repère** et l'écart (rouge : plus
+  forte, vert : moins forte), filtre Toutes / Pré-régionale / D1 ; puis **poule par poule** : classement, et pour
+  chaque équipe (touche son nom) sa composition type, ses joueurs alignés et ses compositions journée par journée. La
+  poule de Vaires 1 est gardée comme repère (elle est aussi détaillée dans la page des adversaires).
+- **v2** : sous-rubrique « Pré-régionale » de l'onglet Équipes (`/v2/77/#preregionale`), avec la même liste, chaque
+  poule et la fiche de chaque équipe.
+
 ## Sécurité
 
 - Chaque page, l'Excel et les données envoyées par le PC sont chiffrés en AES-256-GCM avec une clé

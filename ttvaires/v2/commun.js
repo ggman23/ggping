@@ -221,7 +221,7 @@ const V2 = (() => {
   const SOUS = {
     agenda: [["liste", "Agenda", "agenda/"], ["calendrier", "Calendrier", "agenda/#calendrier"], ["indivs", "Individuels", "indivs/"],
              ["tournois", "Tournois", "tournois/"]],
-    equipes: [["vaires", "Équipes de Vaires", "equipes/"], ["clubs", "Clubs du 77", "77/"]],
+    equipes: [["vaires", "Équipes de Vaires", "equipes/"], ["clubs", "Clubs du 77", "77/"], ["prereg", "Pré-régionale", "77/#preregionale"]],
     joueurs: [["vaires", "Joueurs de Vaires", "joueurs/"], ["77", "Tous les joueurs du 77", "77/#joueurs"]],
   };
   const sousNav = (rubrique, actif) => `<nav class="segments sous" aria-label="Sous-rubriques">${SOUS[rubrique].map(([c, n, l]) =>

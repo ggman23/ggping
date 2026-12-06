@@ -1,0 +1,147 @@
+"""Onglet « Pré-régionale » de la page Clubs du 77 (06/12/2026) : ce qui attend Vaires 1 en phase 2.
+
+Demande : « un onglet pré-régionale qui analyse les compos des clubs qui jouent en pré-régionale 77, afin de voir ce
+qui attend l'équipe 1 de Vaires qui devrait jouer en pré-régionale en phase 2 ; et de la même façon les clubs qui
+sont en D1 comme Vaires 1 et qui sont dans les autres poules ».
+
+Pour chaque poule masculine de pré-régionale (PR) et de départementale 1 (D1) où joue un club du 77 (poules lues
+par departement.equipes_et_poules) : ses rencontres et leurs feuilles de match (API de la FFTT, les mêmes requêtes
+que pour les adversaires de Vaires : feuilles gardées en cache une fois la rencontre passée), le classement de la
+poule (adversaires.classement_poule) et, pour chaque équipe, qui a joué à chaque journée. Chaque joueur aligné a
+ses points sur la dernière feuille, ses points mensuels (liste des licenciés de son club) et, quand ils sont connus,
+ses points virtuels (departement.virtuels_des_joueurs).
+
+Force d'une équipe : la « composition type » (les 4 joueurs les plus souvent alignés, à égalité les mieux classés)
+et la moyenne de leurs points actuels (mensuels, sinon ceux de la feuille) ; aussi la moyenne des joueurs alignés à
+chaque rencontre (points des feuilles) et la plus forte composition alignée. La poule de Vaires 1 est gardée pour
+servir de repère (« vaires ») : elle est déjà détaillée dans la page des adversaires.
+"""
+
+from collections import Counter
+from datetime import date
+
+from . import fftt
+from .reseau import JOUR, ErreurReseau
+
+NIVEAUX = ("PR", "D1")      # pré-régionale, puis départementale 1 (là où joue Vaires 1 en phase 1)
+JOUEURS_PAR_EQUIPE = 4
+
+
+def poules_suivies(poules, numero_club):
+    """Poules masculines de PR et de D1, PR d'abord ; la poule où joue une équipe de Vaires est marquée."""
+    garde = [p for p in poules if p.get("id") and not p.get("feminin") and p.get("niveau") in NIVEAUX]
+    for p in garde:
+        p["vaires"] = any(e.get("club") == numero_club for e in p.get("equipes", []))
+    return sorted(garde, key=lambda p: (NIVEAUX.index(p["niveau"]), p["vaires"], str(p.get("nom") or ""), str(p["id"])))
+
+
+def _moyenne(valeurs):
+    v = [x for x in valeurs if x]
+    return round(sum(v) / len(v)) if v else None
+
+
+def compositions(rencontres, detail):
+    """Pour chaque équipe de la poule : {nom: {"club", "compos": [...], "joueurs": {licence: joueur de la feuille}}}."""
+    equipes = {}
+    for r in rencontres:
+        d = detail.get(r["id"])
+        for cote, autre in (("home", "away"), ("away", "home")):
+            t = fftt.equipe(r, f"{cote}Opponent")
+            if not t.get("name"):
+                continue
+            e = equipes.setdefault(t["name"], {"club": fftt.club_de(t)[0], "compos": [], "joueurs": {}})
+            if not d:
+                continue
+            ids, pts = [], []
+            for ligne in d.get(f"{cote}SheetMatches") or []:
+                j = fftt.joueur(ligne.get("player") or {})
+                if not j["licence"] or j["licence"] in ids:
+                    continue
+                ids.append(j["licence"])
+                pts.append(j["points"])
+                vu = e["joueurs"].setdefault(j["licence"], {"nom": f"{j['nom_famille']} {j['prenom']}".strip(), "feuille": j["points"],
+                                                           "derniere": ""})
+                if d["date"][:10] >= vu["derniere"]:  # points de la feuille la plus récente
+                    vu["feuille"], vu["derniere"] = j["points"], d["date"][:10]
+            pour, contre = d.get(f"{cote}GamePoints"), d.get(f"{autre}GamePoints")
+            e["compos"].append({"j": (d.get("day") or r.get("day") or {}).get("position"), "date": d["date"][:10],
+                                "contre": fftt.equipe(r, f"{autre}Opponent").get("name"), "dom": cote == "home",
+                                "score": [pour, contre] if pour is not None and contre is not None else None,
+                                "ids": ids, "pts": pts})
+    for e in equipes.values():
+        e["compos"].sort(key=lambda c: (c["j"] or 0, c["date"]))
+    return equipes
+
+
+def analyse_equipe(e, actuels):
+    """Joueurs alignés (le plus souvent alignés d'abord), composition type et moyennes d'une équipe.
+    actuels : {licence: (points mensuels, [virtuels, progression...] ou None)}."""
+    matchs = Counter(lic for c in e["compos"] for lic in c["ids"])
+
+    def points_actuels(lic):
+        mensuels, _ = actuels.get(lic, (None, None))
+        return mensuels or e["joueurs"][lic]["feuille"] or 0
+
+    ordre = sorted(matchs, key=lambda lic: (-matchs[lic], -points_actuels(lic), e["joueurs"][lic]["nom"]))
+    index = {lic: i for i, lic in enumerate(ordre)}
+    joueurs = []
+    for lic in ordre:
+        mensuels, virt = actuels.get(lic, (None, None))
+        joueurs.append({"nom": e["joueurs"][lic]["nom"], "matchs": matchs[lic], "feuille": e["joueurs"][lic]["feuille"],
+                        "mensuels": mensuels, "virt": round(virt[0]) if virt and virt[0] is not None else None,
+                        "prog": round(virt[1]) if virt and virt[1] is not None else None})
+    type_ = ordre[:JOUEURS_PAR_EQUIPE]
+    moyennes = [_moyenne(c["pts"]) for c in e["compos"] if c["pts"]]
+    return {
+        "joueurs": joueurs,
+        "compos": [{"j": c["j"], "date": c["date"], "contre": c["contre"], "dom": c["dom"], "score": c["score"],
+                    "joueurs": [index[lic] for lic in c["ids"]], "pts": c["pts"]} for c in e["compos"]],
+        "type": [index[lic] for lic in type_],
+        "moy_type": _moyenne(points_actuels(lic) for lic in type_),
+        "moy_feuilles": _moyenne(moyennes),
+        "max_feuilles": max((m for m in moyennes if m), default=None),
+    }
+
+
+def analyser(client, poules, joueurs_par_club, virtuels, numero_club, aujourdhui=None):
+    """Poules de PR et de D1 (departement.equipes_et_poules), leurs classements et les compositions de leurs équipes.
+    joueurs_par_club : {numéro: [joueur de la liste des licenciés]} ; virtuels : {licence: [virtuels, progression...]}."""
+    from .adversaires import classement_poule
+
+    aujourdhui = aujourdhui or date.today()
+    suivies = poules_suivies(list(poules.values()) if isinstance(poules, dict) else poules, numero_club)
+    if not suivies:
+        return None
+    print(f"  pré-régionale et D1 : {len(suivies)} poules (rencontres et feuilles de match, API FFTT)", flush=True)
+    rencontres, infos, erreurs = {}, {}, []
+    for p in suivies:
+        try:
+            rencontres[p["id"]] = fftt.rencontres_poule(client, p["id"], ttl=JOUR)
+            infos[p["id"]] = fftt.lire(client, f"/pools/{p['id']}", ttl=7 * JOUR)
+        except ErreurReseau as e:
+            print(f"  ! poule {p['id']} : {e}", flush=True)
+            erreurs.append(p["id"])
+    detail = fftt.details(client, [r for rs in rencontres.values() for r in rs], aujourdhui.isoformat())
+    actuels = {j["licence"]: (j["points"], virtuels.get(j["licence"]))
+               for js in joueurs_par_club.values() for j in js if j.get("licence") and not j.get("loisir")}
+    sortie = []
+    for p in suivies:
+        if p["id"] not in rencontres:
+            continue
+        rs = rencontres[p["id"]]
+        cl = classement_poule(infos[p["id"]], rs, detail)
+        par_nom = compositions(rs, detail)
+        equipes = []
+        for ligne in cl:
+            e = par_nom.get(ligne["libelle"], {"club": ligne["club"], "compos": [], "joueurs": {}})
+            equipes.append({"nom": ligne["libelle"], "club": ligne["club"] or e["club"], "rang": ligne.get("rang"),
+                            "points": ligne["points"], "joues": ligne["joues"], "v": ligne["v"], "n": ligne["n"], "d": ligne["d"],
+                            "departage": ligne.get("departage"), "vaires": (ligne["club"] or e["club"]) == numero_club,
+                            **analyse_equipe(e, actuels)})
+        jouees = sorted({c["j"] for e in equipes for c in e["compos"] if c["j"]})
+        sortie.append({"id": p["id"], "division": p["division"], "niveau": p["niveau"], "nom": p.get("nom") or "",
+                       "vaires": p["vaires"], "journees": len(jouees), "equipes": equipes})
+    nb_feuilles = sum(len(e["compos"]) for p in sortie for e in p["equipes"]) // 2
+    print(f"  pré-régionale et D1 : {sum(len(p['equipes']) for p in sortie)} équipes, {nb_feuilles} feuilles de match"
+          + (f" ; {len(erreurs)} poule(s) non lue(s) : relancer" if erreurs else ""), flush=True)
+    return {"niveaux": list(NIVEAUX), "poules": sortie, "erreurs": len(erreurs)}

@@ -99,6 +99,94 @@ function joueurs(d) {
     ${l.length > limite ? `<div class="boutons" style="margin-top:10px"><button class="bouton second" type="button" id="plus">Afficher ${Math.min(100, l.length - limite)} de plus</button></div>` : ""}`;
 }
 
+/* ---------- Pré-régionale (06/12/2026, miroir de l'onglet du site actuel) : ce qui attend Vaires 1 en phase 2 ----------
+   Équipes de pré-régionale et de D1 des autres poules : composition type (les 4 joueurs les plus alignés) et sa force
+   (moyenne de leurs points actuels), comparée à Vaires 1 ; classement et compositions de chaque poule. */
+let prFiltre = "tout";
+const rangTxt = (r) => (r == null ? "" : r === 1 ? "1er" : `${r}e`);
+const nombre = (x) => (x == null ? "–" : V2.nombre(x));
+function donneesPR(d) {
+  const PR = d.preregionale;
+  if (!PR || !PR.poules.length) return null;
+  const equipes = PR.poules.flatMap((p) => p.equipes.map((e) => ({ ...e, poule: p })));
+  const v1 = equipes.find((e) => e.vaires && /\b1$/.test(e.nom.trim())) || equipes.find((e) => e.vaires) || null;
+  return { PR, equipes, v1 };
+}
+const cleEq = (e) => encodeURIComponent(`${e.poule.id}|${e.nom}`);
+const ecartPR = (x, v1) => {
+  if (!v1 || !v1.moy_type || x == null) return "";
+  const e = x - v1.moy_type;
+  return `<small style="color:${e > 0 ? "var(--perdu)" : e < 0 ? "var(--gagne)" : "inherit"}">${e > 0 ? "+" : e < 0 ? "−" : "±"}${V2.nombre(Math.abs(e))} / Vaires 1</small>`;
+};
+const libPR = (p) => `${p.niveau === "PR" ? "Pré-régionale" : "D1"} · poule ${esc(p.nom || p.id)}`;
+const ligneEqPR = (e, rang, v1) => `<a href="#preregionale/${cleEq(e)}" class="${e === v1 ? "vaires" : ""}">
+  <span class="rang">${rang ?? ""}</span>
+  <span style="min-width:0"><span class="nom" style="display:block">${esc(V2.joli(e.nom))}</span>
+    <span class="petit">${e.poule.niveau} · poule ${esc(e.poule.nom || e.poule.id)} · ${rangTxt(e.rang)}${e.joues ? ` (${e.points} pts)` : ""}</span></span>
+  <span class="droite">${nombre(e.moy_type)}${e === v1 ? "<small>repère</small>" : ecartPR(e.moy_type, v1)}</span></a>`;
+function preregionale(d) {
+  V2.titre("Pré-régionale", "Ce qui attend Vaires 1 en phase 2");
+  const x = donneesPR(d);
+  if (!x) return V2.sousNav("equipes", "prereg") + '<p class="vide">Pas encore de données : elles viennent avec la prochaine mise à jour « Clubs du 77 » (ou « Tout »).</p>';
+  const { PR, equipes, v1 } = x;
+  const l = equipes.filter((e) => (!e.poule.vaires || e === v1) && (prFiltre === "tout" || e === v1 || e.poule.niveau === prFiltre))
+    .sort((a, b) => (b.moy_type ?? -1) - (a.moy_type ?? -1) || a.nom.localeCompare(b.nom));
+  let n = 0;
+  const seg = (nom, val) => `<button type="button" data-prf="${val}" class="${val === prFiltre ? "actif" : ""}">${nom}</button>`;
+  return V2.sousNav("equipes", "prereg")
+    + `<section class="carte heros apparait"><h2 style="font-size:1.2rem">Ce qui attend Vaires 1 en phase 2</h2>
+      <p class="petit" style="margin:6px 0 0">${v1 ? `${esc(V2.joli(v1.nom))} (${libPR(v1.poule)}, ${rangTxt(v1.rang)}) : composition type à <b>${nombre(v1.moy_type)}</b> points de moyenne. ` : ""}
+        En phase 2, Vaires 1 devrait jouer en pré-régionale : voici les ${equipes.filter((e) => e.poule.niveau === "PR").length} équipes de pré-régionale
+        et les équipes de D1 des autres poules (dont celles qui vont monter), classées par force.</p></section>
+    <div class="segments">${seg("Toutes", "tout")}${seg("Pré-régionale", "PR")}${seg("D1 (autres poules)", "D1")}</div>
+    <div class="liste lc">${l.map((e) => ligneEqPR(e, e === v1 ? "" : ++n, v1)).join("")}</div>
+    <p class="petit" style="margin:10px 2px">Force : moyenne des points actuels (mensuels, sinon ceux de la dernière feuille) de la composition type,
+      les 4 joueurs les plus souvent alignés cette phase ; en rouge, plus forte que Vaires 1, en vert, moins forte. En phase 2, chaque club peut
+      changer ses équipes : c'est un ordre de grandeur. Touche une équipe pour ses joueurs et ses compositions.</p>
+    <div class="section"><h2>Poule par poule</h2><span class="petit">classement et compositions</span></div>
+    <div class="liste">${PR.poules.map((p) => `<a href="#preregionale/poule/${encodeURIComponent(p.id)}">${svg("equipes")}<span class="grow nom">${p.niveau === "PR" ? "Pré-régionale" : "Départementale 1"} · poule ${esc(p.nom || p.id)}${p.vaires ? " <span class=\"petit\">(Vaires 1, repère)</span>" : ""}</span><span class="petit">${p.equipes.length} équipes</span></a>`).join("")}</div>`;
+}
+function poulePR(d, id) {
+  const x = donneesPR(d), p = x && x.PR.poules.find((q) => String(q.id) === String(id));
+  if (!p) return preregionale(d);
+  V2.titre(`${p.niveau === "PR" ? "Pré-régionale" : "D1"} · poule ${p.nom || p.id}`, `${p.journees} journée${p.journees > 1 ? "s" : ""} jouée${p.journees > 1 ? "s" : ""}`);
+  const lignes = p.equipes.map((e) => `<tr class="${e.vaires ? "nous" : ""}"><td${e.departage ? ` title="${esc("Départagée : " + e.departage)}"` : ""}>${e.rang ?? ""}</td>
+    <td style="white-space:normal"><a href="#preregionale/${cleEq({ ...e, poule: p })}">${esc(V2.joli(e.nom))}</a></td><td class="n"><b>${e.points}</b></td><td class="n">${e.joues}</td>
+    <td class="n">${e.v}</td><td class="n">${e.n}</td><td class="n">${e.d}</td><td class="n">${nombre(e.moy_type)}</td></tr>`).join("");
+  return V2.sousNav("equipes", "prereg")
+    + `<div class="carte defile" style="padding:6px 4px"><table class="tableau"><thead><tr><th>#</th><th>Équipe</th><th class="n">Pts</th><th class="n">J</th><th class="n">V</th><th class="n">N</th><th class="n">D</th><th class="n">Force</th></tr></thead><tbody>${lignes}</tbody></table></div>
+    <p class="petit" style="margin:8px 2px">${esc(p.division)} · classement d'après les feuilles de match saisies${p.vaires ? " · poule de Vaires 1 : détaillée aussi dans la fiche de ses rencontres" : ""}. Force : moyenne de la composition type.</p>
+    <div class="section"><h2>Les équipes</h2></div><div class="liste lc">${p.equipes.map((e) => ligneEqPR({ ...e, poule: p }, e.rang, x.v1 && x.v1.nom === e.nom && x.v1.poule.id === p.id ? { ...e, poule: p } : x.v1)).join("")}</div>
+    <div class="liste" style="margin-top:12px"><a href="#preregionale">${svg("retour")}<span class="grow nom">Toutes les équipes</span></a></div>`;
+}
+function equipePR(d, cle) {
+  const x = donneesPR(d);
+  const [id, ...reste] = cle.split("|"), nom = reste.join("|");
+  const e = x && x.equipes.find((q) => String(q.poule.id) === id && q.nom === nom);
+  if (!e) return preregionale(d);
+  V2.titre(V2.joli(e.nom), `${e.poule.niveau === "PR" ? "Pré-régionale" : "D1"} · poule ${e.poule.nom || e.poule.id}`);
+  const type = e.type.map((i) => e.joueurs[i]).filter(Boolean);
+  const moy = (pts) => { const l = pts.filter(Boolean); return l.length ? V2.nombre(Math.round(l.reduce((a, b) => a + b, 0) / l.length)) : ""; };
+  return `<section class="carte heros apparait"><span class="petit">${libPR(e.poule)} · ${rangTxt(e.rang)}${e.joues ? ` · ${e.points} pts en ${e.joues} rencontres` : ""}</span>
+      <h2 style="font-size:1.3rem;margin-top:4px">${esc(V2.joli(e.nom))}</h2>
+      <div class="chiffres" style="margin-top:12px">
+        <div class="chiffre"><b>${nombre(e.moy_type)}</b><span>force (composition type)</span></div>
+        ${x.v1 && e !== x.v1 && x.v1.moy_type && e.moy_type != null ? `<div class="chiffre"><b style="color:${e.moy_type > x.v1.moy_type ? "var(--perdu)" : "var(--gagne)"}">${e.moy_type > x.v1.moy_type ? "+" : "−"}${V2.nombre(Math.abs(e.moy_type - x.v1.moy_type))}</b><span>par rapport à Vaires 1</span></div>` : ""}
+        <div class="chiffre"><b>${nombre(e.max_feuilles)}</b><span>meilleure composition alignée</span></div>
+        <div class="chiffre"><b>${e.joueurs.length}</b><span>joueurs alignés</span></div></div></section>
+    ${type.length ? `<div class="section"><h2>Composition type</h2><span class="petit">les ${type.length} plus alignés</span></div>
+      <div class="liste lc">${type.map((j, i) => `<div><span class="rang">${i + 1}</span><span style="min-width:0"><span class="nom" style="display:block">${esc(j.nom)}</span>
+        <span class="petit">${j.matchs} match${j.matchs > 1 ? "s" : ""}</span></span><span class="droite">${nombre(j.mensuels || j.feuille)}${j.virt != null ? `<small>virtuels ${V2.nombre(j.virt)}</small>` : ""}</span></div>`).join("")}</div>` : '<p class="vide">Aucune feuille de match saisie.</p>'}
+    ${e.joueurs.length > type.length ? `<div class="section"><h2>Autres joueurs alignés</h2></div>
+      <div class="liste lc">${e.joueurs.slice(type.length).map((j) => `<div><span class="rang"></span><span style="min-width:0"><span class="nom" style="display:block">${esc(j.nom)}</span>
+        <span class="petit">${j.matchs} match${j.matchs > 1 ? "s" : ""} · ${nombre(j.feuille)} sur la dernière feuille</span></span><span class="droite">${nombre(j.mensuels || j.feuille)}${j.virt != null ? `<small>virtuels ${V2.nombre(j.virt)}</small>` : ""}</span></div>`).join("")}</div>` : ""}
+    ${e.compos.length ? `<div class="section"><h2>Compositions</h2><span class="petit">journée par journée</span></div>
+      <div class="pile">${e.compos.map((c) => `<div class="carte" style="padding:10px 12px"><b>J${c.j}</b> <span class="petit">· ${esc(V2.dateCourte(c.date))} · ${c.dom ? "reçoit" : "à"} ${esc(V2.joli(c.contre || "?"))}</span>${c.score ? ` <b style="float:right">${c.score[0]}–${c.score[1]}</b>` : ""}
+        <div class="petit" style="margin-top:4px">${c.joueurs.map((i, k) => `${esc(e.joueurs[i].nom)} ${c.pts[k] ?? ""}`).join(" · ") || "feuille sans joueurs (forfait ?)"}${moy(c.pts) ? ` · <b>moy. ${moy(c.pts)}</b>` : ""}</div></div>`).join("")}</div>` : ""}
+    <div class="liste" style="margin-top:12px"><a href="#preregionale/poule/${encodeURIComponent(e.poule.id)}">${svg("equipes")}<span class="grow nom">Sa poule</span></a>
+      <a href="#preregionale">${svg("retour")}<span class="grow nom">Toutes les équipes</span></a></div>`;
+}
+
 V2.demarrer({ titre: "Clubs du 77" }, async () => {
   const m = $("#contenu");
   m.innerHTML = V2.squelettes(6);
@@ -107,7 +195,10 @@ V2.demarrer({ titre: "Clubs du 77" }, async () => {
     const h = decodeURIComponent(location.hash.slice(1));
     const c = h.startsWith("club/") ? d.clubs.find((x) => x.numero === h.slice(5)) : null;
     if (h.startsWith("joueurs/")) { texte = h.slice(8); history.replaceState(null, "", "#joueurs"); }
-    m.innerHTML = c ? club(d, c) : h.startsWith("joueurs") ? joueurs(d) : clubs(d);
+    m.innerHTML = c ? club(d, c) : h.startsWith("joueurs") ? joueurs(d)
+      : h.startsWith("preregionale/poule/") ? poulePR(d, h.slice(19)) : h.startsWith("preregionale/") ? equipePR(d, h.slice(13))
+      : h.startsWith("preregionale") ? preregionale(d) : clubs(d);
+    m.querySelectorAll("[data-prf]").forEach((b) => b.addEventListener("click", () => { prFiltre = b.dataset.prf; afficher(); }));
     m.querySelectorAll("[data-tri]").forEach((b) => b.addEventListener("click", () => { triClubs = b.dataset.tri; afficher(); }));
     m.querySelectorAll("[data-sexe]").forEach((b) => b.addEventListener("click", () => { sexe = b.dataset.sexe; limite = 100; afficher(); }));
     m.querySelectorAll("[data-jeunes]").forEach((b) => b.addEventListener("click", () => { jeunes = !jeunes; limite = 100; afficher(); }));
