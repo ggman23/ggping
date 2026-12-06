@@ -246,7 +246,7 @@ function montees(d) {
   const seg = (nom, val) => `<button type="button" data-ms="${val}" class="${val === mSexe ? "actif" : ""}">${nom}</button>`;
   const lignes = clubs.map(({ c, eqs }) => `<tr class="${c.vaires ? "nous" : ""}"><th class="m-club" scope="row"><a href="#club/${c.numero}" title="${esc(c.nom)}">${esc(c.court || V2.joli(c.nom))}</a></th>
     ${cols.map((n) => { const e = eqs.get(n); if (!e) return "<td></td>"; const dv = e.devenir || "inconnu";
-      return `<td class="m-cel dev-${dv}" title="${esc(`${e.nom} · ${e.division || ""}${e.rang ? ` · ${rangTxt(e.rang)}${e.points != null ? ` (${e.points} pts)` : ""}` : ""} · ${TITRES_DEVENIRS[dv]}`)}">${esc(e.niveau || "?")}</td>`; }).join("")}</tr>`).join("");
+      return `<td class="m-cel dev-${dv}" title="${esc(`${e.nom} · ${e.division || ""}${e.rang ? ` · ${rangTxt(e.rang)}${e.points != null ? ` (${e.points} pts)` : ""}` : ""} · ${TITRES_DEVENIRS[dv]}${e.pp ? ` · points-parties ${e.pg}-${e.pp} (quotient ${(e.pg / e.pp).toFixed(3).replace(".", ",")})` : ""}${e.prochain ? ` · prochain match : ${e.prochain.dom ? "reçoit" : "à"} ${e.prochain.contre} le ${e.prochain.date.slice(8, 10)}/${e.prochain.date.slice(5, 7)}` : ""}`)}">${esc(e.niveau || "?")}</td>`; }).join("")}</tr>`).join("");
   return V2.sousNav("equipes", "montees")
     + `<div class="segments">${seg("Hommes", "M")}${seg("Femmes", "F")}</div>
     <div class="legende-dev">${Object.entries(DEVENIRS).map(([k, t]) => `<span><i class="dev-${k}"></i>${t}</span>`).join("")}</div>

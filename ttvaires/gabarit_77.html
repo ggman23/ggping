@@ -777,7 +777,7 @@ function vueMontees() {
   const cols = Array.from({ length: nb }, (_, i) => i + 1);
   const lignes = clubs.map(({ c, eqs }) => `<tr class="${c.vaires ? "vaires" : ""}"><th class="m-club" scope="row"><button type="button" class="nom" data-club="${esc(c.numero)}" title="${esc(c.nom)}">${esc(c.court || c.nom)}</button></th>
     ${cols.map((n) => { const e = eqs.get(n); if (!e) return "<td></td>"; const dv = e.devenir || "inconnu";
-      return `<td class="m-cel dev-${dv}" title="${esc(`${e.nom} · ${e.division || ""}${e.rang ? ` · ${rangTxt(e.rang)}${e.points != null ? ` (${e.points} pts)` : ""}` : ""} · ${TITRES_DEVENIRS[dv]}`)}">${esc(e.niveau || "?")}</td>`; }).join("")}</tr>`).join("");
+      return `<td class="m-cel dev-${dv}" title="${esc(`${e.nom} · ${e.division || ""}${e.rang ? ` · ${rangTxt(e.rang)}${e.points != null ? ` (${e.points} pts)` : ""}` : ""} · ${TITRES_DEVENIRS[dv]}${e.pp ? ` · points-parties ${e.pg}-${e.pp} (quotient ${(e.pg / e.pp).toFixed(3).replace(".", ",")})` : ""}${e.prochain ? ` · prochain match : ${e.prochain.dom ? "reçoit" : "à"} ${e.prochain.contre} le ${e.prochain.date.slice(8, 10)}/${e.prochain.date.slice(5, 7)}` : ""}`)}">${esc(e.niveau || "?")}</td>`; }).join("")}</tr>`).join("");
   const bout = (v, t) => `<button type="button" data-m-sexe="${v}" aria-pressed="${mSexe === v}">${t}</button>`;
   return `${sousVues("montees")}<section class="carte"><h2>Montées et descentes${fem ? " · femmes" : ""}</h2>
     <div class="filtres" style="margin:6px 0 8px"><span class="bascule">${bout("M", "Hommes")}${bout("F", "Femmes")}</span></div>

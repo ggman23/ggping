@@ -79,7 +79,20 @@ def classements(client, poules, aujourdhui=None):
     print(f"  montées et descentes : {len(rencontres)} poules, {len(toutes)} rencontres ({len(dans_la_liste)} scores lus dans la "
           f"liste, {len(a_lire)} feuilles de match demandées)" + (f" ; {erreurs} poule(s) non lue(s) : relancer" if erreurs else ""),
           flush=True)
-    return {pid: classement_poule(infos[pid], rs, detail) for pid, rs in rencontres.items()}
+    return {pid: classement_poule(infos[pid], rs, detail) for pid, rs in rencontres.items()}, rencontres, detail
+
+
+def prochains(rencontres, detail, aujourdhui):
+    """Prochain match de chaque équipe d'une poule (pas encore joué) : {nom: {"contre", "date", "dom"}}."""
+    res = {}
+    for r in sorted(rencontres, key=lambda x: (x["date"], x["id"])):
+        if detail.get(r["id"]) or r["date"][:10] < aujourdhui.isoformat():
+            continue
+        dom, ext = fftt.equipe(r, "homeOpponent").get("name"), fftt.equipe(r, "awayOpponent").get("name")
+        for nom, contre, chez_soi in ((dom, ext, True), (ext, dom, False)):
+            if nom and contre and nom not in res:
+                res[nom] = {"contre": contre, "date": r["date"][:10], "dom": chez_soi}
+    return res
 
 
 def analyser(client, poules, rang_niveau, aujourdhui=None):
@@ -91,14 +104,18 @@ def analyser(client, poules, rang_niveau, aujourdhui=None):
         return {}
     plus_basse = {f: max((rang_niveau(p["niveau"]) for p in poules if p.get("feminin") == f and p.get("niveau")), default=None)
                   for f in (False, True)}
-    cl = classements(client, poules, aujourdhui)
+    aujourdhui = aujourdhui or date.today()
+    cl, rencontres, detail = classements(client, poules, aujourdhui)
     res = {}
     for p in poules:
         lignes = cl.get(p["id"])
         if not lignes:
             continue
         inferieure = not (p.get("niveau") and rang_niveau(p["niveau"]) >= (plus_basse[bool(p.get("feminin"))] or 0))
+        suivants = prochains(rencontres.get(p["id"], []), detail, aujourdhui)
         for nom, dev in devenirs(lignes, inferieure).items():
             ligne = next(e for e in lignes if e["libelle"] == nom)
-            res[(p["id"], nom)] = {"devenir": dev, "rang": ligne.get("rang"), "points": ligne.get("points"), "joues": ligne.get("joues")}
+            # Points-parties (06/12/2026 : départager deux 2es de poules différentes, article 5.3) et prochain match
+            res[(p["id"], nom)] = {"devenir": dev, "rang": ligne.get("rang"), "points": ligne.get("points"), "joues": ligne.get("joues"),
+                                   "pg": ligne.get("pg"), "pp": ligne.get("pp"), "prochain": suivants.get(nom)}
     return res

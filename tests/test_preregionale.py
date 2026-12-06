@@ -277,3 +277,17 @@ def test_tableau_et_images_des_montees(tmp_path):
     v2 = (racine / "v2" / "77" / "index.html").read_text(encoding="utf-8")
     assert "function montees(d)" in v2 and 'h.startsWith("montees")' in v2 and "data-ms" in v2
     assert '["montees", "Montées", "77/#montees"]' in (racine / "v2" / "commun.js").read_text(encoding="utf-8")
+
+
+def test_points_parties_et_prochain_match_de_chaque_equipe():
+    """06/12/2026 : « le quotient de Bois-le-Roi 3 » : points-parties et prochain match de chaque équipe des poules du 77."""
+    from datetime import date as d
+    from ttvaires import montees
+    def eq(n):
+        return {"name": n}
+    rs = [{"id": 1, "date": "2026-12-04T00:00:00", "homeOpponent": {"team": eq("A 1")}, "awayOpponent": {"team": eq("B 1")}},
+          {"id": 2, "date": "2026-12-11T00:00:00", "homeOpponent": {"team": eq("B 1")}, "awayOpponent": {"team": eq("A 1")}},
+          {"id": 3, "date": "2026-12-18T00:00:00", "homeOpponent": {"team": eq("A 1")}, "awayOpponent": {"team": eq("C 1")}}]
+    p = montees.prochains(rs, {1: {}}, d(2026, 12, 6))
+    assert p == {"B 1": {"contre": "A 1", "date": "2026-12-11", "dom": True}, "A 1": {"contre": "B 1", "date": "2026-12-11", "dom": False},
+                 "C 1": {"contre": "A 1", "date": "2026-12-18", "dom": False}}
