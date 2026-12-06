@@ -138,3 +138,15 @@ def test_onglet_de_la_page_77_et_de_la_v2():
                   'h.startsWith("preregionale/poule/")', "data-prf"):
         assert texte in v2, texte
     assert '["prereg", "Pré-régionale", "77/#preregionale"]' in (racine / "v2" / "commun.js").read_text(encoding="utf-8")
+
+
+def test_montees_et_descentes_du_reglement_du_comite_77():
+    """Article 5.1 du règlement du championnat par équipes du comité 77 : en D1, le 1er de chaque poule monte (le 2e s'il se
+    désiste) ; en PR, montée en R3 décidée par la ligue, le dernier descend toujours ; filtre « En PR en phase 2 »."""
+    from pathlib import Path
+    racine = Path(__file__).resolve().parent.parent / "ttvaires"
+    for f in ("gabarit_77.html", "v2/77/index.html"):
+        page = (racine / f).read_text(encoding="utf-8")
+        for texte in ("function statutPR(e)", '"monte en PR"', '"monte si un 1er se désiste"', '"R3 ? (décision de la ligue)"',
+                      '"descend en D1"', '"descente possible"', "const enPR2 = (e) =>", "En PR en phase 2", "article 5.1"):
+            assert texte in page, (f, texte)

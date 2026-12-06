@@ -1319,6 +1319,13 @@ en D1 comme Vaires 1 et qui sont dans les autres poules ».
   poule de Vaires 1 est gardée comme repère (elle est aussi détaillée dans la page des adversaires).
 - **v2** : sous-rubrique « Pré-régionale » de l'onglet Équipes (`/v2/77/#preregionale`), avec la même liste, chaque
   poule et la fiche de chaque équipe.
+- **Montées et descentes** (même jour, règlement du championnat par équipes du comité 77 envoyé le 21/11, article 5.1 ;
+  cdtt77.fr interdit la lecture automatique) : en D1, le 1er de chaque poule monte au minimum (« monte en PR » ; le 2e
+  le remplace s'il ne peut pas ou se désiste : « monte si un 1er se désiste ») ; en PR, la montée en R3 dépend de la
+  décision de la ligue (« R3 ? ») ; le dernier de chaque poule descend toujours (« descend en D1 »), d'autres selon les
+  montées et les descentes de la régionale (l'avant-dernier : « descente possible »). Filtre par défaut **« En PR en
+  phase 2 »** : les équipes de PR sauf la dernière de chaque poule, et le 1er de chaque poule de D1, d'après le
+  classement du moment.
 
 ## Sécurité
 
