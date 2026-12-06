@@ -16,6 +16,14 @@ adversaires des 7 équipes du **CVTT Vaires** (club FFTT n° **08770250**) et g�
 
 ## À faire (noté le 03/12/2026)
 
+- **Début de la phase 2 : composition probable des adversaires dès la J1** (demande du 06/12 : « à la fin de phase,
+  récupérer toutes les feuilles de match du 77, ainsi en phase 2 on aura déjà une idée de ce que vont mettre nos futurs
+  adversaires lors de la 1re journée »). Les feuilles de match de toutes les poules où joue un club du 77 sont lues
+  depuis le 06/12 par la mise à jour « Clubs du 77 » (montees.py) et gardées dans le cache de l'outil (relu à chaque
+  mise à jour : une mise à jour par semaine au moins le garde). Reste à faire quand les poules de la phase 2 seront
+  publiées : tant qu'un club adverse n'a pas joué en phase 2, sa composition probable et ses joueurs habituels
+  d'après les feuilles de la phase 1 (même numéro d'équipe), avec les points virtuels de fin de phase 1 (le
+  classement officiel de la phase 2), dans la page des adversaires et la v2.
 - **Montées et descentes de tous les clubs du 77** (fait le 06/12 : onglet Phase 2 de /77/, v2, images) : à vérifier
   après la prochaine mise à jour « Clubs du 77 » (première lecture des feuilles de match de toutes les poules) ; règles
   de montée et de descente des divisions régionales et nationales à préciser (aujourd'hui : comme le comité 77).
