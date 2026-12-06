@@ -1457,6 +1457,7 @@ def images_progression(donnees, dossier):
 STATUTS_PR = {"monte": ("Monte", POS_FOND, POS_TEXTE), "maintien": ("Maintien", PUCE_FOND, NOIR),
               "indecis": ("Indécis", "#fff4d6", ATT_TEXTE), "descend": ("Descend", NEG_FOND, NEG_TEXTE)}
 VAIRES_FOND = "#fff1b8"
+DIVISIONS_PR = {"PR": ("#dbe8fb", "#1f4f9c"), "D1": ("#8e44ad", "#ffffff")}  # 06/12/2026 : la division repérée d'un coup d'œil
 
 
 def image_preregionale(donnees, dossier):
@@ -1478,13 +1479,15 @@ def image_preregionale(donnees, dossier):
 def _image_niveau_pr(lignes_niveau, donnees, dossier, virtuel):
     moy, clts = ("moy_virt", "clts_virt") if virtuel else ("moy", "clts")
     ordre = sorted(lignes_niveau, key=lambda l: (l.get(moy) is None, -(l.get(moy) or 0), l["nom"]))
-    colonnes = colonnes_egales([Col("Équipe", None, "g"), Col("", 62), Col("Moy.", 104), Col("Classements", 236), Col("Statut", 168)],
+    colonnes = colonnes_egales([Col("#", 58), Col("Équipe", None, "g"), Col("", 76), Col("Moy.", 104), Col("Classements", 226), Col("Statut", 160)],
                                LARGEUR - 2 * MARGE)
     lignes = []
-    for l in ordre:
+    for rang, l in enumerate(ordre, 1):  # rang de l'équipe dans la liste (06/12/2026 : « Vaires 1 serait 31e »)
         fond = VAIRES_FOND if l.get("vaires") else None
         texte, pf, pc = STATUTS_PR.get(l.get("statut"), ("—", None, DOUX))
-        lignes.append([C(l.get("court") or l["nom"], fond=fond, gras=True, align="g"), C(l["niveau"], fond=fond, couleur=DOUX),
+        df, dc = DIVISIONS_PR.get(l["niveau"], (PUCE_FOND, DOUX))
+        lignes.append([C(rang, fond=fond, couleur=DOUX, gras=bool(l.get("vaires"))), C(l.get("court") or l["nom"], fond=fond, gras=True, align="g"),
+                       C(puces=[(l["niveau"], df, dc)], fond=fond, taille_puces=19),
                        C(fmt(l.get(moy)), fond=fond, gras=True), C("-".join(str(x) for x in l.get(clts) or []) or "—", fond=fond),
                        C(puces=[(texte, pf, pc)], fond=fond, taille_puces=19) if pf else C(texte, fond=fond, couleur=pc)])
     img = Rendu()

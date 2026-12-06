@@ -21,6 +21,11 @@
 .lc .vaires { background: var(--accent-fond); }
 .niveau-pr td, .niveau-pr th { padding: 7px 4px; }
 .niveau-pr th { font-size: .66rem; }
+.niveau-pr .court, .legende-statuts { display: none; }
+@media (max-width: 520px) { .niveau-pr .long { display: none; } .niveau-pr .court { display: inline; } .niveau-pr .puce { min-width: 20px; justify-content: center; } .legende-statuts { display: inline; } .niveau-pr td.nom-niv { max-width: 40vw !important; } }
+.div-pr { font-size: .68rem; font-weight: 750; padding: 0 4px; border-radius: 5px; } .div-pr.pr { background: #dbe8fb; color: #1f4f9c; } .div-pr.d1 { background: #8e44ad; color: #fff; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="clair"]) .div-pr.pr { background: #1d2a40; color: #7fb0ff; } :root:not([data-theme="clair"]) .div-pr.d1 { background: #8e44ad; color: #fff; } }
+:root[data-theme="sombre"] .div-pr.pr { background: #1d2a40; color: #7fb0ff; } :root[data-theme="sombre"] .div-pr.d1 { background: #8e44ad; color: #fff; }
 @media (max-width: 380px) { .carte.defile.niveau { margin: 0 -8px; } .niveau-pr td, .niveau-pr th { padding: 7px 3px; } .niveau-pr .puce { font-size: .68rem; padding: 1px 4px !important; } }
 </style>
 </head>
@@ -111,7 +116,8 @@ const NOMS_STATUTS = { monte: "Monte", maintien: "Maintien", indecis: "Indécis"
 let prVirt = V2.lire("cvtt-v2-pr-points") !== "mensuels";
 const COULEURS_STATUTS = { monte: ["var(--gagne-fond)", "var(--gagne)"], maintien: ["var(--surface2)", "var(--texte)"],
   indecis: ["var(--nul-fond)", "var(--nul)"], descend: ["var(--perdu-fond)", "var(--perdu)"] };
-const pastilleStatut = (s) => (s ? `<span class="puce" style="background:${COULEURS_STATUTS[s][0]};color:${COULEURS_STATUTS[s][1]};font-weight:700;padding:1px 6px">${NOMS_STATUTS[s]}</span>` : "");
+const SYMBOLES_STATUTS = { monte: "↑", maintien: "=", indecis: "?", descend: "↓" };  // sur téléphone : la place pour le nom
+const pastilleStatut = (s) => (s ? `<span class="puce" title="${NOMS_STATUTS[s]}" style="background:${COULEURS_STATUTS[s][0]};color:${COULEURS_STATUTS[s][1]};font-weight:700;padding:1px 6px"><span class="long">${NOMS_STATUTS[s]}</span><span class="court">${SYMBOLES_STATUTS[s]}</span></span>` : "");
 function statutPR(e) {
   if (!e.statut) return null;
   return [COULEURS_STATUTS[e.statut][1], e.statut === "monte" ? (e.poule.niveau === "PR" ? "monte en R3 si la ligue le décide" : "monte en PR")
@@ -148,15 +154,15 @@ function preregionale(d) {
   const [cMoy, cClts] = virt ? ["moy_virt", "clts_virt"] : ["moy", "clts"];
   const niveau = (PR.niveau || []).slice().sort((a, b) => (a[cMoy] == null) - (b[cMoy] == null) || (b[cMoy] || 0) - (a[cMoy] || 0) || a.nom.localeCompare(b.nom));
   const seg = (nom, val) => `<button type="button" data-prp="${val}" class="${(val === "virtuels") === virt ? "actif" : ""}">${nom}</button>`;
-  const lignes = niveau.map((l) => `<tr class="${l.vaires ? "nous" : ""}">
-    <td style="max-width:31vw;overflow:hidden;text-overflow:ellipsis"><a href="#preregionale/${encodeURIComponent(`${l.poule}|${l.nom}`)}" title="${esc(l.nom)}">${esc(l.court || l.nom)}</a></td>
-    <td class="petit">${l.niveau}</td><td class="n"><b>${nombre(l[cMoy])}</b></td><td style="font-variant-numeric:tabular-nums">${(l[cClts] || []).join("-") || "–"}</td>
+  const lignes = niveau.map((l, i) => `<tr class="${l.vaires ? "nous" : ""}"><td class="petit" style="text-align:right">${i + 1}</td>
+    <td class="nom-niv" style="max-width:27vw;overflow:hidden;text-overflow:ellipsis"><a href="#preregionale/${encodeURIComponent(`${l.poule}|${l.nom}`)}" title="${esc(l.nom)}">${esc(l.court || l.nom)}</a></td>
+    <td><span class="div-pr ${l.niveau === "PR" ? "pr" : "d1"}">${l.niveau}</span></td><td class="n"><b>${nombre(l[cMoy])}</b></td><td style="font-variant-numeric:tabular-nums">${(l[cClts] || []).join("-") || "–"}</td>
     <td>${pastilleStatut(l.statut) || '<span class="petit">–</span>'}</td></tr>`).join("");
   return V2.sousNav("equipes", "prereg")
     + (avecVirt ? `<div class="segments">${seg("Points virtuels", "virtuels")}${seg("Points mensuels", "mensuels")}</div>` : "")
-    + (niveau.length ? `<div class="carte defile niveau" style="padding:4px 2px"><table class="tableau niveau-pr" style="font-size:.8rem"><thead><tr><th>Équipe</th><th></th><th class="n">Moy.</th><th>Classements</th><th>Statut</th></tr></thead>
+    + (niveau.length ? `<div class="carte defile niveau" style="padding:4px 2px"><table class="tableau niveau-pr" style="font-size:.8rem"><thead><tr><th>#</th><th>Équipe</th><th></th><th class="n">Moy.</th><th>Classements</th><th><span class="long">Statut</span></th></tr></thead>
         <tbody>${lignes}</tbody></table></div>
-      <p class="petit" style="margin:6px 2px 10px">PR de la phase 1 et D1 qui devraient monter. Moy. et classements : les 4 joueurs les plus alignés, en points ${virt ? "virtuels (le classement officiel de la phase 2)" : "mensuels"}. Monte (PR) : en R3 si la ligue le décide.</p>`
+      <p class="petit" style="margin:6px 2px 10px"><span class="legende-statuts">↑ monte · = maintien · ? indécis · ↓ descend. </span>PR de la phase 1 et D1 qui devraient monter. Moy. et classements : les 4 joueurs les plus alignés, en points ${virt ? "virtuels (le classement officiel de la phase 2)" : "mensuels"}. Monte (PR) : en R3 si la ligue le décide.</p>`
       : '<p class="vide">Le niveau et les statuts viennent avec la prochaine mise à jour « Clubs du 77 » (ou « Tout »).</p>')
     + `<div class="section"><h2>Poule par poule</h2><span class="petit">classement et compositions</span></div>
     <div class="liste">${PR.poules.map((p) => `<a href="#preregionale/poule/${encodeURIComponent(p.id)}">${svg("equipes")}<span class="grow nom">${p.niveau === "PR" ? "Pré-régionale" : "Départementale 1"} · poule ${esc(p.nom || p.id)}${p.vaires ? " <span class=\"petit\">(Vaires 1)</span>" : ""}</span><span class="petit">${p.equipes.length} équipes</span></a>`).join("")}</div>`;

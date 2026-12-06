@@ -1344,6 +1344,10 @@ en D1 comme Vaires 1 et qui sont dans les autres poules ».
   **deuxième image** (`preregionale_virtuel_V1.png`, « Pré-régionale : le niveau en points virtuels ») et, dans
   l'onglet (v1 et v2), un bouton **Points virtuels / Points mensuels** (virtuels par défaut, choix retenu sur
   l'appareil).
+- **Rang et division en couleur** (même jour) : un numéro devant chaque équipe (rang dans la liste : « Vaires 1
+  serait 31e »), PR en pastille bleu clair et D1 en violet plein, sur les deux images et dans l'onglet (v1 et v2) ; sur
+  téléphone, le statut devient un symbole (↑ monte, = maintien, ? indécis, ↓ descend, avec une ligne de légende) pour
+  que le nom de l'équipe, numéro compris, ne soit jamais coupé (vérifié à 360, 390 et 412 px).
 
 ## Sécurité
 

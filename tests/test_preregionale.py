@@ -210,3 +210,20 @@ def test_niveau_et_image_en_points_virtuels(tmp_path):
     assert "data-pr-points" in page and '["moy_virt", "clts_virt"]' in page and "Points virtuels" in page
     v2 = (racine / "v2" / "77" / "index.html").read_text(encoding="utf-8")
     assert "data-prp" in v2 and '["moy_virt", "clts_virt"]' in v2
+
+
+def test_rang_et_division_en_couleur():
+    """06/12/2026 : un numéro de classement devant chaque équipe (« Vaires 1 serait 31e ») et PR / D1 de deux couleurs, sur
+    les deux images et dans l'onglet ; sur téléphone, le statut en symbole (↑ = ? ↓) pour laisser la place au nom."""
+    from pathlib import Path
+    from ttvaires import images
+    assert set(images.DIVISIONS_PR) == {"PR", "D1"} and images.DIVISIONS_PR["PR"] != images.DIVISIONS_PR["D1"]
+    racine = Path(__file__).resolve().parent.parent / "ttvaires"
+    source = (racine / "images.py").read_text(encoding="utf-8")
+    assert 'Col("#", 58)' in source and "for rang, l in enumerate(ordre, 1)" in source
+    page = (racine / "gabarit_77.html").read_text(encoding="utf-8")
+    for texte in ('<td class="rang niv-rang">${i + 1}</td>', 'class="niv-div ${l.niveau === "PR" ? "pr" : "d1"}"', "SYMBOLES_STATUTS", "↑ monte · = maintien · ? indécis · ↓ descend"):
+        assert texte in page, texte
+    v2 = (racine / "v2" / "77" / "index.html").read_text(encoding="utf-8")
+    for texte in ('class="div-pr ${l.niveau === "PR" ? "pr" : "d1"}"', "SYMBOLES_STATUTS", "${i + 1}</td>"):
+        assert texte in v2, texte

@@ -131,14 +131,22 @@ th .estim { display: block; font-size: 11px; font-weight: 500; color: var(--doux
 table.niveau-pr td, table.niveau-pr th { padding: 5px 6px; white-space: nowrap; }
 table.niveau-pr td.niv-nom { max-width: 38vw; overflow: hidden; text-overflow: ellipsis; }
 table.niveau-pr td.niv-nom .nom { white-space: nowrap; }
-table.niveau-pr .niv-div { color: var(--doux); font-size: 12.5px; }
+table.niveau-pr .niv-div { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 0 5px; border-radius: 5px; }
+table.niveau-pr .niv-div.pr { background: #dbe8fb; color: #1f4f9c; } table.niveau-pr .niv-div.d1 { background: #8e44ad; color: #fff; }
+@media (prefers-color-scheme: dark) { table.niveau-pr .niv-div.pr { background: #1d2a40; color: #7fb0ff; } table.niveau-pr .niv-div.d1 { background: #8e44ad; color: #fff; } }
+table.niveau-pr td.niv-rang { color: var(--doux); text-align: right; font-size: 12px; }
+table.niveau-pr .court, .legende-statuts { display: none; }
 table.niveau-pr .niv-clts { font-variant-numeric: tabular-nums; }
 table.niveau-pr .statut-pr { margin-left: 0; }
 @media (max-width: 520px) {  /* une ligne par équipe sur téléphone, sans défilement */
   .carte.niveau-carte { margin-left: -8px; margin-right: -8px; padding: 10px 6px; }
   table.niveau-pr { font-size: 12.5px; }
   table.niveau-pr td, table.niveau-pr th { padding: 5px 3px; }
-  table.niveau-pr td.niv-nom { max-width: 31vw; }
+  table.niveau-pr td.niv-nom { max-width: 40vw; }
+  table.niveau-pr .statut-pr .long, table.niveau-pr th .long { display: none; } table.niveau-pr .statut-pr .court { display: inline; }
+  table.niveau-pr .statut-pr { min-width: 20px; text-align: center; font-size: 13px; }
+  .legende-statuts { display: inline; }
+  table.niveau-pr td.niv-rang { padding-right: 1px; font-size: 11px; }
   table.niveau-pr .statut-pr { font-size: 11px; padding: 0 4px; }
 }
 @media (prefers-color-scheme: dark) { .statut-pr.monte { background: #163325; color: #5cc977; } .statut-pr.descend { background: #3d1c1a; color: #ff7b72; } }
@@ -669,6 +677,7 @@ let prVirt = lire("77-pr-points") !== "mensuels";
 const rangTxt = (r) => (r == null ? "" : r === 1 ? "1er" : `${r}e`);
 const libPoule = (p) => `${p.niveau === "PR" ? "Pré-régionale" : "D1"} · poule ${esc(p.nom || p.id)}`;
 const NOMS_STATUTS = { monte: "Monte", maintien: "Maintien", indecis: "Indécis", descend: "Descend" };
+const SYMBOLES_STATUTS = { monte: "↑", maintien: "=", indecis: "?", descend: "↓" };  // sur téléphone : la place pour le nom
 const titreStatut = (s, niveau) => ({ monte: niveau === "PR" ? "première à coup sûr : monte en R3 si la ligue le décide" : "première à coup sûr : monte en pré-régionale",
   maintien: "ne peut plus finir dernière", indecis: niveau === "PR" ? "peut encore finir dernière, ou finira avant-dernière (descente selon les montées)" : "peut encore finir première",
   descend: "finira dernière à coup sûr : descend" }[s] || "");
@@ -706,10 +715,10 @@ function vuePreregionale() {
   const [cMoy, cClts] = virt ? ["moy_virt", "clts_virt"] : ["moy", "clts"];
   const niveau = (PR.niveau || []).slice().sort((a, b) => (a[cMoy] == null) - (b[cMoy] == null) || (b[cMoy] || 0) - (a[cMoy] || 0) || a.nom.localeCompare(b.nom));
   const boutPts = (v, t) => `<button type="button" data-pr-points="${v}" aria-pressed="${(v === "virtuels") === virt}">${t}</button>`;
-  const lignes = niveau.map((l) => `<tr class="${l.vaires ? "vaires" : ""}">
+  const lignes = niveau.map((l, i) => `<tr class="${l.vaires ? "vaires" : ""}"><td class="rang niv-rang">${i + 1}</td>
     <td class="niv-nom"><button type="button" class="nom" data-pr-equipe="${esc(`${l.poule}|${l.nom}`)}" title="${esc(`${l.nom} · ${l.niveau} · poule ${l.poule_nom} · ${rangTxt(l.rang)}`)}">${esc(l.court || l.nom)}</button></td>
-    <td class="niv-div">${l.niveau}</td><td class="n">${fr(l[cMoy])}</td><td class="niv-clts">${(l[cClts] || []).join("-") || "—"}</td>
-    <td>${l.statut ? `<span class="statut-pr ${l.statut}" title="${esc(titreStatut(l.statut, l.niveau))}">${NOMS_STATUTS[l.statut]}</span>` : '<span class="doux">—</span>'}</td></tr>`).join("");
+    <td><span class="niv-div ${l.niveau === "PR" ? "pr" : "d1"}">${l.niveau}</span></td><td class="n">${fr(l[cMoy])}</td><td class="niv-clts">${(l[cClts] || []).join("-") || "—"}</td>
+    <td>${l.statut ? `<span class="statut-pr ${l.statut}" title="${esc(`${NOMS_STATUTS[l.statut]} : ${titreStatut(l.statut, l.niveau)}`)}"><span class="long">${NOMS_STATUTS[l.statut]}</span><span class="court">${SYMBOLES_STATUTS[l.statut]}</span></span>` : '<span class="doux">—</span>'}</td></tr>`).join("");
   const poules = PR.poules;
   const p = poules.find((x) => String(x.id) === String(prPoule)) || poules[0];
   const classement = p.equipes.map((e) => `<tr class="${e.vaires ? "vaires" : ""}"><td class="rang"${e.departage ? ` title="${esc("Départagée : " + e.departage)}"` : ""}>${e.rang ?? ""}</td>
@@ -718,8 +727,8 @@ function vuePreregionale() {
   const options = poules.map((x) => `<option value="${esc(x.id)}"${x === p ? " selected" : ""}>${x.niveau === "PR" ? "Pré-régionale" : "Départementale 1"} · poule ${esc(x.nom || x.id)}${x.vaires ? " (poule de Vaires 1)" : ""}</option>`).join("");
   return `<section class="carte niveau-carte"><h2>Le niveau en pré-régionale (phase 2)</h2>
     ${avecVirt ? `<div class="filtres" style="margin:6px 0 8px"><span class="bascule">${boutPts("virtuels", "Points virtuels")}${boutPts("mensuels", "Points mensuels")}</span></div>` : ""}
-    ${niveau.length ? `<div class="defil"><table class="niveau-pr"><tr><th>Équipe</th><th></th><th class="n">Moy.</th><th>Classements</th><th>Statut</th></tr>${lignes}</table></div>
-    <p class="note">PR de la phase 1 et D1 qui devraient monter. Moy. et classements : les 4 joueurs les plus alignés, en points ${virt ? "virtuels (le classement officiel de la phase 2)" : "mensuels"}. Monte (PR) : en R3, si la ligue le décide.</p>`
+    ${niveau.length ? `<div class="defil"><table class="niveau-pr"><tr><th>#</th><th>Équipe</th><th></th><th class="n">Moy.</th><th>Classements</th><th><span class="long">Statut</span></th></tr>${lignes}</table></div>
+    <p class="note"><span class="legende-statuts">↑ monte · = maintien · ? indécis · ↓ descend. </span>PR de la phase 1 et D1 qui devraient monter. Moy. et classements : les 4 joueurs les plus alignés, en points ${virt ? "virtuels (le classement officiel de la phase 2)" : "mensuels"}. Monte (PR) : en R3, si la ligue le décide.</p>`
     : '<p class="vide">Le niveau et les statuts viennent avec la prochaine mise à jour « Clubs du 77 » (ou « Tout »).</p>'}</section>
   <section class="carte"><h2>Poule par poule</h2>
     <div class="filtres"><select id="pr-poule" aria-label="Poule">${options}</select></div>
