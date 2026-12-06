@@ -430,9 +430,10 @@ def recuperer_departement(client, numero_club="08770250", aujourdhui=None, dossi
         print(f"::warning::Pré-régionale : compositions non lues ({type(e).__name__} : {e})", flush=True)
         phase2 = None
     # Montées et descentes de tous les clubs du 77 (06/12/2026) : classement de chaque poule, devenir de chaque équipe
+    resultats_poules = {}
     try:
         from .montees import analyser as montees_et_descentes
-        devenirs = montees_et_descentes(client, poules, rang_niveau, aujourdhui)
+        devenirs = montees_et_descentes(client, poules, rang_niveau, aujourdhui, resultats_poules)
     except Exception as e:  # noqa: BLE001
         print(f"::warning::Montées et descentes : classements non lus ({type(e).__name__} : {e})", flush=True)
         devenirs = {}
@@ -482,7 +483,7 @@ def recuperer_departement(client, numero_club="08770250", aujourdhui=None, dossi
                    for (pid, nom), v in sorted(devenirs.items(), key=lambda x: x[0][1]) if pid == p["id"] and nom not in vues]
         lignes.sort(key=lambda x: (x["force"] is None, -(x["force"] or 0), x["nom"]))
         poules_sortie.append({"id": p["id"], "division": p["division"], "niveau": p["niveau"], "feminin": p["feminin"],
-                              "nom": p["nom"], "equipes": lignes})
+                              "nom": p["nom"], "equipes": lignes, "resultats": resultats_poules.get(p["id"], [])})
     poules_sortie.sort(key=lambda p: (p["feminin"], rang_niveau(p["niveau"]), p["division"], str(p["nom"]), str(p["id"])))
     return {"genere_le": datetime.now().isoformat(timespec="minutes"), "saison": saison, "phase": phase,
             "departement": DEPARTEMENT, "club": numero_club, "clubs": sortie, "poules": poules_sortie,

@@ -2,6 +2,7 @@
 
 import json
 from datetime import date
+from pathlib import Path
 
 from ttvaires import fftt, preregionale
 
@@ -320,3 +321,20 @@ def test_classement_complet_des_poules_publie():
     source = (Path(__file__).resolve().parent.parent / "ttvaires" / "departement.py").read_text(encoding="utf-8")
     assert '"vaires": e["club"] == numero_club, "dans_le_77": club is not None,\n                           **devenirs.get((p["id"], e["nom"]), {})}' in source
     assert 'for (pid, nom), v in sorted(devenirs.items(), key=lambda x: x[0][1]) if pid == p["id"] and nom not in vues]' in source
+
+
+def test_resultats_des_rencontres_de_chaque_poule():
+    """06/12/2026 : arbre des descentes de R3 : les égalités se départagent d'abord par les rencontres entre les équipes."""
+    from ttvaires import montees
+    def eq(n):
+        return {"team": {"name": n}}
+    rs = [{"id": 2, "date": "2026-11-20T00:00:00", "homeOpponent": eq("B 1"), "awayOpponent": eq("A 1")},
+          {"id": 1, "date": "2026-11-13T00:00:00", "homeOpponent": eq("A 1"), "awayOpponent": eq("B 1")},
+          {"id": 3, "date": "2026-12-11T00:00:00", "homeOpponent": eq("A 1"), "awayOpponent": eq("C 1")}]
+    detail = {1: {"homeOpponent": eq("A 1"), "awayOpponent": eq("B 1"), "homeGamePoints": 22, "awayGamePoints": 20,
+                  "homePoints": 3, "awayPoints": 1},
+              2: {"homeOpponent": eq("B 1"), "awayOpponent": eq("A 1"), "homeGamePoints": 21, "awayGamePoints": 21,
+                  "homePoints": 2, "awayPoints": 2}}
+    assert montees.resultats(rs, detail) == [["2026-11-13", "A 1", "B 1", 22, 20, 3, 1], ["2026-11-20", "B 1", "A 1", 21, 21, 2, 2]]
+    source = (Path(__file__).resolve().parent.parent / "ttvaires" / "departement.py").read_text(encoding="utf-8")
+    assert '"resultats": resultats_poules.get(p["id"], [])' in source

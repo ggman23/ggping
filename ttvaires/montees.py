@@ -112,10 +112,25 @@ def prochains(rencontres, detail, aujourdhui):
     return res
 
 
-def analyser(client, poules, rang_niveau, aujourdhui=None):
+def resultats(rencontres, detail):
+    """Résultats des rencontres jouées d'une poule (départager des égalités : la ligue regarde d'abord les rencontres
+    entre les équipes à égalité) : [[date, reçoit, se déplace, points-parties de chacune, points de chacune], ...]."""
+    res = []
+    for r in sorted(rencontres, key=lambda x: (x["date"], x["id"])):
+        d = detail.get(r["id"])
+        if not d:
+            continue
+        noms = [fftt.equipe(d, f"{c}Opponent").get("name") for c in ("home", "away")]
+        res.append([r["date"][:10], *noms, d.get("homeGamePoints") or 0, d.get("awayGamePoints") or 0,
+                    d.get("homePoints") or 0, d.get("awayPoints") or 0])
+    return res
+
+
+def analyser(client, poules, rang_niveau, aujourdhui=None, resultats_poules=None):
     """Devenir de chaque équipe des poules du 77 : {(id de poule, nom de l'équipe): {"devenir", "rang", "points", "joues"}}.
     poules : celles de departement.equipes_et_poules ; rang_niveau : rang d'une division (0 la plus haute). La division
-    la plus basse (masculine ou féminine) n'a pas de descente."""
+    la plus basse (masculine ou féminine) n'a pas de descente. resultats_poules : dictionnaire rempli avec les résultats
+    des rencontres jouées de chaque poule ({id de poule: resultats(...)})."""
     poules = [p for p in (poules.values() if isinstance(poules, dict) else poules) if p.get("id")]
     if not poules:
         return {}
@@ -130,6 +145,8 @@ def analyser(client, poules, rang_niveau, aujourdhui=None):
             continue
         inferieure = not (p.get("niveau") and rang_niveau(p["niveau"]) >= (plus_basse[bool(p.get("feminin"))] or 0))
         suivants = prochains(rencontres.get(p["id"], []), detail, aujourdhui)
+        if resultats_poules is not None:
+            resultats_poules[p["id"]] = resultats(rencontres.get(p["id"], []), detail)
         haut, bas = places(p.get("niveau"), p.get("feminin"), len(lignes))
         for nom, dev in devenirs(lignes, inferieure, haut, bas).items():
             ligne = next(e for e in lignes if e["libelle"] == nom)
