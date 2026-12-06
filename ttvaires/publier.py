@@ -19,6 +19,7 @@ import base64
 import gzip
 import hashlib
 import json
+import re
 import os
 import sys
 from datetime import datetime
@@ -143,6 +144,9 @@ def publier(sortie, site, mot_de_passe, depot="", branche="", archive=None):
 
     for page in bilan["pages"]:
         for nom in page["fichiers"]:
+            if Path(nom).name.startswith("sauvegarde_77_"):  # sauvegarde d'une phase (sauvegarde.py) : gardée d'une saison à l'autre
+                publier_sauvegarde(sortie / nom, bilan["fin"], site, etat, cle_)
+                continue
             if nom not in PUBLIES:
                 continue
             publie, titre, description = PUBLIES[nom]
@@ -165,6 +169,22 @@ def publier(sortie, site, mot_de_passe, depot="", branche="", archive=None):
     if archive:
         etat["archive"] = archive
     return ecrire_etat(site, etat)
+
+
+def publier_sauvegarde(fichier, date, site, etat, cle_):
+    """Sauvegarde d'une phase des clubs du 77 (sauvegarde.py), chiffrée sous sauvegardes/ : comme une page à télécharger
+    (accueil du site), reprise à chaque mise à jour ; celle d'une phase passée reste telle quelle."""
+    m = re.match(r"sauvegarde_77_(\d{4}-\d{4})-P(\d)\.json\.gz$", fichier.name)
+    if not m or not fichier.exists():
+        return
+    publie = f"sauvegardes/{fichier.name}.chiffre"
+    (site / publie).parent.mkdir(parents=True, exist_ok=True)
+    (site / publie).write_bytes(chiffrer(fichier.read_bytes(), cle_))
+    etat["pages"][publie] = {"titre": f"Sauvegarde des clubs du 77 · {m[1]} phase {m[2]}",
+                             "description": "Toutes les poules du 77, leurs rencontres et leurs feuilles de match ; clubs et joueurs "
+                                            "(JSON compressé : python -m ttvaires.sauvegarde lire)",
+                             "date": date, "verification": "", "telechargement": True, "nom_telecharge": fichier.name}
+    print(f"Publié (chiffré) : {publie} ({(site / publie).stat().st_size // 1024} Ko)")
 
 
 def ecrire_etat(site, etat):

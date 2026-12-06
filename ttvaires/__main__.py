@@ -286,9 +286,12 @@ def page_departement(client, club, ctx, perimetre="tous"):
     # Valeurs du mois enregistrées pour les pages de Vaires : changées ? (le classement virtuel, fait avant, est alors refait)
     ctx.references_changees = mensuel.References.lire(client).table != avant
     html = generer_html(donnees, ctx.sortie / "departement_77.html", GABARIT_77)
+    # Sauvegarde de la phase (06/12/2026) : toutes les poules du 77 et leurs feuilles de match, gardée en ligne
+    from . import sauvegarde
+    sauvegardes = sauvegarde.sauvegarder(client, donnees, ctx.sortie, ctx.aujourdhui)
     # Onglet « Phase 2 » : images pour téléphone de la pré-régionale et des montées et descentes (06/12/2026)
     return [html, *faire_images("image_preregionale", donnees, dossier=ctx.images),
-            *faire_images("image_montees", donnees, dossier=ctx.images)], departement.resume(donnees)
+            *faire_images("image_montees", donnees, dossier=ctx.images), *sauvegardes], departement.resume(donnees)
 
 
 def generer_pages(client, club, ctx, a_faire):

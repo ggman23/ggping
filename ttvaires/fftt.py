@@ -76,7 +76,8 @@ def division_courte(txt):
     t = " ".join((txt or "").replace("FED_", "").upper().split())
     for motif, forme in ((r"^(?:DEP|D)\s*(\d+)\b", "D{}"), (r"^L\d+_R(\d+)", "R{}"), (r"^R(?:EGIONALE|ÉGIONALE)?\s*(\d+)\b", "R{}"),
                          # « PRE REG D Phase 1 77/94 » (pré-régionale dames), « PN Messieurs phase 1 » (06/12/2026)
-                         (r"^PRE[- ]?REG", "PR"), (r"^PRE[- ]?NAT", "PN"), (r"^PN\b", "PN"), (r"^N(?:ATIONALE)?\s*(\d+)\b", "N{}"),
+                         (r"^(?:[LD]\d+_)?PRE[- ]?REG", "PR"), (r"^(?:[LD]\d+_)?PRE[- ]?NAT", "PN"),
+                         (r"^(?:[LD]\d+_)?PN\b", "PN"), (r"^N(?:ATIONALE)?\s*(\d+)\b", "N{}"),
                          (r"^L\d+_PROMO\.? HONNEUR", "PH"), (r"^L\d+_HONNEUR", "HO"), (r"^L\d+_PROMO\.? EXCELLENCE", "PE"),
                          (r"^L\d+_EXCELLENCE", "EX"), (r"^L\d+_(\d)\w* DIVISION", "D{}")):
         m = re.search(motif, t)

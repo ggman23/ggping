@@ -258,7 +258,7 @@ def test_montees_et_descentes_de_tous_les_clubs():
 def test_tableau_et_images_des_montees(tmp_path):
     from pathlib import Path
     from ttvaires import fftt, images, publier
-    assert [fftt.division_courte(x) for x in ("PN Messieurs phase 1", "PRE REG D Phase 1 77/94")] == ["PN", "PR"]
+    assert [fftt.division_courte(x) for x in ("PN Messieurs phase 1", "L08_PN Dames phase 1", "PRE REG D Phase 1 77/94")] == ["PN", "PN", "PR"]
     clubs = [{"nom": "ALPHA TENNIS DE TABLE", "court": "ALPHA TT", "numero": "1", "equipes": [
                  {"numero": 1, "feminin": False, "niveau": "R3", "devenir": "bien_parti"}, {"numero": 2, "feminin": False, "niveau": "D1", "devenir": "ouvert"},
                  {"numero": 1, "feminin": True, "niveau": "D1", "devenir": "maintien"}]},

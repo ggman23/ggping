@@ -140,7 +140,7 @@ def _documents_club(site, etat, fichiers, prefixe, cle_site, cle_club):
     fichiers.mkdir(parents=True, exist_ok=True)
     documents = []
     for publie, info in etat.get("pages", {}).items():
-        if not (site / publie).exists() or publie in PAGES_A_PART:
+        if not (site / publie).exists() or publie in PAGES_A_PART or publie.startswith("sauvegardes/"):  # sauvegardes : accueil du site
             continue
         nom = info.get("nom_telecharge") or publie.removesuffix(".chiffre")
         (fichiers / f"{nom}.chiffre").write_bytes(chiffrer_stable(_clair(site / publie, cle_site), cle_club))

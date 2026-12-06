@@ -1374,6 +1374,21 @@ les équipes féminines.
   descentes ») : `montees_77.png` (tous les clubs, les 21 équipes de Lognes tiennent sur la largeur d'un téléphone)
   et `montees_77_femmes.png`.
 
+### Sauvegarde de chaque phase des clubs du 77 (06/12/2026)
+
+Demande : « faire une vraie sauvegarde de la phase 1, comme ça même dans 2 ans ça pourra rester intéressant d'aller
+chercher des infos ». À chaque mise à jour « Clubs du 77 » (ou « Tout »), `sauvegarde.py` écrit
+`sauvegarde_77_<saison>-P<phase>.json.gz` : pour chacune des poules où joue un club du 77 (67 au 06/12/2026, toutes
+divisions, hommes et femmes), la poule, ses rencontres et leurs **feuilles de match complètes** telles que l'API de la
+FFTT les donne (joueurs, points, parties, manches), plus les données de la page Clubs du 77 (clubs, équipes, joueurs,
+points mensuels et virtuels, pré-régionale, montées et descentes). Les feuilles sont celles déjà lues pour la page : la
+sauvegarde ne coûte presque aucune requête. Publiée **chiffrée avec le mot de passe du site** sous
+`sauvegardes/…json.gz.chiffre`, à télécharger depuis l'**accueil du site** (comme l'Excel ; pas dans l'espace club),
+et reprise à chaque mise à jour comme les archives des journées : elle reste en ligne d'une saison à l'autre. Au début
+d'une phase (60 jours), la sauvegarde de la phase précédente est refaite aussi (poules relues à ses dates), pour qu'elle
+contienne bien la dernière journée ; ensuite elle ne change plus. Sur le PC : `python -m ttvaires.sauvegarde lire
+<fichier .chiffre>` (mot de passe du site dans `MOT_DE_PASSE_SITE`) écrit le JSON lisible à côté.
+
 ## Sécurité
 
 - Chaque page, l'Excel et les données envoyées par le PC sont chiffrés en AES-256-GCM avec une clé
