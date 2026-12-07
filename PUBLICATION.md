@@ -1368,7 +1368,14 @@ les équipes féminines.
   descentes) : le 1er monte (en PN messieurs, le 1er et le 2e), le **7e et le 8e descendent** (le 7e dans une poule de
   7), le 6e n'est pas sûr de se maintenir (descentes supplémentaires selon les descentes de N3) ; une estimation en
   nationale. Le classement complet de chaque poule (toutes ses équipes, du 77 ou non : rang, points, points-parties,
-  devenir, prochain match) est dans les données de la page (`poules[].equipes`). Les divisions « PN
+  devenir, prochain match) est dans les données de la page (`poules[].equipes`), avec les résultats de ses rencontres
+  (`poules[].resultats` : date, équipes, points-parties, points), pour départager des égalités comme la ligue.
+  **Rencontres restantes d'après le calendrier réel** (`montees.a_jouer`, 07/12/2026, remarque de Jarvis) : à 7
+  équipes, 7 journées mais 6 rencontres par équipe ; l'exemption n'est pas une rencontre (3 points sûrs dans les poules
+  du comité 77, rien ailleurs) ; une rencontre sans résultat (à venir, reportée, pas encore saisie) reste à jouer.
+  Même calcul pour les statuts de l'onglet Pré-régionale. **Régionale** : une équipe sûre de finir 7e ou 8e mais pas
+  dernière est « 7e ou 8e : descend sauf maintien (ligue) » (rouge clair, `relegable`), la dernière « sûr de
+  descendre » (rouge). Les divisions « PN
   Messieurs/Dames » et « PRE REG D… 77/94 » sont maintenant reconnues (`fftt.division_courte`).
 - **Page /77/** : l'onglet « Pré-rég. » devient **« Phase 2 »**, avec deux vues : « Pré-régionale » (inchangée,
   `#preregionale`) et **« Montées et descentes »** (`#montees`) : une ligne par club (nom court, colonne fixe), une

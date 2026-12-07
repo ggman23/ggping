@@ -107,7 +107,7 @@ def analyse_equipe(e, actuels):
 STATUTS = {"monte": "Monte", "maintien": "Maintien", "indecis": "Indécis", "descend": "Descend"}
 
 
-def statuts(poule):
+def statuts(poule, restes=None):
     """Statut de chaque équipe à la fin de la phase (règlement du comité 77, article 5.1), d'après les points encore
     possibles : chaque rencontre à jouer rapporte de 1 (défaite) à 3 points (victoire). Égalité possible = indécis
     (le départage n'est pas simulé). Pré-régionale : « descend » si elle finira dernière à coup sûr, « monte » (en R3,
@@ -115,13 +115,18 @@ def statuts(poule):
     ou si elle finira avant-dernière à coup sûr (d'autres descentes que le dernier dépendent de la ligue), sinon
     « maintien ». D1 : « monte »
     (en PR) si elle finira première à coup sûr, « indecis » si elle peut encore finir première, sinon rien.
-    Renvoie {nom de l'équipe: statut ou None}."""
+    restes : {nom: (rencontres à jouer, points d'exemption à venir)} d'après le calendrier réel (montees.a_jouer ;
+    07/12/2026 : à 7 équipes, 6 rencontres par équipe et une exemption) ; sans calendrier, chaque équipe rencontre les
+    autres une fois. Renvoie {nom de l'équipe: statut ou None}."""
     equipes = poule["equipes"]
     n = len(equipes)
-    total = n - 1 if n % 2 == 0 else n          # journées de la phase (une exempte par journée si nombre impair)
-    restes = {e["nom"]: max(0, total - (e.get("joues") or 0)) for e in equipes}
-    fini = not any(restes.values())
-    bornes = {e["nom"]: ((e.get("points") or 0) + restes[e["nom"]], (e.get("points") or 0) + 3 * restes[e["nom"]]) for e in equipes}
+    if restes is None:
+        restes = {e["nom"]: (max(0, n - 1 - (e.get("joues") or 0)), 0) for e in equipes}
+    fini = not any(r or b for r, b in restes.values())
+    bornes = {}
+    for e in equipes:
+        r, b = restes[e["nom"]]
+        bornes[e["nom"]] = ((e.get("points") or 0) + b + r, (e.get("points") or 0) + b + 3 * r)
     res = {}
     for a in equipes:
         autres = [b for b in equipes if b is not a]
@@ -248,7 +253,9 @@ def analyser(client, poules, joueurs_par_club, virtuels, numero_club, aujourdhui
         for e in equipes:
             e["statut"] = None
         if jouees:
-            st = statuts(poule)
+            from .montees import a_jouer
+            restes = a_jouer(cl, rs, detail, any(l.get("regle") == "cd77" for l in cl))
+            st = statuts(poule, restes)
             for e in equipes:
                 e["statut"] = st[e["nom"]]
         sortie.append(poule)

@@ -138,7 +138,7 @@ table.montees td.m-cel { min-width: 30px; height: 26px; font-weight: 700; }
 .dev-monte { background: #1e9e4a; color: #fff; } .dev-bien_parti { background: #9fdcaf; color: #0b3d1c; }
 .dev-peut_monter { background: #dcf3b8; color: #2d4a0c; } .dev-ouvert { background: linear-gradient(135deg, #dcf3b8 50%, #ffa94d 50%); color: #3a2a00; }
 .dev-maintien { background: #ffe066; color: #4a3b00; } .dev-risque { background: #ffa94d; color: #4a2500; }
-.dev-descend { background: #e03131; color: #fff; } .dev-inconnu { background: #e9ecef; color: #5b6576; }
+.dev-relegable { background: #ff8787; color: #5c0a0a; } .dev-descend { background: #e03131; color: #fff; } .dev-inconnu { background: #e9ecef; color: #5b6576; }
 .legende-dev { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 10px; font-size: 12.5px; }
 .legende-dev span { display: inline-flex; align-items: center; gap: 5px; }
 .legende-dev i { display: inline-block; width: 18px; height: 14px; border-radius: 3px; border: 1px solid var(--bord); }
@@ -758,9 +758,10 @@ function vuePreregionale() {
 /* ---------- Vue « Montées et descentes » (06/12/2026) : tous les clubs du 77, la division de chaque équipe colorée
    selon ce qui l'attend à la fin de la phase (montees.py : classement de sa poule et points encore possibles) ---------- */
 const DEVENIRS = { monte: "Sûr de monter", bien_parti: "En tête", peut_monter: "Peut monter", ouvert: "Monter ou descendre",
-  maintien: "Maintien assuré", risque: "Maintien pas sûr", descend: "Sûr de descendre" };
+  maintien: "Maintien assuré", risque: "Maintien pas sûr", relegable: "7e ou 8e : descend sauf maintien (ligue)", descend: "Sûr de descendre" };
 const TITRES_DEVENIRS = { monte: "sûr de monter", bien_parti: "en tête, bien parti pour monter", peut_monter: "peut encore monter",
-  ouvert: "peut encore monter ou descendre", maintien: "maintien assuré", risque: "pas encore sûr de se maintenir", descend: "sûr de descendre",
+  ouvert: "peut encore monter ou descendre", maintien: "maintien assuré", risque: "pas encore sûr de se maintenir",
+  relegable: "finira 7e ou 8e : descend, sauf si la ligue maintient des 7es (selon les descentes de N3)", descend: "sûr de descendre",
   inconnu: "classement pas encore connu" };
 let mSexe = "M";
 const sousVues = (actif) => `<nav class="sous-vues" aria-label="Phase 2">${[["preregionale", "Pré-régionale"], ["montees", "Montées et descentes"]].map(([v, t]) =>

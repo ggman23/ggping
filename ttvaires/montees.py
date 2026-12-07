@@ -30,6 +30,7 @@ from .reseau import JOUR, ErreurReseau
 # maintien assuré, pas encore sûr du maintien, sûr de descendre ; inconnu : pas de classement.
 DEVENIRS = {"monte": "sûr de monter", "bien_parti": "en tête, bien parti pour monter", "peut_monter": "peut encore monter",
             "ouvert": "peut encore monter ou descendre", "maintien": "maintien assuré", "risque": "pas encore sûr de se maintenir",
+            "relegable": "finira 7e ou 8e : descend, sauf si la ligue maintient des 7es",
             "descend": "sûr de descendre", "inconnu": "classement pas encore connu"}
 
 
@@ -43,15 +44,39 @@ def places(niveau, feminin, n):
     return 1, 1
 
 
-def devenirs(lignes, a_division_inferieure=True, montees=1, descentes=1):
+def a_jouer(lignes, rencontres, detail, cd77=False):
+    """Ce qui reste à chaque équipe d'une poule, d'après son calendrier réel : {nom: (rencontres à jouer, points
+    d'exemption à venir)}. 07/12/2026 : à 7 équipes, il y a 7 journées mais 6 rencontres par équipe, l'exemption
+    n'est pas une rencontre (le calcul en comptait une de trop). Une rencontre sans résultat connu (à venir, reportée
+    ou pas encore saisie) reste à jouer. En poule impaire, chaque équipe est exempte une fois ; dans les poules du
+    comité 77, l'exempte marque les 3 points de la victoire (article 5.2) : des points sûrs ; ailleurs, rien."""
+    restes = {e["libelle"]: 0 for e in lignes}
+    for r in rencontres:
+        if detail.get(r["id"]):
+            continue
+        noms = [fftt.equipe(r, c).get("name") for c in ("homeOpponent", "awayOpponent")]
+        if all(noms):
+            for nom in noms:
+                if nom in restes:
+                    restes[nom] += 1
+    exemptions = 1 if len(lignes) % 2 else 0
+    return {e["libelle"]: (restes[e["libelle"]], 3 * max(0, exemptions - (e.get("exempt") or 0)) if cd77 else 0) for e in lignes}
+
+
+def devenirs(lignes, a_division_inferieure=True, montees=1, descentes=1, restes=None, maintien_ligue=False):
     """{nom de l'équipe: devenir} d'après le classement d'une poule (adversaires.classement_poule : rang, points, joues).
-    montees : places qui montent (les premières) ; descentes : places qui descendent (les dernières)."""
+    montees : places qui montent (les premières) ; descentes : places qui descendent (les dernières) ; restes :
+    a_jouer(...) (sans calendrier : chaque équipe rencontre les autres une fois, sans points d'exemption) ;
+    maintien_ligue : des équipes dans les places qui descendent peuvent être maintenues (régionale : les meilleurs 7es,
+    selon les descentes de N3), sauf la dernière : « relegable » au lieu de « descend »."""
     n = len(lignes)
-    total = n - 1 if n % 2 == 0 else n          # journées de la phase (une exempte par journée si nombre impair)
-    restes = {e["libelle"]: max(0, total - (e.get("joues") or 0)) for e in lignes}
-    fini = not any(restes.values())
-    bornes = {e["libelle"]: ((e.get("points") or 0) + restes[e["libelle"]], (e.get("points") or 0) + 3 * restes[e["libelle"]])
-              for e in lignes}
+    if restes is None:
+        restes = {e["libelle"]: (max(0, n - 1 - (e.get("joues") or 0)), 0) for e in lignes}
+    fini = not any(r or b for r, b in restes.values())
+    bornes = {}
+    for e in lignes:
+        r, b = restes[e["libelle"]]
+        bornes[e["libelle"]] = ((e.get("points") or 0) + b + r, (e.get("points") or 0) + b + 3 * r)
     res = {}
     for a in lignes:
         autres = [b for b in lignes if b is not a]
@@ -66,10 +91,12 @@ def devenirs(lignes, a_division_inferieure=True, montees=1, descentes=1):
             dessus = sum(1 for b in autres if bornes[b["libelle"]][0] > bornes[a["libelle"]][1])    # devant à coup sûr
         sur_premier, peut_premier = dessous >= n - montees, dessus <= montees - 1
         sur_dernier = a_division_inferieure and dessus >= n - descentes
+        maintenable = sur_dernier and maintien_ligue and dessus < n - 1     # 7e possible : la ligue peut la maintenir
         # risque : peut encore finir dans les places qui descendent, ou finira juste au-dessus (d'autres descentes
         # selon les montées)
         risque = a_division_inferieure and (dessous <= descentes - 1 or (dessous == descentes and dessus == n - descentes - 1))
-        res[a["libelle"]] = ("monte" if sur_premier else "descend" if sur_dernier else "ouvert" if peut_premier and risque
+        res[a["libelle"]] = ("monte" if sur_premier else "relegable" if maintenable else "descend" if sur_dernier
+                             else "ouvert" if peut_premier and risque
                              else "bien_parti" if (a.get("rang") or 99) <= montees else "peut_monter" if peut_premier
                              else "risque" if risque else "maintien")
     return res
@@ -148,7 +175,9 @@ def analyser(client, poules, rang_niveau, aujourdhui=None, resultats_poules=None
         if resultats_poules is not None:
             resultats_poules[p["id"]] = resultats(rencontres.get(p["id"], []), detail)
         haut, bas = places(p.get("niveau"), p.get("feminin"), len(lignes))
-        for nom, dev in devenirs(lignes, inferieure, haut, bas).items():
+        cd77 = any(e.get("regle") == "cd77" for e in lignes)
+        restes = a_jouer(lignes, rencontres.get(p["id"], []), detail, cd77)
+        for nom, dev in devenirs(lignes, inferieure, haut, bas, restes, p.get("niveau") in REGIONALES and bas > 1).items():
             ligne = next(e for e in lignes if e["libelle"] == nom)
             # Points-parties (06/12/2026 : départager deux 2es de poules différentes, article 5.3) et prochain match
             res[(p["id"], nom)] = {"devenir": dev, "rang": ligne.get("rang"), "points": ligne.get("points"), "joues": ligne.get("joues"),

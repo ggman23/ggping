@@ -338,3 +338,63 @@ def test_resultats_des_rencontres_de_chaque_poule():
     assert montees.resultats(rs, detail) == [["2026-11-13", "A 1", "B 1", 22, 20, 3, 1], ["2026-11-20", "B 1", "A 1", 21, 21, 2, 2]]
     source = (Path(__file__).resolve().parent.parent / "ttvaires" / "departement.py").read_text(encoding="utf-8")
     assert '"resultats": resultats_poules.get(p["id"], [])' in source
+
+
+def _calendrier(noms, joues_jusqua):
+    """Rencontres d'une poule de 7 équipes (méthode du cercle, une exempte par journée) et résultats connus jusqu'à la
+    journée joues_jusqua : ({id: rencontre}, {id: détail})."""
+    eqs = list(noms) + [None]
+    rencontres, detail, i = [], {}, 0
+    for j in range(len(eqs) - 1):
+        for k in range(len(eqs) // 2):
+            a, b = eqs[k], eqs[-1 - k]
+            i += 1
+            r = {"id": i, "date": f"2026-{10 + j // 4:02d}-{1 + 7 * (j % 4):02d}T00:00:00",
+                 "homeOpponent": {"team": {"name": a}} if a else {}, "awayOpponent": {"team": {"name": b}} if b else {}}
+            rencontres.append(r)
+            if a and b and j < joues_jusqua:
+                detail[i] = r
+        eqs = [eqs[0], eqs[-1]] + eqs[1:-1]
+    return rencontres, detail
+
+
+def test_poule_de_7_matchs_restants_d_apres_le_calendrier():
+    """07/12/2026 (remarque de Jarvis) : à 7 équipes, 7 journées mais 6 rencontres par équipe ; l'exemption n'est pas une
+    rencontre (3 points sûrs au comité 77). Poule finie : 21 rencontres jouées, plus rien à jouer, classement définitif."""
+    from ttvaires import montees, preregionale
+    noms = [f"E{i}" for i in range(1, 8)]
+    rencontres, detail = _calendrier(noms, 7)
+    assert len(detail) == 21
+    lignes = [{"libelle": n, "rang": i, "points": 20 - 2 * i, "joues": 6, "exempt": 1} for i, n in enumerate(noms, 1)]
+    restes = montees.a_jouer(lignes, rencontres, detail, cd77=True)
+    assert set(restes.values()) == {(0, 0)}
+    dv = montees.devenirs(lignes, True, 1, 1, restes)
+    assert dv["E1"] == "monte" and dv["E7"] == "descend" and dv["E6"] == "risque" and dv["E2"] == "maintien"
+    st = preregionale.statuts({"niveau": "PR", "equipes": [{**l, "nom": l["libelle"]} for l in lignes]},
+                              {n: r for n, r in restes.items()})
+    assert st["E7"] == "descend" and st["E1"] == "monte"
+    # Après 6 journées : chacune a une rencontre à jouer, sauf l'exempte de la dernière journée (3 points sûrs)
+    rencontres, detail = _calendrier(noms, 6)
+    exempte_j7 = next(e for r in rencontres[-4:] for e in [r["homeOpponent"], r["awayOpponent"]]
+                      if (r["homeOpponent"] == {}) != (r["awayOpponent"] == {}) and e)["team"]["name"]
+    lignes = [{"libelle": n, "rang": i, "points": 10, "joues": 6 if n == exempte_j7 else 5,
+               "exempt": 0 if n == exempte_j7 else 1} for i, n in enumerate(noms, 1)]
+    restes = montees.a_jouer(lignes, rencontres, detail, cd77=True)
+    assert restes[exempte_j7] == (0, 3) and all(restes[n] == (1, 0) for n in noms if n != exempte_j7)
+    # Hors comité 77 : l'exemption ne rapporte rien
+    assert montees.a_jouer(lignes, rencontres, detail)[exempte_j7] == (0, 0)
+
+
+def test_regionale_7e_assure_n_est_pas_une_descente_confirmee():
+    """07/12/2026 (remarque de Jarvis) : en régionale, une équipe sûre de finir 7e ou 8e peut encore être maintenue par
+    la ligue (meilleurs 7es, selon les descentes de N3) ; la dernière, jamais."""
+    from ttvaires import montees
+    dv = montees.devenirs(_lignes([20, 18, 17, 16, 15, 14, 6, 5]), True, 1, 2, maintien_ligue=True)
+    assert (dv["E6"], dv["E7"], dv["E8"]) == ("maintien", "relegable", "relegable")   # 7e ou 8e : pas encore départagées
+    dv = montees.devenirs(_lignes([20, 18, 17, 16, 15, 14, 9, 3]), True, 1, 2, maintien_ligue=True)
+    assert (dv["E7"], dv["E8"]) == ("relegable", "descend")                           # la 8e est sûre d'être dernière
+    dv = montees.devenirs(_lignes([21, 18, 15, 14, 12, 11, 10, 8], joues=7), True, 1, 2, maintien_ligue=True)
+    # phase finie : 7e acquise (la ligue peut la maintenir), 6e pas sûre (des 6es peuvent descendre en plus)
+    assert (dv["E6"], dv["E7"], dv["E8"]) == ("risque", "relegable", "descend")
+    from ttvaires import images
+    assert "relegable" in images.DEVENIRS_COULEURS and "relegable" in montees.DEVENIRS

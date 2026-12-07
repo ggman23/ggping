@@ -1510,10 +1510,10 @@ def _image_niveau_pr(lignes_niveau, donnees, dossier, virtuel):
 
 DEVENIRS_COULEURS = {"monte": ("#1e9e4a", "#ffffff"), "bien_parti": ("#9fdcaf", "#0b3d1c"), "peut_monter": ("#dcf3b8", "#2d4a0c"),
                      "ouvert": (("#dcf3b8", "#ffa94d"), "#3a2a00"), "maintien": ("#ffe066", "#4a3b00"),
-                     "risque": ("#ffa94d", "#4a2500"), "descend": ("#e03131", "#ffffff"), "inconnu": ("#e9ecef", DOUX)}
+                     "risque": ("#ffa94d", "#4a2500"), "relegable": ("#ff8787", "#5c0a0a"), "descend": ("#e03131", "#ffffff"), "inconnu": ("#e9ecef", DOUX)}
 LEGENDE_DEVENIRS = [("monte", "Sûr de monter"), ("bien_parti", "En tête"), ("peut_monter", "Peut monter"),
                     ("ouvert", "Monter ou descendre"), ("maintien", "Maintien assuré"), ("risque", "Maintien pas sûr"),
-                    ("descend", "Sûr de descendre")]
+                    ("relegable", "7e ou 8e : descend sauf maintien (ligue)"), ("descend", "Sûr de descendre")]
 
 
 def _clubs_montees(donnees, feminin):
