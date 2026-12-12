@@ -330,7 +330,9 @@ def page_r3(client, club, ctx, relire=True):
             donnees = suivi_r3.recuperer(client, club, ctx.aujourdhui)
         elif getattr(ctx, "donnees_77", None):
             d = ctx.donnees_77
-            donnees = suivi_r3.analyser(d["poules"], suivi_r3.nombre_de_poules(d["poules"]), d.get("genere_le"),
+            # N3 et R3 en entier (ajustement de la ligue) : seulement les poules que la page Clubs du 77 n'a pas lues
+            autres = suivi_r3.ligue_sans_bloquer(client, club, ctx.aujourdhui, d["poules"], {p["id"] for p in d["poules"]})
+            donnees = suivi_r3.analyser(d["poules"] + autres, suivi_r3.nombre_de_poules(d["poules"]), d.get("genere_le"),
                                         d.get("saison"), d.get("phase"))
         else:
             return [], "PAGE NON GÉNÉRÉE (page Clubs du 77 non faite)"

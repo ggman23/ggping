@@ -29,7 +29,12 @@ from itertools import combinations, product
 
 from . import montees
 
-NIVEAU_R3, NIVEAU_SUIVI = "R3", "D2"
+NIVEAU_R3, NIVEAU_SUIVI, NIVEAU_N3 = "R3", "D2", "N3"
+LIGUE = "08"               # numéros des clubs d'Île-de-France (ligue 08)
+POULES_N3 = POULES_R3 = 16 # nationale 3 messieurs (règlements fédéraux II.403.1) ; R3 de la ligue
+# Organisations de l'API (filtre division.organization.identifier, comme « D77 » pour le comité) essayées pour trouver
+# toutes les poules d'une division ; la réponse est vérifiée (nom de la division) : une valeur fausse ne trouve rien
+ORGANISATIONS = {NIVEAU_N3: ("FED", "FFTT", "F"), NIVEAU_R3: ("L08",)}
 MONTEES_PR_R3 = 4          # montées de PR en R3 pour le comité 77
 MAX_RESTES = 8             # au-delà (début de phase), pas d'essai de toutes les fins de poule : 3^8 = 6 561 essais
 POINTS = {"1": (3, 1), "N": (2, 2), "2": (1, 3)}   # victoire, nul, défaite : points de chaque équipe
@@ -264,6 +269,7 @@ def analyser(poules, nb_poules, genere_le=None, saison=None, phase=None):
     r3.sort(key=lambda p: (not p["en_jeu"], int(p["nom"]) if str(p["nom"]).isdigit() else 99, str(p["nom"])))
     sures = [e for e in equipes_77 if e["statut"] == "descend"]
     en_jeu = [e for e in equipes_77 if e["statut"] == "en_jeu"]
+    ligue = ajustement(poules, len(sures), len(en_jeu))
 
     # D2 : 1ers et 2es, classement des 2es
     d2 = [p for p in poules if not p.get("feminin") and p.get("niveau") == NIVEAU_SUIVI]
@@ -281,9 +287,9 @@ def analyser(poules, nb_poules, genere_le=None, saison=None, phase=None):
     for p in d2:
         for e in p["equipes"]:
             if e.get("vaires") and (e.get("rang") or 99) <= 2:
-                verdicts.append(_verdict_vaires(e, p, deuxiemes, sures, en_jeu, nb_poules, equipes_77))
+                verdicts.append(_verdict_vaires(e, p, deuxiemes, sures, en_jeu, nb_poules, equipes_77, ligue))
     return {"genere_le": genere_le or datetime.now().isoformat(timespec="minutes"), "saison": saison, "phase": phase,
-            "r3": r3, "sures": sures, "en_jeu": en_jeu, "deuxiemes": deuxiemes, "verdicts": verdicts,
+            "r3": r3, "sures": sures, "en_jeu": en_jeu, "deuxiemes": deuxiemes, "verdicts": verdicts, "ligue": ligue,
             "nb_poules": {k: nb_poules.get(k, 0) for k in ("PR", "D1", NIVEAU_SUIVI)},
             "en_plus": {m: places_en_plus(m, nb_poules) for m in range(0, 7)}}
 
@@ -293,7 +299,7 @@ def seuil_descentes(place, nb_poules):
     return max((m for m in range(0, 9) if places_en_plus(m, nb_poules) >= place), default=-1)
 
 
-def _verdict_vaires(e, poule, deuxiemes, sures, en_jeu, nb_poules, equipes_77=()):
+def _verdict_vaires(e, poule, deuxiemes, sures, en_jeu, nb_poules, equipes_77=(), ligue=None):
     nom = court(e["nom"])
     nb_sures, nb_en_jeu = len(sures), len(en_jeu)
     fini = place_sure(poule, e)
@@ -328,6 +334,11 @@ def _verdict_vaires(e, poule, deuxiemes, sures, en_jeu, nb_poules, equipes_77=()
     # à 4 des moins bons 6es de R3 (classement inter-poules : points, puis quotient des points-parties) descendent aussi.
     septiemes = [x["court"] for x in sures if x["limite"]]
     sixiemes = [x["court"] for x in equipes_77 if x["statut"] == "sauvee" and x["limite"]]
+    if ligue and ligue["complet"] and seuil >= 0:   # N3 et R3 lues en entier : l'ajustement est calculé
+        etat, suite = _verdict_ligue(ligue, seuil)
+        septiemes = sixiemes = []
+    elif ligue:
+        suite += f" (N3 : {ligue['n3_poules']} poules sur {POULES_N3} lues, R3 : {ligue['r3_poules']} sur {POULES_R3})"
     if etat == "monte" and sixiemes and nb_sures + nb_en_jeu + len(sixiemes) > seuil:
         etat = "reserve"
         suite = (suite[:-1] + ", sauf si 5 équipes d'Île-de-France ou plus descendent de N3 en PN : la ligue ferait alors "
@@ -349,8 +360,11 @@ def resume(donnees):
     """Une ligne pour le bilan de la mise à jour (accueil du site, journal)."""
     v = " ; ".join(f"{x['equipe']} : {ETATS_COURTS[x['etat']]}" for x in donnees["verdicts"])
     jeu = ", ".join(e["court"] for e in donnees["en_jeu"])
+    lg = donnees.get("ligue")
+    n3 = (f" · N3 : {lg['n3_sures']} équipe(s) d'Île-de-France 7e ou 8e" + (f", {lg['n3_en_jeu']} en jeu" if lg["n3_en_jeu"] else "")
+          + ("" if lg["complet"] else f" ({lg['n3_poules']} poules de N3 sur {POULES_N3})")) if lg else ""
     return ((v + " · ") if v else "") + (f"R3 du 77 : {len(donnees['sures'])} descente(s) sûre(s), {len(donnees['en_jeu'])} en jeu"
-                                         + (f" ({jeu})" if jeu else ""))
+                                         + (f" ({jeu})" if jeu else "")) + n3
 
 
 ETATS_COURTS = {"monte": "monte en D1", "non": "ne monte pas", "attente": "en attente des résultats de R3",
@@ -369,7 +383,180 @@ def texte(donnees):
         if p["en_jeu"] and p["restes"]:
             lignes.append("      reste : " + ", ".join(f"{court(r['dom'])} – {court(r['ext'])}" for r in p["restes"]))
     lignes.append("  2es de D2 : " + ", ".join(f"{x['place']}. {x['court']} {x['points']} pts" for x in donnees["deuxiemes"]))
+    lg = donnees.get("ligue")
+    if lg:
+        lignes.append(f"  N3 ({lg['n3_poules']} poules sur {POULES_N3}) : équipes d'Île-de-France 7es ou 8es : {lg['n3_sures']} sûres, "
+                      f"{lg['n3_en_jeu']} en jeu")
+        for x in lg["idf"]:
+            lignes.append(f"    N3 poule {x['poule']} : {x['court']} {rang_texte(x['rang'])}, {x['points']} pts en {x['joues']} : {STATUTS[x['statut']]}")
+            lignes += [f"        {mot} : {phrase}" for mot, phrase in x["conditions"]]
+        lignes.append(f"  R3 ({lg['r3_poules']} poules sur {POULES_R3}{'' if lg['r3_fini'] else ', pas toutes finies'}) : moins bons 6es : "
+                      + ", ".join(f"{x['place']}. {x['court']} (poule {x['poule']}) {x['pts_inter']} pts q {x['quotient']}" for x in lg["sixiemes"][:6]))
+        lignes.append("    meilleurs 7es : " + ", ".join(f"{x['place']}. {x['court']} (poule {x['poule']}) {x['pts_inter']} pts q {x['quotient']}"
+                                                         for x in lg["septiemes"][:5]))
+        for n in range(lg["n_min"], lg["n_max"] + 1):
+            sc = lg["scenarios"][n]
+            lignes.append(f"    si {n} descente(s) de N3 en PN : {effet(n, sc)} ; descentes du 77 de R3 : {sc['m_min']}"
+                          + (f" à {sc['m_max']}" if sc["m_max"] != sc["m_min"] else ""))
     return "\n".join(lignes)
+
+
+# ---------------------------------------------------------------------------
+# Ajustement de la ligue : descentes de N3 en PN (12/12/2026)
+# ---------------------------------------------------------------------------
+# Tableau des montées et descentes des « Dispositions communes du championnat régional » (ligue d'Île-de-France) :
+# tout part du nombre d'équipes d'Île-de-France qui descendent de N3 en PN ; pour la R3, 0, 1, 2 ou 3 descentes : 4, 3,
+# 2 ou 1 des meilleurs 7es maintenus ; 4 : rien ; 5, 6, 7 ou 8 : 1, 2, 3 ou 4 des moins bons 6es descendent aussi.
+# Classement entre poules (article 15) : points (plus 3 par équipe manquante dans une poule), puis quotients des
+# points-parties, des manches et des points-jeu. Aucune équipe dernière de sa poule n'est maintenue. En N3 (16 poules
+# de 8, règlements fédéraux II.403.2), le 7e et le 8e descendent au niveau régional.
+
+def _cle_entre_poules(e, n):
+    q = lambda a, b: (a or 0) / b if b else float("inf")
+    return ((e.get("points") or 0) + 3 * max(0, 8 - n), q(e.get("pg"), e.get("pp")), q(e.get("sg"), e.get("sp")),
+            q(e.get("pm"), e.get("pe")))
+
+
+def ajustement(poules, nb_sures, nb_en_jeu):
+    """Descentes d'Île-de-France de N3 (sûres, en jeu), 6es et 7es de R3 classés entre poules, et pour chaque nombre de
+    descentes de N3 (0 à 8) les descentes du 77 de R3 qui en découlent ; None sans poule de N3."""
+    n3 = [p for p in poules if not p.get("feminin") and p.get("niveau") == NIVEAU_N3]
+    r3 = [p for p in poules if not p.get("feminin") and p.get("niveau") == NIVEAU_R3]
+    if not n3:
+        return None
+    idf = []
+    for p in n3:
+        fins = fins_de_poule(p)
+        for e in sorted(p["equipes"], key=lambda e: (e.get("rang") or 99, e["nom"])):
+            if str(e.get("club") or "").startswith(LIGUE):
+                statut = _statut_r3(e, p, fins)
+                idf.append({"nom": e["nom"], "court": court(e["nom"]), "poule": p["nom"], "rang": e.get("rang"),
+                            "points": e.get("points"), "joues": e.get("joues"), "statut": statut,
+                            "conditions": conditions(e["nom"], p, fins) if statut == "en_jeu" else []})
+    idf.sort(key=lambda x: ({"descend": 0, "en_jeu": 1}.get(x["statut"], 2), int(x["poule"]) if str(x["poule"]).isdigit() else 99))
+    n_sures = sum(x["statut"] == "descend" for x in idf)
+    n_jeu = sum(x["statut"] == "en_jeu" for x in idf)
+    sixiemes, septiemes, r3_fini = [], [], True
+    for p in r3:
+        n = len(p["equipes"])
+        r3_fini = r3_fini and all((e.get("joues") or 0) >= n - 1 for e in p["equipes"])
+        for e in p["equipes"]:
+            x = {"court": court(e["nom"]), "poule": p["nom"], "points": e.get("points"),
+                 "pts_inter": (e.get("points") or 0) + 3 * max(0, 8 - n), "quotient": round(_quotient(e), 3) if e.get("pp") else None,
+                 "dans_le_77": bool(e.get("dans_le_77")), "cle": _cle_entre_poules(e, n)}
+            if e.get("rang") == 6:
+                sixiemes.append(x)
+            elif e.get("rang") == 7 and n > 7:      # le dernier d'une poule n'est jamais maintenu
+                septiemes.append(x)
+    sixiemes.sort(key=lambda x: x["cle"])
+    septiemes.sort(key=lambda x: x["cle"], reverse=True)
+    for liste in (sixiemes, septiemes):
+        for i, x in enumerate(liste, 1):
+            x["place"] = i
+            del x["cle"]
+    scenarios = {}
+    for n in range(0, 9):
+        maintiens, en_plus = max(0, 4 - n), min(4, max(0, n - 4))
+        sauvees = [x["court"] for x in septiemes[:maintiens] if x["dans_le_77"]]
+        descendent = [x["court"] for x in sixiemes[:en_plus] if x["dans_le_77"]]
+        m = nb_sures - len(sauvees) + len(descendent)
+        scenarios[n] = {"maintiens": maintiens, "en_plus": en_plus, "sauvees": sauvees, "descendent": descendent,
+                        "m_min": m, "m_max": m + nb_en_jeu}
+    return {"n3_poules": len(n3), "r3_poules": len(r3), "complet": len(n3) >= POULES_N3 and len(r3) >= POULES_R3,
+            "r3_fini": r3_fini, "idf": idf, "n3_sures": n_sures, "n3_en_jeu": n_jeu,
+            "n_min": min(n_sures, 8), "n_max": min(n_sures + n_jeu, 8),
+            "sixiemes": sixiemes, "septiemes": septiemes, "scenarios": scenarios}
+
+
+def effet(n, sc):
+    """Ce que fait la ligue en R3 avec n descentes de N3 en PN, en mots."""
+    if sc["maintiens"]:
+        return (f"les {sc['maintiens']} meilleurs 7es de R3 sont maintenus" if sc["maintiens"] > 1 else "le meilleur 7e de R3 est maintenu") \
+            + (f", dont {', '.join(sc['sauvees'])}" if sc["sauvees"] else ", aucun du 77")
+    if sc["en_plus"]:
+        return (f"les {sc['en_plus']} moins bons 6es de R3 descendent aussi" if sc["en_plus"] > 1 else "le moins bon 6e de R3 descend aussi") \
+            + (f", dont {', '.join(sc['descendent'])}" if sc["descendent"] else ", aucun du 77")
+    return "rien ne change en R3"
+
+
+def _verdict_ligue(ligue, seuil):
+    """(état, texte) d'un 2e de D2 qui monte avec au plus `seuil` descentes du 77 de R3, ajustement de la ligue compris."""
+    possibles = list(range(ligue["n_min"], ligue["n_max"] + 1))
+    sc = ligue["scenarios"]
+    monte = {n: sc[n]["m_max"] <= seuil for n in possibles}
+    reste = {n: sc[n]["m_min"] > seuil for n in possibles}
+    a, b = ligue["n_min"], ligue["n_max"]
+    combien = f"{a}" if a == b else f"de {a} à {b} ({ligue['n3_sures']} sûres, {ligue['n3_en_jeu']} en jeu)"
+    tete = f"équipes d'Île-de-France qui descendent de N3 en PN : {combien}"
+    provisoire = "" if ligue["r3_fini"] else " (classement des 6es et 7es de R3 pas encore définitif)"
+    if all(monte.values()):
+        if a == b:
+            m = sc[a]["m_max"]
+            return "monte", f"{tete} : {effet(a, sc[a])}{provisoire} ; le 77 a {m} descente{'s' if m > 1 else ''} de R3 : elle monte en D1."
+        return "monte", f"{tete} ; dans tous les cas, le 77 n'a pas plus de {seuil} descentes de R3{provisoire} : elle monte en D1."
+    if all(reste.values()):
+        m = min(sc[n]["m_min"] for n in possibles)
+        detail = f" : {effet(a, sc[a])}" if a == b else ""
+        return "non", f"{tete}{detail}{provisoire} ; le 77 a au moins {m} descentes de R3 : elle ne monte pas."
+    bons = [n for n in possibles if monte[n]]
+    if bons and bons == list(range(a, max(bons) + 1)):
+        condition = f"si au plus {max(bons)} équipes d'Île-de-France descendent de N3"
+    elif bons:
+        condition = "si le nombre de descentes de N3 est " + ", ".join(map(str, bons))
+    else:
+        condition = "selon les résultats de R3 encore en jeu"
+    return "attente", f"{tete}{provisoire} : elle monte {condition}."
+
+
+def poules_de_division(client, niveau, debut, fin):
+    """Toutes les poules messieurs d'une division (N3, R3), trouvées par les rencontres de leur 1re journée :
+    {id: poule au format de departement.equipes_et_poules (sans équipes)}."""
+    from . import fftt
+    from .reseau import JOUR, ErreurReseau
+
+    q = fftt._q
+    for org in ORGANISATIONS[niveau]:
+        try:
+            rs = fftt.lire_tout(client, f"/sport_matches?{q('division.organization.identifier')}={org}&{q('day.position')}=1"
+                                        f"&{q('date[after]')}={debut}&{q('date[before]')}={fin}&itemsPerPage=100", 7 * JOUR)
+        except ErreurReseau as e:
+            print(f"  {niveau} : organisation {org} illisible ({e})", flush=True)
+            continue
+        trouvees = {}
+        for r in rs:
+            division = (r.get("division") or {}).get("name")
+            if not division or fftt.division_courte(division) != niveau or fftt.feminin(r) or not fftt.championnat_par_equipes(r):
+                continue
+            pool = r.get("pool") or {}
+            if pool.get("id"):
+                trouvees[pool["id"]] = {"id": pool["id"], "nom": pool.get("name") or "", "division": fftt.libelle_division(division),
+                                        "niveau": niveau, "feminin": False, "equipes": []}
+        print(f"  {niveau} : organisation {org} : {len(rs)} rencontres de 1re journée, {len(trouvees)} poules", flush=True)
+        if trouvees:
+            return trouvees
+    return {}
+
+
+def lire_ligue(client, numero_club, aujourdhui, toutes, deja):
+    """Poules de N3 et de R3 messieurs pas encore lues (toutes les poules de ces divisions, pas seulement celles du 77) :
+    [poule au format de departement.lignes_des_poules]. toutes : les poules déjà connues (la division la plus basse) ;
+    deja : identifiants des poules déjà lues."""
+    from . import departement, fftt
+
+    debut, fin = fftt.bornes_phase(aujourdhui)
+    print("Ajustement de la ligue : toutes les poules de N3 et de R3 messieurs", flush=True)
+    trouvees = {}
+    for niveau in (NIVEAU_N3, NIVEAU_R3):
+        trouvees.update(poules_de_division(client, niveau, debut, fin))
+    connues = {p["id"]: p for p in toutes if p.get("id")}
+    a_lire = {pid for pid in trouvees if pid not in deja}
+    if not a_lire:
+        return []
+    for pid in a_lire:
+        connues.setdefault(pid, trouvees[pid])
+    resultats_poules = {}
+    devenirs = montees.analyser(client, connues, departement.rang_niveau, aujourdhui, resultats_poules, seulement=a_lire)
+    return departement.lignes_des_poules([connues[pid] for pid in a_lire], devenirs, resultats_poules, numero_club, {})
 
 
 # ---------------------------------------------------------------------------
@@ -393,7 +580,18 @@ def recuperer(client, numero_club, aujourdhui=None):
     devenirs = montees.analyser(client, poules, departement.rang_niveau, aujourdhui, resultats_poules, seulement=ids)
     lignes = departement.lignes_des_poules([p for p in poules.values() if p.get("id") in ids], devenirs, resultats_poules,
                                            numero_club, {num: {"equipes": []} for num in clubs})
+    lignes += ligue_sans_bloquer(client, numero_club, aujourdhui, poules.values(), ids)
     return analyser(lignes, nombre_de_poules(poules.values()), saison=saison, phase=phase)
+
+
+def ligue_sans_bloquer(client, numero_club, aujourdhui, toutes, deja):
+    """lire_ligue ; une erreur (API qui change...) laisse le suivi sans l'ajustement de la ligue, avec la réserve."""
+    from .reseau import ErreurReseau
+    try:
+        return lire_ligue(client, numero_club, aujourdhui or date.today(), list(toutes), set(deja))
+    except (ErreurReseau, Exception) as e:  # noqa: BLE001
+        print(f"::warning::Ajustement de la ligue (N3, R3) non lu : {type(e).__name__} : {e}", flush=True)
+        return []
 
 
 def nombre_de_poules(poules):

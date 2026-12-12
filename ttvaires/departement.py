@@ -397,9 +397,10 @@ def lignes_des_poules(poules, devenirs, resultats_poules, numero_club, par_club)
                          {}) if club else {}
             # Classement de la poule pour toutes ses équipes, du 77 ou non (06/12/2026 : savoir combien d'équipes du 77
             # descendent de R3, qui finira 7e ou 8e...) : rang, points, joues, points-parties, devenir, prochain match
-            lignes.append({"nom": e["nom"], "club": e["club"], "force": force.get("force"), "nb": force.get("nb", 0),
+            lignes.append({"nom": e["nom"], "force": force.get("force"), "nb": force.get("nb", 0),
                            "vaires": e["club"] == numero_club, "dans_le_77": club is not None,
-                           **devenirs.get((p["id"], e["nom"]), {})})
+                           **devenirs.get((p["id"], e["nom"]), {}),
+                           "club": e["club"] or devenirs.get((p["id"], e["nom"]), {}).get("club")})
         # Équipes du classement de la poule qu'aucune rencontre lue pour les clubs du 77 ne nomme (06/12/2026 : il en
         # manquait une en R3) : ajoutées avec leur classement
         vues = {e["nom"] for e in p["equipes"]}

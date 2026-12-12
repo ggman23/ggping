@@ -300,7 +300,9 @@ def test_regles_de_la_ligue_en_regionale():
     from ttvaires import montees
     assert montees.places("R3", False, 8) == (1, 2) and montees.places("R3", False, 7) == (1, 1)
     assert montees.places("PN", False, 8) == (2, 2) and montees.places("PN", True, 8) == (1, 2)
-    assert montees.places("D2", False, 8) == montees.places("PR", False, 8) == montees.places("N3", False, 8) == (1, 1)
+    assert montees.places("D2", False, 8) == montees.places("PR", False, 8) == montees.places("N1", False, 8) == (1, 1)
+    # nationale 2 et 3 messieurs : le 7e et le 8e descendent (règlements fédéraux II.402, II.403)
+    assert montees.places("N3", False, 8) == montees.places("N2", False, 8) == (1, 2) and montees.places("N3", True, 8) == (1, 1)
     # R3 après 6 journées : la 7e (8 pts) ne peut plus rattraper la 5e (12) mais peut encore passer la 6e (10) ;
     # la 8e (4) est sûre de finir 7e ou 8e ; la 6e peut encore finir 7e
     dv = montees.devenirs(_lignes([18, 15, 14, 13, 12, 10, 8, 4]), True, 1, 2)
@@ -318,9 +320,18 @@ def test_regles_de_la_ligue_en_regionale():
 def test_classement_complet_des_poules_publie():
     """06/12/2026 : chaque équipe d'une poule, du 77 ou non, a son rang, ses points et ses points-parties."""
     from pathlib import Path
-    source = (Path(__file__).resolve().parent.parent / "ttvaires" / "departement.py").read_text(encoding="utf-8")
-    assert '"vaires": e["club"] == numero_club, "dans_le_77": club is not None,\n                           **devenirs.get((p["id"], e["nom"]), {})}' in source
-    assert 'for (pid, nom), v in sorted(devenirs.items(), key=lambda x: x[0][1]) if pid == p["id"] and nom not in vues]' in source
+    from ttvaires import departement
+    poule = {"id": 5, "division": "Régionale 3", "niveau": "R3", "feminin": False, "nom": "2",
+             "equipes": [{"nom": "UN 1", "club": "08770001"}, {"nom": "DEUX 1", "club": None}]}
+    devenirs = {(5, "UN 1"): {"rang": 1, "points": 9, "pg": 30, "pp": 12, "devenir": "monte", "club": "08770001"},
+                (5, "DEUX 1"): {"rang": 2, "points": 3, "devenir": "maintien", "club": "08950002"},
+                (5, "TROIS 1"): {"rang": 3, "points": 1, "devenir": "descend", "club": "08910003"}}   # vue seulement au classement
+    (p,) = departement.lignes_des_poules([poule], devenirs, {5: []}, "08770250", {"08770001": {"equipes": []}})
+    lignes = {e["nom"]: e for e in p["equipes"]}
+    assert lignes["UN 1"]["rang"] == 1 and lignes["UN 1"]["dans_le_77"] and lignes["UN 1"]["pg"] == 30
+    # 12/12/2026 : le club (équipes d'Île-de-France en N3) vient du classement quand la rencontre ne le donne pas
+    assert lignes["DEUX 1"]["club"] == "08950002" and not lignes["DEUX 1"]["dans_le_77"]
+    assert lignes["TROIS 1"]["club"] == "08910003" and lignes["TROIS 1"]["devenir"] == "descend"
 
 
 def test_resultats_des_rencontres_de_chaque_poule():

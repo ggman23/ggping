@@ -1636,6 +1636,61 @@ def _encadre(r, texte, fond, couleur, taille=22):
     r.elements.append((h, dessiner))
 
 
+def _ajustement_ligue(r, lg, donnees, largeur):
+    """Section « Ajustement de la ligue » : équipes d'Île-de-France en bas de N3, ce que fait la ligue en R3 selon leur
+    nombre, 6es et 7es de R3 classés entre poules (suivi_r3.ajustement)."""
+    from .suivi_r3 import POULES_N3, POULES_R3, effet, rang_texte
+    r.espace(6)
+    r.section("Ajustement de la ligue : descentes de N3 en PN",
+              f"{lg['n3_poules']}/{POULES_N3} poules de N3, {lg['r3_poules']}/{POULES_R3} de R3 lues")
+    a, b = lg["n_min"], lg["n_max"]
+    r.texte(f"Équipes d'Île-de-France 7es ou 8es de N3 (elles descendent en PN) : {lg['n3_sures']} sûre{'s' if lg['n3_sures'] > 1 else ''}"
+            + (f", {lg['n3_en_jeu']} en jeu" if lg["n3_en_jeu"] else "") + f" : {a if a == b else f'{a} à {b}'} descente"
+            + ("s" if b > 1 else "") + " de N3 en PN.", 19, NOIR, True)
+    bas = [x for x in lg["idf"] if x["statut"] in ("descend", "en_jeu")]
+    if bas:
+        cols = colonnes_egales([Col("N3", 70), Col("Équipe (Île-de-France)", None, "g"), Col("Rang", 80), Col("Pts", 70), Col("J", 56),
+                                Col("Devenir", 200)], largeur)
+        r.tableau(cols, [[C(x["poule"]), C(x["court"], gras=True, align="g"), C(rang_texte(x["rang"])), C(x["points"]), C(x["joues"]),
+                          C("Descend en PN" if x["statut"] == "descend" else "En jeu", *STATUTS_R3[x["statut"]][1:], True)] for x in bas])
+        for x in bas:
+            if x["conditions"]:
+                r.texte(f"{x['court']} : " + " · ".join(f"{mot} : {phrase}" for mot, phrase in x["conditions"]), 17, NOIR)
+    seuil = next((v.get("seuil") for v in donnees["verdicts"] if v.get("rang") == 2), None)
+    nom = next((v["equipe"] for v in donnees["verdicts"] if v.get("rang") == 2), None)
+    cols = [Col("N3 → PN", 110), Col("Ce que fait la ligue en R3", None, "g"), Col("Descentes\ndu 77", 120)]
+    if seuil is not None:
+        cols.append(Col(nom or "Vaires", 150))
+    cols = colonnes_egales(cols, largeur)
+    lignes = []
+    for n in range(0, 9):
+        sc = lg["scenarios"][n]
+        possible = a <= n <= b
+        fond = SECTION if possible else None
+        m = f"{sc['m_min']}" if sc["m_min"] == sc["m_max"] else f"{sc['m_min']} à {sc['m_max']}"
+        ligne = [C(n, fond, gras=possible), C(effet(n, sc), fond, NOIR if possible else DOUX, possible, align="g"), C(m, fond, gras=possible)]
+        if seuil is not None:
+            ok = sc["m_max"] <= seuil
+            non = sc["m_min"] > seuil
+            ligne.append(C("monte" if ok else "ne monte pas" if non else "selon la R3", POS_FOND if ok else NEG_FOND if non else None,
+                           POS_TEXTE if ok else NEG_TEXTE if non else None, possible))
+        lignes.append(ligne)
+    r.espace(4)
+    r.tableau(cols, lignes)
+    cols = colonnes_egales([Col("#", 56), Col("Équipe", None, "g"), Col("R3", 70), Col("Pts", 70), Col("Quot.", 100)], largeur)
+    ligne = lambda x: [C(x["place"]), C(x["court"], NEG_FOND if x["dans_le_77"] else None, gras=x["dans_le_77"], align="g"),
+                       C(x["poule"]), C(x["pts_inter"]), C(fmt(x["quotient"], 3) if x["quotient"] is not None else "—")]
+    provisoire = "" if lg["r3_fini"] else " (provisoire : des poules de R3 ne sont pas finies)"
+    if lg["sixiemes"]:
+        r.espace(4)
+        r.section("6es de R3 : les moins bons d'abord", "descendent aussi avec 5 descentes de N3 ou plus" + provisoire)
+        r.tableau(cols, [ligne(x) for x in lg["sixiemes"][:6]])
+    if lg["septiemes"]:
+        r.espace(4)
+        r.section("7es de R3 : les meilleurs d'abord", "maintenus avec 3 descentes de N3 ou moins" + provisoire)
+        r.tableau(cols, [ligne(x) for x in lg["septiemes"][:5]])
+
+
 def image_r3(donnees, dossier):
     """r3_montee_d1.png : verdict pour l'équipe de Vaires 1re ou 2e de D2, équipes du 77 en R3 (descend, en jeu, sauvée),
     poules de R3 encore en jeu (classement, rencontres qui restent, ce qu'il faut à chaque équipe), classement des 2es."""
@@ -1665,6 +1720,10 @@ def image_r3(donnees, dossier):
                 lignes.append((e["statut"] != "en_jeu", [C(p["nom"]), C(e["court"], gras=True, align="g"), C(rang_texte(e["rang"])),
                                                          C(e["points"]), C(e["joues"]), C(lib, fond, couleur, True)]))
     r.tableau(cols, [x for _, x in sorted(lignes, key=lambda x: x[0])])
+
+    lg = donnees.get("ligue")
+    if lg:
+        _ajustement_ligue(r, lg, donnees, largeur)
 
     cols = colonnes_egales([Col("#", 56), Col("Équipe", None, "g"), Col("Pts", 70), Col("J", 56), Col("PG-PP", 116),
                             Col("Devenir", 200)], largeur)

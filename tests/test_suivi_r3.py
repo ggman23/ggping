@@ -20,7 +20,7 @@ def _tours(noms):
     return res
 
 
-def _poule(nom="5", issues=None, jouees=6, du_77=("GOLF 7",), niveau="R3", noms=NOMS, vaires=()):
+def _poule(nom="5", issues=None, jouees=6, du_77=("GOLF 7",), niveau="R3", noms=NOMS, vaires=(), clubs=None):
     """Poule de 8 : la meilleure équipe (ordre de NOMS) gagne 26-16, sauf `issues` ({paire: "1", "N" ou "2"}) ; les
     journées après `jouees` sont à jouer."""
     issues = issues or {}
@@ -45,7 +45,8 @@ def _poule(nom="5", issues=None, jouees=6, du_77=("GOLF 7",), niveau="R3", noms=
         prochain[b] = {"contre": a, "date": "2026-12-12", "dom": False}
     ordre = sorted(noms, key=lambda x: (-pts[x], noms.index(x)))
     eqs = [{"nom": x, "rang": ordre.index(x) + 1, "points": pts[x], "joues": joues[x], "pg": pg[x], "pp": pp[x],
-            "dans_le_77": x in du_77, "vaires": x in vaires, "devenir": "risque", "prochain": prochain.get(x)} for x in noms]
+            "dans_le_77": x in du_77, "vaires": x in vaires, "devenir": "risque", "prochain": prochain.get(x),
+            "club": (clubs or {}).get(x, "08770001" if x in du_77 else "09990001")} for x in noms]
     return {"id": int(nom) if nom.isdigit() else 99, "nom": nom, "niveau": niveau, "feminin": False, "equipes": eqs,
             "resultats": resultats}
 
@@ -231,3 +232,87 @@ def test_lecture_rapide(monkeypatch):
     assert d["saison"] == "2026-2027" and d["phase"] == 1
     # Mise à jour du jour : pas de date (ctx.aujourdhui vaut None), comme dans le workflow
     assert suivi_r3.recuperer(None, "08770250", None)["sures"]
+
+
+def _ligue(n_idf, sixieme_77=True, septieme_77=False):
+    """16 poules de N3 finies (n_idf équipes d'Île-de-France 8es) et 16 de R3 finies : 3 descentes du 77 (8es), une
+    équipe du 77 6e, la moins bonne des 6es (sixieme_77), et un 7e du 77, le meilleur des 7es (septieme_77)."""
+    n3 = [_poule(str(i + 1), jouees=7, du_77=(), niveau="N3", clubs={"HOTEL 8": "08750001"} if i < n_idf else None)
+          for i in range(16)]
+    r3 = [_poule(str(i + 1), jouees=7, du_77=("HOTEL 8",) if i < 3 else ()) for i in range(16)]
+    if sixieme_77:
+        r3[3] = _poule("4", jouees=7, du_77=("FOXTROT 6",))
+        next(e for e in r3[3]["equipes"] if e["nom"] == "FOXTROT 6")["points"] -= 1
+    if septieme_77:
+        r3[4] = _poule("5", jouees=7, du_77=("GOLF 7",))
+        next(e for e in r3[4]["equipes"] if e["nom"] == "GOLF 7")["points"] += 1
+    d2 = [p for p in _donnees() if p["niveau"] == "D2"]
+    return n3 + r3 + d2
+
+
+def test_ajustement_de_la_ligue_selon_les_descentes_de_n3():
+    """12/12/2026 : N3 et R3 lues en entier, le verdict tient compte du tableau de la ligue (descentes de N3 en PN)."""
+    d = suivi_r3.analyser(_ligue(4), NB)
+    lg = d["ligue"]
+    assert lg["complet"] and lg["n_min"] == lg["n_max"] == 4 and lg["n3_sures"] == 4 and len(lg["idf"]) == 4
+    assert lg["sixiemes"][0]["court"] == "FOXTROT 6" and lg["sixiemes"][0]["dans_le_77"]
+    assert d["verdicts"][0]["etat"] == "monte" and "rien ne change en R3" in d["verdicts"][0]["texte"]
+    # 5 descentes de N3 : le moins bon 6e de R3 (du 77) descend aussi : 4 descentes du 77, plus de place
+    d = suivi_r3.analyser(_ligue(5), NB)
+    sc = d["ligue"]["scenarios"][5]
+    assert sc["en_plus"] == 1 and sc["descendent"] == ["FOXTROT 6"] and sc["m_min"] == 4
+    assert d["verdicts"][0]["etat"] == "non" and "le moins bon 6e de R3 descend aussi, dont FOXTROT 6" in d["verdicts"][0]["texte"]
+    # 5 descentes, mais la moins bonne 6e n'est pas du 77
+    assert suivi_r3.analyser(_ligue(5, sixieme_77=False), NB)["verdicts"][0]["etat"] == "monte"
+    # 3 descentes de N3 : le meilleur 7e est maintenu (du 77) : 2 descentes du 77 seulement
+    d = suivi_r3.analyser(_ligue(3, septieme_77=True), NB)
+    sc = d["ligue"]["scenarios"][3]
+    assert sc["maintiens"] == 1 and sc["sauvees"] == ["GOLF 7"] and sc["m_min"] == 3   # 3 huitièmes + GOLF 7 - GOLF 7
+    assert d["verdicts"][0]["etat"] == "monte"
+    texte = suivi_r3.texte(d)
+    assert "si 3 descente(s) de N3 en PN : le meilleur 7e de R3 est maintenu, dont GOLF 7" in texte
+    assert " · N3 : 3 équipe(s) d'Île-de-France 7e ou 8e" in suivi_r3.resume(d)
+
+
+def test_ajustement_en_attente_des_resultats_de_n3():
+    en_jeu = {frozenset(("ECHO 5", "GOLF 7")): "1"}       # GOLF 7 (IDF) 6e, sauvée ou 7e selon la J7
+    poules = _ligue(4)
+    poules[3] = _poule("4", issues=en_jeu, jouees=6, du_77=(), niveau="N3", clubs={"GOLF 7": "08920001"})
+    d = suivi_r3.analyser(poules, NB)
+    lg = d["ligue"]
+    assert (lg["n3_sures"], lg["n3_en_jeu"], lg["n_min"], lg["n_max"]) == (3, 1, 3, 4)
+    assert d["verdicts"][0]["etat"] == "monte"          # 3 ou 4 : la place reste
+    poules = _ligue(4)
+    poules[3] = _poule("4", issues=en_jeu, jouees=6, du_77=(), niveau="N3", clubs={"GOLF 7": "08920001", "HOTEL 8": "08920002"})
+    d = suivi_r3.analyser(poules, NB)
+    assert (d["ligue"]["n_min"], d["ligue"]["n_max"]) == (4, 5)
+    v = d["verdicts"][0]
+    assert v["etat"] == "attente" and "si au plus 4 équipes d'Île-de-France descendent de N3" in v["texte"]
+
+
+class _ClientLigue:
+    def __init__(self, organisations):
+        self.organisations, self.demandes = organisations, []
+
+    def get(self, chemin, ttl=None, entetes=None, valide=None, perime_si_erreur=False):
+        self.demandes.append(chemin)
+        org = chemin.split("organization.identifier=")[1].split("&")[0]
+        def r(i, division, contest="FED_Championnat de France par Equipes Masculin"):
+            return {"id": i, "division": {"name": division, "contest": {"name": contest}}, "pool": {"id": 100 + i, "name": str(i)}}
+        membres = ([r(1, "FED_Nationale 3 Messieurs Phase 1"), r(2, "FED_Nationale 3 Messieurs Phase 1"),
+                    r(3, "FED_Nationale 2 Messieurs Phase 1"),
+                    r(4, "FED_Nationale 3 Dames Phase 1", "FED_Championnat de France par Equipes Feminin")]
+                   if org in self.organisations else [])
+        return json.dumps({"@context": "x", "hydra:member": membres})
+
+
+def test_toutes_les_poules_d_une_division():
+    from ttvaires import suivi_r3 as s
+    client = _ClientLigue({"FED"})
+    poules = s.poules_de_division(client, "N3", "2026-07-01", "2026-12-31")
+    assert set(poules) == {101, 102} and poules[101]["niveau"] == "N3" and not poules[101]["feminin"]
+    assert len(client.demandes) == 1 and "day.position=1" in client.demandes[0]
+    # organisation inconnue : les suivantes sont essayées, rien n'est inventé
+    client = _ClientLigue({"F"})
+    assert set(s.poules_de_division(client, "N3", "2026-07-01", "2026-12-31")) == {101, 102} and len(client.demandes) == 3
+    assert s.poules_de_division(_ClientLigue(set()), "N3", "2026-07-01", "2026-12-31") == {}

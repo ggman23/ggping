@@ -18,7 +18,8 @@ le départage n'est pas simulé) :
   du 06/07/2025, tableaux des montées et descentes ; 06/12/2026) : le 1er monte (en PN messieurs, le 1er et le 2e : 4
   montées en N3 pour 2 poules), le 7e et le 8e descendent (dans une poule de 7, le 7e) ; des 7es peuvent être maintenus
   ou des 6es descendre selon les descentes de N3 : le 6e n'est pas sûr de se maintenir ;
-- nationale : mêmes règles que le comité 77, c'est une estimation.
+- nationale 2 et 3 messieurs (règlements sportifs fédéraux, II.402 et II.403, 12/12/2026) : le 1er monte, le 7e et le
+  8e descendent ; ailleurs en nationale : mêmes règles que le comité 77, c'est une estimation.
 """
 
 from datetime import date
@@ -35,12 +36,16 @@ DEVENIRS = {"monte": "sûr de monter", "bien_parti": "en tête, bien parti pour 
 
 
 REGIONALES = ("PN", "R1", "R2", "R3", "R4")
+NATIONALES_7_8 = ("N2", "N3")   # messieurs : le 7e et le 8e descendent (règlements fédéraux II.402, II.403)
 
 
 def places(niveau, feminin, n):
-    """(montées, descentes) d'une poule de n équipes : voir plus haut (régionale de la ligue, sinon comité 77)."""
+    """(montées, descentes) d'une poule de n équipes : voir plus haut (régionale de la ligue, nationale 2 et 3
+    messieurs, sinon comité 77)."""
     if niveau in REGIONALES:
         return (2 if niveau == "PN" and not feminin else 1), max(1, n - 6)
+    if niveau in NATIONALES_7_8 and not feminin:
+        return 1, max(1, n - 6)
     return 1, 1
 
 
@@ -184,5 +189,9 @@ def analyser(client, poules, rang_niveau, aujourdhui=None, resultats_poules=None
             ligne = next(e for e in lignes if e["libelle"] == nom)
             # Points-parties (06/12/2026 : départager deux 2es de poules différentes, article 5.3) et prochain match
             res[(p["id"], nom)] = {"devenir": dev, "rang": ligne.get("rang"), "points": ligne.get("points"), "joues": ligne.get("joues"),
-                                   "pg": ligne.get("pg"), "pp": ligne.get("pp"), "prochain": suivants.get(nom)}
+                                   "pg": ligne.get("pg"), "pp": ligne.get("pp"), "prochain": suivants.get(nom),
+                                   # club (équipes d'Île-de-France en N3) ; manches et points-jeu : classement entre
+                                   # poules de la ligue (article 15 : 6es et 7es de R3), 12/12/2026
+                                   "club": ligne.get("club"), "sg": ligne.get("sg"), "sp": ligne.get("sp"),
+                                   "pm": ligne.get("pm"), "pe": ligne.get("pe")}
     return res

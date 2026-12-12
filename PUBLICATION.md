@@ -1412,6 +1412,19 @@ meilleurs 2es, et cela dépend du nombre d'équipes du 77 qui descendent de R3.
   plus 3 par équipe manquante dans une poule, puis quotient des points-parties, des manches, des points-jeu). Verdict
   « monte en D1, sauf ajustement de la ligue » (vert clair) quand une équipe du 77 classée 6e de R3 pourrait faire
   perdre la place ; la réserve des 7es maintenus (qui ne peut qu'aider) n'est donnée que tant que l'équipe ne monte pas.
+- **N3 et R3 lues en entier** (12/12/2026, `suivi_r3.lire_ligue`) : en N3 messieurs (16 poules de 8, règlements
+  fédéraux II.403.2), le 7e et le 8e descendent au niveau régional ; le nombre d'équipes d'Île-de-France (clubs 08…)
+  classées 7es ou 8es est donc le nombre de descentes de N3 en PN. Les 16 poules de N3 et les 16 de R3 sont trouvées par
+  les rencontres de leur 1re journée (filtre `division.organization.identifier` de l'API, comme « D77 » pour le
+  comité : « FED » puis « FFTT », « F » pour la fédération, « L08 » pour la ligue ; la réponse est vérifiée et le
+  journal dit ce qui a marché), puis lues comme les autres (la première fois, environ 450 feuilles de match de plus).
+  Les équipes d'Île-de-France en N3 ont le même statut que celles du 77 en R3 (descend, en jeu avec ce qu'il leur
+  faut, sauvée). Les 6es et 7es de R3 sont classés entre poules (article 15) et, pour chaque nombre de descentes de N3
+  (0 à 8), le nombre de descentes du 77 de R3 en découle. Le verdict de Vaires 4 en tient compte : « monte » ou « ne
+  monte pas » quand c'est joué, sinon « monte si au plus N équipes d'Île-de-France descendent de N3 ». Si les poules
+  ne sont pas toutes trouvées, le verdict garde la réserve. Image : section « Ajustement de la ligue » (équipes
+  d'Île-de-France en bas de N3, tableau des 9 cas, les moins bons 6es et les meilleurs 7es de R3). Nationale 2 et 3
+  messieurs : `montees.places` applique aussi le 7e et le 8e qui descendent (page Clubs du 77).
 - **Équipes du 77 en R3** : « descend », « en jeu » ou « sauvée ». Quand il reste au plus 8 rencontres dans la poule,
   toutes les fins possibles sont essayées (victoire, nul ou défaite de chacune) ; les égalités sont départagées par
   les rencontres entre les équipes à égalité (points, puis quotient des points-parties) ; une égalité qui dépendrait
