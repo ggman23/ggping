@@ -1404,8 +1404,14 @@ meilleurs 2es, et cela dépend du nombre d'équipes du 77 qui descendent de R3.
 - **Règle** (`suivi_r3.places_en_plus`) : le comité 77 envoie 4 équipes de PR en R3 et chaque division garde sa
   taille. Avec m descentes du 77 de R3 (7e et 8e de chaque poule), la D2 a (poules de D1 + 4 − m) montées : avec 6
   poules de D1 et 6 de D2, 4 − m meilleurs 2es montent (points, puis quotient des points-parties), aucun dès 4.
-  Réserve affichée : selon les descentes de N3 en PN, la ligue peut maintenir jusqu'à 4 des meilleurs 7es de R3 (3
-  descentes au plus) ou faire descendre des 6es (5 ou plus), ce qui n'est connu qu'en fin de phase.
+  **Ajustement de la ligue** (tableau des montées et descentes des « Dispositions communes », 12/12/2026) : tout part
+  du nombre d'équipes d'Île-de-France qui descendent de N3 en PN, connu en fin de phase (championnat national et
+  décisions de la ligue) ; chaque division régionale garde sa taille, donc l'écart se répercute jusqu'à la R3 : 4
+  descentes de N3, rien ne change ; 0, 1, 2 ou 3, la ligue maintient 4, 3, 2 ou 1 des meilleurs 7es de R3 ; 5, 6, 7 ou
+  8, elle fait descendre en plus 1, 2, 3 ou 4 des moins bons 6es de R3 (classement entre poules, article 15 : points,
+  plus 3 par équipe manquante dans une poule, puis quotient des points-parties, des manches, des points-jeu). Verdict
+  « monte en D1, sauf ajustement de la ligue » (vert clair) quand une équipe du 77 classée 6e de R3 pourrait faire
+  perdre la place ; la réserve des 7es maintenus (qui ne peut qu'aider) n'est donnée que tant que l'équipe ne monte pas.
 - **Équipes du 77 en R3** : « descend », « en jeu » ou « sauvée ». Quand il reste au plus 8 rencontres dans la poule,
   toutes les fins possibles sont essayées (victoire, nul ou défaite de chacune) ; les égalités sont départagées par
   les rencontres entre les équipes à égalité (points, puis quotient des points-parties) ; une égalité qui dépendrait

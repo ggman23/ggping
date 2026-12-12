@@ -1620,7 +1620,8 @@ def image_montees(donnees, dossier):
 
 STATUTS_R3 = {"descend": ("Descend en PR", "#e03131", "#ffffff"), "en_jeu": ("En jeu", "#ffa94d", "#4a2500"),
               "sauvee": ("Sauvée", "#ffe066", "#4a3b00"), "monte": ("Monte en R2", "#1e9e4a", "#ffffff")}
-VERDICTS_R3 = {"monte": ("#1e9e4a", "#ffffff"), "non": ("#e03131", "#ffffff"), "attente": ("#ffa94d", "#2b1600")}
+VERDICTS_R3 = {"monte": ("#1e9e4a", "#ffffff"), "non": ("#e03131", "#ffffff"), "attente": ("#ffa94d", "#2b1600"),
+               "reserve": ("#9fdcaf", "#0b3d1c")}
 
 
 def _encadre(r, texte, fond, couleur, taille=22):
@@ -1706,8 +1707,10 @@ def image_r3(donnees, dossier):
            f"de PR, {nb.get('D1', '?')} de D1, {nb.get('D2', '?')} de D2). Chaque descente du 77 de R3 prend une place en D1 : le 1er "
            f"de chaque poule de D2 monte, et les meilleurs 2es seulement s'il reste des places (4 − descentes : aucune dès 4). "
            "Les fins de poule possibles sont toutes essayées (victoire, nul ou défaite), égalités départagées par les rencontres "
-           "entre les équipes à égalité ; « à départager » : il faudrait le score exact d'une rencontre ou les manches. Réserve : selon les descentes de N3 en PN, "
-           "la ligue peut maintenir des 7es de R3 (si 3 descentes au plus) ou faire descendre des 6es (si 5 ou plus) : connu en fin de phase.")
+           "entre les équipes à égalité ; « à départager » : il faudrait le score exact d'une rencontre ou les manches. Réserve : en fin "
+           "de phase, la ligue ajuste toutes ses divisions selon le nombre d'équipes d'Île-de-France qui descendent de N3 en PN : 4, rien "
+           "ne change ; 3 ou moins, de 1 à 4 des meilleurs 7es de R3 sont maintenus ; 5 ou plus, de 1 à 4 des moins bons 6es "
+           "de R3 descendent aussi (classement entre poules : points, puis quotient des points-parties).")
     return [(_enregistrer(r.image(), dossier, "r3_montee_d1.png"), titre)]
 
 

@@ -126,6 +126,22 @@ def test_verdict_monte_si_assez_peu_de_descentes():
     assert len(d["sures"]) == 1 and len(d["en_jeu"]) == 1 and d["verdicts"][0]["etat"] == "monte"
 
 
+def test_reserve_si_une_equipe_du_77_est_6e():
+    """12/12/2026 : avec 5 descentes de N3 en PN ou plus, la ligue fait descendre les moins bons 6es de R3 ; une équipe du
+    77 classée 6e peut alors coûter la place du meilleur 2e de D2."""
+    r3 = [_poule(str(n), jouees=7, du_77=("HOTEL 8",)) for n in (6, 9, 15)]
+    r3.append(_poule("16", jouees=7, du_77=("FOXTROT 6",)))
+    d2 = [p for p in _donnees() if p["niveau"] == "D2"]
+    d = suivi_r3.analyser(r3 + d2, NB)
+    v = d["verdicts"][0]
+    assert len(d["sures"]) == 3 and not d["en_jeu"] and v["etat"] == "reserve"
+    assert "FOXTROT 6 (6e) pourrait en être" in v["texte"]
+    assert suivi_r3.resume(d).startswith("BRAVO 2 : monte en D1, sauf ajustement de la ligue")
+    # Une descente de marge : pas de réserve
+    d = suivi_r3.analyser([r3[0], r3[3]] + d2, NB)
+    assert d["verdicts"][0]["etat"] == "monte"
+
+
 def test_image_pour_telephone(tmp_path):
     from ttvaires import images
     d = suivi_r3.analyser(_donnees(), NB, "2026-12-12T19:30", "2026-2027", 1)

@@ -281,7 +281,7 @@ def analyser(poules, nb_poules, genere_le=None, saison=None, phase=None):
     for p in d2:
         for e in p["equipes"]:
             if e.get("vaires") and (e.get("rang") or 99) <= 2:
-                verdicts.append(_verdict_vaires(e, p, deuxiemes, sures, en_jeu, nb_poules))
+                verdicts.append(_verdict_vaires(e, p, deuxiemes, sures, en_jeu, nb_poules, equipes_77))
     return {"genere_le": genere_le or datetime.now().isoformat(timespec="minutes"), "saison": saison, "phase": phase,
             "r3": r3, "sures": sures, "en_jeu": en_jeu, "deuxiemes": deuxiemes, "verdicts": verdicts,
             "nb_poules": {k: nb_poules.get(k, 0) for k in ("PR", "D1", NIVEAU_SUIVI)},
@@ -293,7 +293,7 @@ def seuil_descentes(place, nb_poules):
     return max((m for m in range(0, 9) if places_en_plus(m, nb_poules) >= place), default=-1)
 
 
-def _verdict_vaires(e, poule, deuxiemes, sures, en_jeu, nb_poules):
+def _verdict_vaires(e, poule, deuxiemes, sures, en_jeu, nb_poules, equipes_77=()):
     nom = court(e["nom"])
     nb_sures, nb_en_jeu = len(sures), len(en_jeu)
     fini = place_sure(poule, e)
@@ -323,10 +323,19 @@ def _verdict_vaires(e, poule, deuxiemes, sures, en_jeu, nb_poules):
                    else f"il faut qu'au moins {sauver} de ces {nb_en_jeu} équipes se sauvent ({liste})")
         suite = (f"elle monte si le 77 n'a pas plus de {seuil} descente{'s' if seuil > 1 else ''} de R3. Aujourd'hui : "
                  f"{nb_sures} sûre{'s' if nb_sures > 1 else ''} et {nb_en_jeu} en jeu ; {il_faut}.")
+    # Ajustement de la ligue en fin de phase, selon les descentes de N3 en PN (toute l'Île-de-France ; tableau des
+    # montées et descentes, 12/12/2026) : 3 ou moins, de 1 à 4 des meilleurs 7es de R3 sont maintenus ; 5 ou plus, de 1
+    # à 4 des moins bons 6es de R3 (classement inter-poules : points, puis quotient des points-parties) descendent aussi.
     septiemes = [x["court"] for x in sures if x["limite"]]
-    if etat != "monte" and septiemes and seuil >= 0:
-        suite += (" Réserve : la ligue peut maintenir des 7es (3 descentes de N3 en PN au plus) : "
-                  + ", ".join(septiemes) + ".")
+    sixiemes = [x["court"] for x in equipes_77 if x["statut"] == "sauvee" and x["limite"]]
+    if etat == "monte" and sixiemes and nb_sures + nb_en_jeu + len(sixiemes) > seuil:
+        etat = "reserve"
+        suite = (suite[:-1] + ", sauf si 5 équipes d'Île-de-France ou plus descendent de N3 en PN : la ligue ferait alors "
+                 "descendre en plus les moins bons 6es de R3 (un par descente de N3 au-delà de 4), et "
+                 + ", ".join(sixiemes) + " (6e) pourrait en être. Connu en fin de phase.")
+    if etat in ("non", "attente") and septiemes and seuil >= 0:   # maintien de 7es : ne peut qu'aider
+        suite += (" Réserve : si 3 équipes ou moins descendent de N3 en PN, la ligue maintient de 1 à 4 des meilleurs 7es "
+                  "de R3 : " + ", ".join(septiemes) + " pourrai" + ("ent" if len(septiemes) > 1 else "t") + " en être.")
     reserve = (" Égalité de points et de quotient avec " + ", ".join(x["court"] for x in egale) + " : départage à vérifier."
                if egale else "") + ("" if fini and all(x["fini"] for x in deuxiemes) else " Classement des 2es pas encore définitif.")
     return {"equipe": nom, "rang": 2, "place": place, "seuil": seuil, "etat": etat, "texte": f"{tete} : {suite}{reserve}"}
@@ -344,7 +353,8 @@ def resume(donnees):
                                          + (f" ({jeu})" if jeu else ""))
 
 
-ETATS_COURTS = {"monte": "monte en D1", "non": "ne monte pas", "attente": "en attente des résultats de R3"}
+ETATS_COURTS = {"monte": "monte en D1", "non": "ne monte pas", "attente": "en attente des résultats de R3",
+                "reserve": "monte en D1, sauf ajustement de la ligue (descentes de N3 en PN)"}
 
 
 def texte(donnees):
