@@ -334,9 +334,13 @@ def _verdict_vaires(e, poule, deuxiemes, sures, en_jeu, nb_poules, equipes_77=()
     # à 4 des moins bons 6es de R3 (classement inter-poules : points, puis quotient des points-parties) descendent aussi.
     septiemes = [x["court"] for x in sures if x["limite"]]
     sixiemes = [x["court"] for x in equipes_77 if x["statut"] == "sauvee" and x["limite"]]
+    max_n3 = None
     if ligue and ligue["complet"] and seuil >= 0:   # N3 et R3 lues en entier : l'ajustement est calculé
         etat, suite = _verdict_ligue(ligue, seuil)
         septiemes = sixiemes = []
+    elif ligue and ligue["r3_complet"] and seuil >= 0 and etat == "monte":   # R3 entière, N3 pas lue
+        etat, suite, max_n3 = _verdict_sans_n3(ligue, seuil, suite)
+        sixiemes = []
     elif ligue:
         suite += f" (N3 : {ligue['n3_poules']} poules sur {POULES_N3} lues, R3 : {ligue['r3_poules']} sur {POULES_R3})"
     if etat == "monte" and sixiemes and nb_sures + nb_en_jeu + len(sixiemes) > seuil:
@@ -349,7 +353,30 @@ def _verdict_vaires(e, poule, deuxiemes, sures, en_jeu, nb_poules, equipes_77=()
                   "de R3 : " + ", ".join(septiemes) + " pourrai" + ("ent" if len(septiemes) > 1 else "t") + " en être.")
     reserve = (" Égalité de points et de quotient avec " + ", ".join(x["court"] for x in egale) + " : départage à vérifier."
                if egale else "") + ("" if fini and all(x["fini"] for x in deuxiemes) else " Classement des 2es pas encore définitif.")
-    return {"equipe": nom, "rang": 2, "place": place, "seuil": seuil, "etat": etat, "texte": f"{tete} : {suite}{reserve}"}
+    return {"equipe": nom, "rang": 2, "place": place, "seuil": seuil, "etat": etat, "texte": f"{tete} : {suite}{reserve}",
+            "max_n3": max_n3}
+
+
+def _verdict_sans_n3(ligue, seuil, suite):
+    """R3 lue en entier mais pas la N3 : jusqu'à combien de descentes de N3 en PN la place reste (état, texte, nombre)."""
+    sc = ligue["scenarios"]
+    maxi = -1
+    for n in range(0, 9):
+        if sc[n]["m_max"] > seuil:
+            break
+        maxi = n
+    if maxi == 8:
+        return "monte", suite, None
+    six = [x for x in ligue["sixiemes"] if x["dans_le_77"]]
+    qui = (f" {six[0]['court']} est la {_ordinal(six[0]['place'])}moins bonne des {len(ligue['sixiemes'])} 6es de R3"
+           f"{'' if ligue['r3_fini'] else ' (provisoire)'} : elle descendrait à partir de {3 + six[0]['place'] + 1} descentes de N3."
+           if six else "")
+    return ("reserve", suite[:-1] + f", si au plus {maxi} équipes d'Île-de-France descendent de N3 en PN (au-delà de 4, la ligue fait "
+            f"descendre les moins bons 6es de R3).{qui} Le nombre de descentes de N3 n'est pas encore lu.", maxi)
+
+
+def _ordinal(n):
+    return "" if n == 1 else f"{n}e "
 
 
 def _place(n):
@@ -358,11 +385,12 @@ def _place(n):
 
 def resume(donnees):
     """Une ligne pour le bilan de la mise à jour (accueil du site, journal)."""
-    v = " ; ".join(f"{x['equipe']} : {ETATS_COURTS[x['etat']]}" for x in donnees["verdicts"])
+    v = " ; ".join(f"{x['equipe']} : " + (f"monte en D1 si au plus {x['max_n3']} équipes d'Île-de-France descendent de N3"
+                                           if x.get("max_n3") is not None else ETATS_COURTS[x["etat"]]) for x in donnees["verdicts"])
     jeu = ", ".join(e["court"] for e in donnees["en_jeu"])
     lg = donnees.get("ligue")
-    n3 = (f" · N3 : {lg['n3_sures']} équipe(s) d'Île-de-France 7e ou 8e" + (f", {lg['n3_en_jeu']} en jeu" if lg["n3_en_jeu"] else "")
-          + ("" if lg["complet"] else f" ({lg['n3_poules']} poules de N3 sur {POULES_N3})")) if lg else ""
+    n3 = ((f" · N3 : {lg['n3_sures']} équipe(s) d'Île-de-France 7e ou 8e" + (f", {lg['n3_en_jeu']} en jeu" if lg["n3_en_jeu"] else "")
+           if lg["n3_complet"] else f" · N3 : {lg['n3_poules']} poules sur {POULES_N3} lues") if lg else "")
     return ((v + " · ") if v else "") + (f"R3 du 77 : {len(donnees['sures'])} descente(s) sûre(s), {len(donnees['en_jeu'])} en jeu"
                                          + (f" ({jeu})" if jeu else "")) + n3
 
@@ -394,7 +422,7 @@ def texte(donnees):
                       + ", ".join(f"{x['place']}. {x['court']} (poule {x['poule']}) {x['pts_inter']} pts q {x['quotient']}" for x in lg["sixiemes"][:6]))
         lignes.append("    meilleurs 7es : " + ", ".join(f"{x['place']}. {x['court']} (poule {x['poule']}) {x['pts_inter']} pts q {x['quotient']}"
                                                          for x in lg["septiemes"][:5]))
-        for n in range(lg["n_min"], lg["n_max"] + 1):
+        for n in (range(lg["n_min"], lg["n_max"] + 1) if lg["n3_complet"] else range(0, 9)):
             sc = lg["scenarios"][n]
             lignes.append(f"    si {n} descente(s) de N3 en PN : {effet(n, sc)} ; descentes du 77 de R3 : {sc['m_min']}"
                           + (f" à {sc['m_max']}" if sc["m_max"] != sc["m_min"] else ""))
@@ -419,10 +447,11 @@ def _cle_entre_poules(e, n):
 
 def ajustement(poules, nb_sures, nb_en_jeu):
     """Descentes d'Île-de-France de N3 (sûres, en jeu), 6es et 7es de R3 classés entre poules, et pour chaque nombre de
-    descentes de N3 (0 à 8) les descentes du 77 de R3 qui en découlent ; None sans poule de N3."""
+    descentes de N3 (0 à 8) les descentes du 77 de R3 qui en découlent ; None sans poule de N3 ni R3 complète. Sans
+    toute la N3, le nombre de descentes de N3 reste inconnu (n_min, n_max : None) ; les 9 cas sont quand même calculés."""
     n3 = [p for p in poules if not p.get("feminin") and p.get("niveau") == NIVEAU_N3]
     r3 = [p for p in poules if not p.get("feminin") and p.get("niveau") == NIVEAU_R3]
-    if not n3:
+    if not n3 and len(r3) < POULES_R3:
         return None
     idf = []
     for p in n3:
@@ -462,9 +491,10 @@ def ajustement(poules, nb_sures, nb_en_jeu):
         m = nb_sures - len(sauvees) + len(descendent)
         scenarios[n] = {"maintiens": maintiens, "en_plus": en_plus, "sauvees": sauvees, "descendent": descendent,
                         "m_min": m, "m_max": m + nb_en_jeu}
-    return {"n3_poules": len(n3), "r3_poules": len(r3), "complet": len(n3) >= POULES_N3 and len(r3) >= POULES_R3,
-            "r3_fini": r3_fini, "idf": idf, "n3_sures": n_sures, "n3_en_jeu": n_jeu,
-            "n_min": min(n_sures, 8), "n_max": min(n_sures + n_jeu, 8),
+    n3_complet, r3_complet = len(n3) >= POULES_N3, len(r3) >= POULES_R3
+    return {"n3_poules": len(n3), "r3_poules": len(r3), "complet": n3_complet and r3_complet, "n3_complet": n3_complet,
+            "r3_complet": r3_complet, "r3_fini": r3_fini, "idf": idf, "n3_sures": n_sures, "n3_en_jeu": n_jeu,
+            "n_min": min(n_sures, 8) if n3_complet else None, "n_max": min(n_sures + n_jeu, 8) if n3_complet else None,
             "sixiemes": sixiemes, "septiemes": septiemes, "scenarios": scenarios}
 
 
@@ -508,33 +538,116 @@ def _verdict_ligue(ligue, seuil):
     return "attente", f"{tete}{provisoire} : elle monte {condition}."
 
 
-def poules_de_division(client, niveau, debut, fin):
-    """Toutes les poules messieurs d'une division (N3, R3), trouvées par les rencontres de leur 1re journée :
-    {id: poule au format de departement.equipes_et_poules (sans équipes)}."""
+MAX_PAGES = 20         # 2 000 rencontres de 1re journée au plus : au-delà, le filtre n'a pas d'effet (essai écarté)
+VOISINES = 48          # dernier recours : identifiants de poule voisins de ceux des poules connues (de chaque côté)
+
+
+def _pages(client, url, ttl):
+    """Rencontres d'une liste paginée, MAX_PAGES pages au plus ; None s'il y en a plus (filtre sans effet)."""
+    from . import fftt
+    elements, page = [], url
+    for _ in range(MAX_PAGES):
+        d = fftt.lire(client, page, ttl)
+        elements += d.get("hydra:member", [])
+        suivante = d.get("hydra:view", {}).get("hydra:next")
+        if not suivante:
+            return elements
+        page = suivante[len("/api"):]
+    return None
+
+
+def _poule_trouvee(r, niveau):
+    """La poule d'une rencontre si elle est de cette division messieurs du championnat de France, sinon None."""
+    from . import fftt
+    division = (r.get("division") or {}).get("name")
+    pool = r.get("pool") or {}
+    if (not division or not pool.get("id") or fftt.division_courte(division) != niveau or fftt.feminin(r)
+            or not fftt.championnat_par_equipes(r)):
+        return None
+    return {"id": pool["id"], "nom": pool.get("name") or "", "division": fftt.libelle_division(division), "niveau": niveau,
+            "feminin": False, "equipes": []}
+
+
+def poules_de_division(client, niveau, debut, fin, connues=()):
+    """Toutes les poules messieurs d'une division (N3, R3) : {id: poule au format de departement.equipes_et_poules (sans
+    équipes)}. Rencontres de la 1re journée filtrées par l'organisation de la division ; 12/12/2026 : « L08 » marche pour
+    la ligue, mais aucun code deviné pour la fédération : la division d'une poule connue (connues : poules déjà vues,
+    celles où joue un club du 77) donne son organisation, son identifiant, son nom ; en dernier recours, les poules aux
+    identifiants voisins des poules connues."""
+    import json as _json
+    from urllib.parse import quote
+
     from . import fftt
     from .reseau import JOUR, ErreurReseau
 
     q = fftt._q
-    for org in ORGANISATIONS[niveau]:
+    connues = [p for p in connues if p.get("id") and p.get("niveau") == niveau and not p.get("feminin")]
+    essais = []
+    if connues:
         try:
-            rs = fftt.lire_tout(client, f"/sport_matches?{q('division.organization.identifier')}={org}&{q('day.position')}=1"
-                                        f"&{q('date[after]')}={debut}&{q('date[before]')}={fin}&itemsPerPage=100", 7 * JOUR)
-        except ErreurReseau as e:
-            print(f"  {niveau} : organisation {org} illisible ({e})", flush=True)
+            rs = fftt.rencontres_poule(client, connues[0]["id"], ttl=7 * JOUR)
+        except ErreurReseau:
+            rs = []
+        div = (rs[0].get("division") if rs else None) or {}
+        print(f"  {niveau} : division d'une poule connue : "
+              + _json.dumps({k: v for k, v in div.items() if k != "contest"}, ensure_ascii=False)[:400], flush=True)
+        org = div.get("organization")
+        if isinstance(org, dict) and org.get("identifier"):
+            essais.append((f"organisation {org['identifier']}", f"{q('division.organization.identifier')}={quote(str(org['identifier']), safe='')}"))
+        if isinstance(org, dict) and org.get("@id"):
+            essais.append((f"organisation {org['@id']}", f"{q('division.organization')}={quote(org['@id'], safe='')}"))
+        if isinstance(org, str):
+            essais.append((f"organisation {org}", f"{q('division.organization')}={quote(org, safe='')}"))
+        if div.get("@id"):
+            essais.append((f"division {div['@id']}", f"{q('division')}={quote(div['@id'], safe='')}"))
+        if div.get("id"):
+            essais.append((f"division.id {div['id']}", f"{q('division.id')}={div['id']}"))
+        if div.get("name"):
+            essais.append(("nom de la division", f"{q('division.name')}={quote(div['name'], safe='')}"))
+    essais += [(f"organisation {o}", f"{q('division.organization.identifier')}={o}") for o in ORGANISATIONS[niveau]]
+    vus = set()
+    for libelle, filtre in essais:
+        if filtre in vus:
             continue
-        trouvees = {}
-        for r in rs:
-            division = (r.get("division") or {}).get("name")
-            if not division or fftt.division_courte(division) != niveau or fftt.feminin(r) or not fftt.championnat_par_equipes(r):
-                continue
-            pool = r.get("pool") or {}
-            if pool.get("id"):
-                trouvees[pool["id"]] = {"id": pool["id"], "nom": pool.get("name") or "", "division": fftt.libelle_division(division),
-                                        "niveau": niveau, "feminin": False, "equipes": []}
-        print(f"  {niveau} : organisation {org} : {len(rs)} rencontres de 1re journée, {len(trouvees)} poules", flush=True)
+        vus.add(filtre)
+        url = (f"/sport_matches?{filtre}&{q('day.position')}=1&{q('date[after]')}={debut}&{q('date[before]')}={fin}"
+               "&itemsPerPage=100")
+        try:
+            rs = _pages(client, url, 7 * JOUR)
+        except ErreurReseau as e:
+            print(f"  {niveau} : {libelle} : illisible ({e})", flush=True)
+            continue
+        if rs is None:
+            print(f"  {niveau} : {libelle} : plus de {MAX_PAGES * 100} rencontres, filtre sans effet : écarté", flush=True)
+            continue
+        trouvees = {x["id"]: x for x in (_poule_trouvee(r, niveau) for r in rs) if x}
+        print(f"  {niveau} : {libelle} : {len(rs)} rencontres de 1re journée, {len(trouvees)} poules", flush=True)
         if trouvees:
             return trouvees
-    return {}
+    return _voisines(client, niveau, connues) if connues else {}
+
+
+def _voisines(client, niveau, connues):
+    """Poules de la division parmi les identifiants voisins de ceux des poules connues (elles sont créées ensemble)."""
+    from . import fftt
+    from .reseau import JOUR, ErreurReseau
+
+    ids = [p["id"] for p in connues]
+    trouvees = {p["id"]: {k: p.get(k) for k in ("id", "nom", "division", "niveau", "feminin")} | {"equipes": []} for p in connues}
+    lus = 0
+    for pid in range(min(ids) - VOISINES, max(ids) + VOISINES + 1):
+        if pid in trouvees:
+            continue
+        try:
+            rs = fftt.rencontres_poule(client, pid, ttl=30 * JOUR)
+        except ErreurReseau:
+            continue
+        lus += 1
+        x = _poule_trouvee(rs[0], niveau) if rs else None
+        if x:
+            trouvees[pid] = x
+    print(f"  {niveau} : poules voisines des {len(ids)} connues : {lus} identifiants lus, {len(trouvees)} poules", flush=True)
+    return trouvees
 
 
 def lire_ligue(client, numero_club, aujourdhui, toutes, deja):
@@ -547,7 +660,7 @@ def lire_ligue(client, numero_club, aujourdhui, toutes, deja):
     print("Ajustement de la ligue : toutes les poules de N3 et de R3 messieurs", flush=True)
     trouvees = {}
     for niveau in (NIVEAU_N3, NIVEAU_R3):
-        trouvees.update(poules_de_division(client, niveau, debut, fin))
+        trouvees.update(poules_de_division(client, niveau, debut, fin, toutes))
     connues = {p["id"]: p for p in toutes if p.get("id")}
     a_lire = {pid for pid in trouvees if pid not in deja}
     if not a_lire:

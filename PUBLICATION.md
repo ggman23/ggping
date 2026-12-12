@@ -1416,8 +1416,14 @@ meilleurs 2es, et cela dépend du nombre d'équipes du 77 qui descendent de R3.
   fédéraux II.403.2), le 7e et le 8e descendent au niveau régional ; le nombre d'équipes d'Île-de-France (clubs 08…)
   classées 7es ou 8es est donc le nombre de descentes de N3 en PN. Les 16 poules de N3 et les 16 de R3 sont trouvées par
   les rencontres de leur 1re journée (filtre `division.organization.identifier` de l'API, comme « D77 » pour le
-  comité : « FED » puis « FFTT », « F » pour la fédération, « L08 » pour la ligue ; la réponse est vérifiée et le
-  journal dit ce qui a marché), puis lues comme les autres (la première fois, environ 450 feuilles de match de plus).
+  comité ; « L08 » marche pour la ligue, 12/12/2026). Pour la N3, aucun code deviné (« FED », « FFTT », « F ») ne
+  marchait : la division d'une poule de N3 déjà connue (où joue un club du 77) donne son organisation, son identifiant
+  ou son nom, essayés comme filtres ; en dernier recours, les poules aux identifiants voisins de ceux des poules
+  connues (48 de chaque côté). Un filtre que l'API ignore (plus de 2 000 rencontres) est écarté sans tout lire ; le
+  journal du workflow dit ce qui a marché. Les poules trouvées sont lues comme les autres (la première fois, environ
+  450 feuilles de match de plus). Sans la N3 mais avec toute la R3, le verdict dit jusqu'à combien de descentes de N3
+  la place reste (« monte en D1 si au plus 4 équipes d'Île-de-France descendent de N3 ») et le rang de l'équipe du 77
+  parmi les 6es.
   Les équipes d'Île-de-France en N3 ont le même statut que celles du 77 en R3 (descend, en jeu avec ce qu'il leur
   faut, sauvée). Les 6es et 7es de R3 sont classés entre poules (article 15) et, pour chaque nombre de descentes de N3
   (0 à 8), le nombre de descentes du 77 de R3 en découle. Le verdict de Vaires 4 en tient compte : « monte » ou « ne

@@ -316,3 +316,60 @@ def test_toutes_les_poules_d_une_division():
     client = _ClientLigue({"F"})
     assert set(s.poules_de_division(client, "N3", "2026-07-01", "2026-12-31")) == {101, 102} and len(client.demandes) == 3
     assert s.poules_de_division(_ClientLigue(set()), "N3", "2026-07-01", "2026-12-31") == {}
+
+
+class _ClientN3:
+    """API : poules de N3 aux identifiants 1000 à 1015 ; l'organisation de la division (« XYZ ») ne se devine pas, elle
+    se lit dans la division d'une rencontre ; `ignore` : le filtre d'organisation est sans effet (pages sans fin)."""
+    def __init__(self, organisation=True, ignore=False):
+        self.organisation, self.ignore, self.demandes = organisation, ignore, []
+
+    def _r(self, pid):
+        div = {"name": "FED_Nationale 3 Messieurs Phase 1", "contest": {"name": "FED_Championnat de France par Equipes Masculin"}}
+        if self.organisation:
+            div["organization"] = {"identifier": "XYZ"}
+        return {"id": pid, "date": "2026-09-19T00:00:00", "division": div, "pool": {"id": pid, "name": str(pid - 999)}}
+
+    def get(self, chemin, ttl=None, entetes=None, valide=None, perime_si_erreur=False):
+        self.demandes.append(chemin)
+        if "pool.id=" in chemin:
+            pid = int(chemin.split("pool.id=")[1].split("&")[0])
+            return json.dumps({"@context": "x", "hydra:member": [self._r(pid)] if 1000 <= pid <= 1015 else []})
+        if self.ignore:
+            page = int(chemin.split("page=")[1]) if "page=" in chemin else 1
+            return json.dumps({"@context": "x", "hydra:member": [self._r(1000)],
+                               "hydra:view": {"hydra:next": f"/api/sport_matches?x=1&page={page + 1}"}})
+        org = chemin.split("organization.identifier=")[1].split("&")[0] if "organization.identifier=" in chemin else None
+        membres = [self._r(pid) for pid in range(1000, 1016)] if org == "XYZ" else []
+        return json.dumps({"@context": "x", "hydra:member": membres})
+
+
+def test_poules_de_n3_par_une_poule_connue():
+    """12/12/2026 : aucun code d'organisation deviné ne marchait pour la N3 : celui de la division d'une poule connue sert."""
+    from ttvaires import suivi_r3 as s
+    connue = [{"id": 1003, "niveau": "N3", "feminin": False, "nom": "4", "division": "Nationale 3"}]
+    client = _ClientN3()
+    trouvees = s.poules_de_division(client, "N3", "2026-07-01", "2026-12-31", connue)
+    assert set(trouvees) == set(range(1000, 1016))
+    assert sum("organization.identifier=XYZ" in c for c in client.demandes) == 1
+    # sans organisation dans la division : les identifiants voisins des poules connues
+    client = _ClientN3(organisation=False)
+    trouvees = s.poules_de_division(client, "N3", "2026-07-01", "2026-12-31", connue)
+    assert set(trouvees) == set(range(1000, 1016)) and trouvees[1003]["niveau"] == "N3"
+    # filtre sans effet (des milliers de rencontres) : écarté, sans tout lire
+    client = _ClientN3(organisation=False, ignore=True)
+    s.poules_de_division(client, "N3", "2026-07-01", "2026-12-31", [])
+    assert len(client.demandes) <= 3 * s.MAX_PAGES
+
+
+def test_r3_entiere_sans_la_n3():
+    """La R3 entière suffit à dire jusqu'à combien de descentes de N3 la place reste."""
+    poules = [p for p in _ligue(4) if p["niveau"] != "N3"]
+    d = suivi_r3.analyser(poules, NB)
+    lg = d["ligue"]
+    assert lg["r3_complet"] and not lg["n3_complet"] and lg["n_min"] is None
+    v = d["verdicts"][0]
+    assert v["etat"] == "reserve" and v["max_n3"] == 4
+    assert "FOXTROT 6 est la moins bonne des 16 6es de R3 : elle descendrait à partir de 5 descentes de N3" in v["texte"]
+    assert suivi_r3.resume(d).startswith("BRAVO 2 : monte en D1 si au plus 4 équipes d'Île-de-France descendent de N3")
+    assert "si 8 descente(s) de N3 en PN" in suivi_r3.texte(d)

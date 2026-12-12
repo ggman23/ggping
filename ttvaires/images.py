@@ -1644,9 +1644,13 @@ def _ajustement_ligue(r, lg, donnees, largeur):
     r.section("Ajustement de la ligue : descentes de N3 en PN",
               f"{lg['n3_poules']}/{POULES_N3} poules de N3, {lg['r3_poules']}/{POULES_R3} de R3 lues")
     a, b = lg["n_min"], lg["n_max"]
-    r.texte(f"Équipes d'Île-de-France 7es ou 8es de N3 (elles descendent en PN) : {lg['n3_sures']} sûre{'s' if lg['n3_sures'] > 1 else ''}"
-            + (f", {lg['n3_en_jeu']} en jeu" if lg["n3_en_jeu"] else "") + f" : {a if a == b else f'{a} à {b}'} descente"
-            + ("s" if b > 1 else "") + " de N3 en PN.", 19, NOIR, True)
+    if lg["n3_complet"]:
+        r.texte(f"Équipes d'Île-de-France 7es ou 8es de N3 (elles descendent en PN) : {lg['n3_sures']} sûre{'s' if lg['n3_sures'] > 1 else ''}"
+                + (f", {lg['n3_en_jeu']} en jeu" if lg["n3_en_jeu"] else "") + f" : {a if a == b else f'{a} à {b}'} descente"
+                + ("s" if b > 1 else "") + " de N3 en PN.", 19, NOIR, True)
+    else:
+        r.texte(f"N3 : {lg['n3_poules']} poules sur {POULES_N3} lues, le nombre de descentes d'Île-de-France en PN n'est pas encore "
+                "connu : voici les 9 cas possibles.", 19, NOIR, True)
     bas = [x for x in lg["idf"] if x["statut"] in ("descend", "en_jeu")]
     if bas:
         cols = colonnes_egales([Col("N3", 70), Col("Équipe (Île-de-France)", None, "g"), Col("Rang", 80), Col("Pts", 70), Col("J", 56),
@@ -1665,7 +1669,7 @@ def _ajustement_ligue(r, lg, donnees, largeur):
     lignes = []
     for n in range(0, 9):
         sc = lg["scenarios"][n]
-        possible = a <= n <= b
+        possible = a is not None and a <= n <= b
         fond = SECTION if possible else None
         m = f"{sc['m_min']}" if sc["m_min"] == sc["m_max"] else f"{sc['m_min']} à {sc['m_max']}"
         ligne = [C(n, fond, gras=possible), C(effet(n, sc), fond, NOIR if possible else DOUX, possible, align="g"), C(m, fond, gras=possible)]
