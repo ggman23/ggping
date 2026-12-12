@@ -24,7 +24,7 @@ terminée garde le classement calculé de la page (départage complet, adversair
 """
 
 from collections import Counter
-from datetime import datetime
+from datetime import date, datetime
 from itertools import combinations, product
 
 from . import montees
@@ -366,11 +366,12 @@ def texte(donnees):
 # Lecture rapide (choix « R3 » de la mise à jour)
 # ---------------------------------------------------------------------------
 
-def recuperer(client, numero_club, aujourdhui):
+def recuperer(client, numero_club, aujourdhui=None):
     """Relit seulement les poules à suivre (a_suivre) ; clubs et poules du 77 viennent du cache de la page Clubs du 77
     (gardés une semaine)."""
     from . import departement, fftt
 
+    aujourdhui = aujourdhui or date.today()   # None : la mise à jour du jour (12/12/2026 : plantait sans date)
     phase, saison = fftt.phase_et_saison(aujourdhui)
     debut, fin = fftt.bornes_phase(aujourdhui)
     print("1/2 Clubs et poules du 77 (API FFTT, gardés une semaine)", flush=True)

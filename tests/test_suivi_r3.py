@@ -213,3 +213,5 @@ def test_lecture_rapide(monkeypatch):
     assert vu["seulement"] == {1, 3}
     assert d["nb_poules"] == {"PR": 0, "D1": 1, "D2": 1} and [e["court"] for e in d["sures"]] == ["GOLF 7"]
     assert d["saison"] == "2026-2027" and d["phase"] == 1
+    # Mise à jour du jour : pas de date (ctx.aujourdhui vaut None), comme dans le workflow
+    assert suivi_r3.recuperer(None, "08770250", None)["sures"]
