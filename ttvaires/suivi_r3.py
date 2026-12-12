@@ -418,8 +418,15 @@ def texte(donnees):
         for x in lg["idf"]:
             lignes.append(f"    N3 poule {x['poule']} : {x['court']} {rang_texte(x['rang'])}, {x['points']} pts en {x['joues']} : {STATUTS[x['statut']]}")
             lignes += [f"        {mot} : {phrase}" for mot, phrase in x["conditions"]]
+        for v in lg.get("n3_a_voir", []):
+            lignes.append(f"    N3 poule {v['poule']} en entier (une équipe d'Île-de-France y est en jeu, ou 6e et comptée descendante) :")
+            lignes += [f"      {rang_texte(r)} {nom} : {pts} pts en {j} matchs, {pg}-{pp}{' (Île-de-France)' if idf_ else ''}"
+                       for r, nom, pts, j, pg, pp, idf_ in v["equipes"]]
+            lignes.append("      sans résultat : " + (", ".join(f"{a} – {b} ({(d or '?')[:10]})" for a, b, d in v["restes"]) or "aucune")
+                          if v["restes"] is not None else "      sans résultat : trop de rencontres, ou résultats et classement qui ne collent pas")
         lignes.append(f"  R3 ({lg['r3_poules']} poules sur {POULES_R3}{'' if lg['r3_fini'] else ', pas toutes finies'}) : moins bons 6es : "
-                      + ", ".join(f"{x['place']}. {x['court']} (poule {x['poule']}) {x['pts_inter']} pts q {x['quotient']}" for x in lg["sixiemes"][:6]))
+                      + ", ".join(f"{x['place']}. {x['court']} (poule {x['poule']}) {x['pts_inter']} pts en {x['joues']} q {x['quotient']}"
+                                  + ("" if x["poule_finie"] else " [poule pas finie]") for x in lg["sixiemes"][:6]))
         lignes.append("    meilleurs 7es : " + ", ".join(f"{x['place']}. {x['court']} (poule {x['poule']}) {x['pts_inter']} pts q {x['quotient']}"
                                                          for x in lg["septiemes"][:5]))
         for n in (range(lg["n_min"], lg["n_max"] + 1) if lg["n3_complet"] else range(0, 9)):
@@ -453,15 +460,26 @@ def ajustement(poules, nb_sures, nb_en_jeu):
     r3 = [p for p in poules if not p.get("feminin") and p.get("niveau") == NIVEAU_R3]
     if not n3 and len(r3) < POULES_R3:
         return None
-    idf = []
+    idf, a_voir = [], []
     for p in n3:
         fins = fins_de_poule(p)
+        n = len(p["equipes"])
+        zone = n - montees.places(p.get("niveau"), p.get("feminin"), n)[1]     # au-delà : places qui descendent
+        douteuse = False
         for e in sorted(p["equipes"], key=lambda e: (e.get("rang") or 99, e["nom"])):
             if str(e.get("club") or "").startswith(LIGUE):
                 statut = _statut_r3(e, p, fins)
                 idf.append({"nom": e["nom"], "court": court(e["nom"]), "poule": p["nom"], "rang": e.get("rang"),
                             "points": e.get("points"), "joues": e.get("joues"), "statut": statut,
                             "conditions": conditions(e["nom"], p, fins) if statut == "en_jeu" else []})
+                # 12/12/2026 : une équipe 6e comptée comme descendante (une équipe derrière a encore à jouer) : à montrer
+                douteuse = douteuse or statut == "en_jeu" or (statut == "descend" and (e.get("rang") or 99) <= zone)
+        if douteuse:   # classement complet et rencontres sans résultat, pour vérifier
+            a_voir.append({"poule": p["nom"], "restes": [[court(r["dom"]), court(r["ext"]), r["date"]] for r in (fins or [[]])[0]]
+                           if fins else None,
+                           "equipes": [[e.get("rang"), court(e["nom"]), e.get("points"), e.get("joues"), e.get("pg"), e.get("pp"),
+                                        str(e.get("club") or "").startswith(LIGUE)]
+                                       for e in sorted(p["equipes"], key=lambda e: (e.get("rang") or 99, e["nom"]))]})
     idf.sort(key=lambda x: ({"descend": 0, "en_jeu": 1}.get(x["statut"], 2), int(x["poule"]) if str(x["poule"]).isdigit() else 99))
     n_sures = sum(x["statut"] == "descend" for x in idf)
     n_jeu = sum(x["statut"] == "en_jeu" for x in idf)
@@ -470,7 +488,8 @@ def ajustement(poules, nb_sures, nb_en_jeu):
         n = len(p["equipes"])
         r3_fini = r3_fini and all((e.get("joues") or 0) >= n - 1 for e in p["equipes"])
         for e in p["equipes"]:
-            x = {"court": court(e["nom"]), "poule": p["nom"], "points": e.get("points"),
+            x = {"court": court(e["nom"]), "poule": p["nom"], "points": e.get("points"), "joues": e.get("joues"),
+                 "poule_finie": all((y.get("joues") or 0) >= n - 1 for y in p["equipes"]),
                  "pts_inter": (e.get("points") or 0) + 3 * max(0, 8 - n), "quotient": round(_quotient(e), 3) if e.get("pp") else None,
                  "dans_le_77": bool(e.get("dans_le_77")), "cle": _cle_entre_poules(e, n)}
             if e.get("rang") == 6:
@@ -493,7 +512,7 @@ def ajustement(poules, nb_sures, nb_en_jeu):
                         "m_min": m, "m_max": m + nb_en_jeu}
     n3_complet, r3_complet = len(n3) >= POULES_N3, len(r3) >= POULES_R3
     return {"n3_poules": len(n3), "r3_poules": len(r3), "complet": n3_complet and r3_complet, "n3_complet": n3_complet,
-            "r3_complet": r3_complet, "r3_fini": r3_fini, "idf": idf, "n3_sures": n_sures, "n3_en_jeu": n_jeu,
+            "r3_complet": r3_complet, "r3_fini": r3_fini, "idf": idf, "n3_a_voir": a_voir, "n3_sures": n_sures, "n3_en_jeu": n_jeu,
             "n_min": min(n_sures, 8) if n3_complet else None, "n_max": min(n_sures + n_jeu, 8) if n3_complet else None,
             "sixiemes": sixiemes, "septiemes": septiemes, "scenarios": scenarios}
 

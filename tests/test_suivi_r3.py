@@ -282,6 +282,12 @@ def test_ajustement_en_attente_des_resultats_de_n3():
     lg = d["ligue"]
     assert (lg["n3_sures"], lg["n3_en_jeu"], lg["n_min"], lg["n_max"]) == (3, 1, 3, 4)
     assert d["verdicts"][0]["etat"] == "monte"          # 3 ou 4 : la place reste
+    # poule de N3 où une équipe d'Île-de-France est en jeu : classement complet et rencontres sans résultat dans le journal
+    (v,) = lg["n3_a_voir"]
+    assert v["poule"] == "4" and len(v["equipes"]) == 8 and len(v["restes"]) == 4
+    texte = suivi_r3.texte(d)
+    assert "N3 poule 4 en entier" in texte and "6e GOLF 7 : 10 pts en 6 matchs, 116-136 (Île-de-France)" in texte
+    assert "sans résultat : ALPHA 1 – BRAVO 2 (2026-12-12)" in texte and "DELTA 4 – GOLF 7 (2026-12-12)" in texte
     poules = _ligue(4)
     poules[3] = _poule("4", issues=en_jeu, jouees=6, du_77=(), niveau="N3", clubs={"GOLF 7": "08920001", "HOTEL 8": "08920002"})
     d = suivi_r3.analyser(poules, NB)
