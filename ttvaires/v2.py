@@ -37,7 +37,7 @@ STATIQUE = Path(__file__).with_name("v2")
 # Données de la v2 -> page publiée du site (chiffrée avec la clé du site) qui les contient
 SOURCES = {"france": "adversaires.html", "effectif": "effectif.html", "virtuel": "classement_virtuel.html",
            "fiches": "fiches.html", "progression": "progression.html", "resultats": "resultats.html",
-           "rencontres": "rencontres.html", "classements": "classements.html", "paris": "paris.html",
+           "rencontres": "rencontres.html", "doubles": "doubles.html", "classements": "classements.html", "paris": "paris.html",
            "jeunes": "jeunes.html", "indivs": "indivs.html", "departement": "77.html"}
 # Données des autres championnats dans les pages à sélecteur (<script id="donnees-paris">...) : nom -> (page, championnat)
 SOURCES_CHAMP = {"rencontres_paris": ("rencontres.html", "paris"), "rencontres_jeunes": ("rencontres.html", "jeunes"),

@@ -223,7 +223,7 @@ const V2 = (() => {
              ["tournois", "Tournois", "tournois/"]],
     equipes: [["vaires", "Équipes de Vaires", "equipes/"], ["clubs", "Clubs du 77", "77/"], ["prereg", "Pré-régionale", "77/#preregionale"],
               ["montees", "Montées", "77/#montees"]],
-    joueurs: [["vaires", "Joueurs de Vaires", "joueurs/"], ["77", "Tous les joueurs du 77", "77/#joueurs"]],
+    joueurs: [["vaires", "Joueurs de Vaires", "joueurs/"], ["doubles", "Doubles", "doubles/"], ["77", "Tous les joueurs du 77", "77/#joueurs"]],
   };
   const sousNav = (rubrique, actif) => `<nav class="segments sous" aria-label="Sous-rubriques">${SOUS[rubrique].map(([c, n, l]) =>
     `<a href="${RACINE}${l}" class="${c === actif ? "actif" : ""}"${c === actif ? ' aria-current="page"' : ""}>${esc(n)}</a>`).join("")}</nav>`;
@@ -232,7 +232,7 @@ const V2 = (() => {
      Les pages du site actuel s'ouvrent sur cette équipe seulement (#seule/<code>) ; les images sont celles de l'équipe
      (prochain adversaire, feuille de match, joueurs disponibles et brûlés, progression), comme dans l'espace club. */
   const PAGES_EQUIPE = [["adversaire", "vaires.html", "Adversaire"], ["feuilles", "rencontres_vaires.html", "Feuilles de match"],
-    ["poule", "classements_vaires.html", "Poule"], ["effectif", "effectif_vaires.html", "Effectif"],
+    ["doubles", "doubles_vaires.html", "Doubles"], ["poule", "classements_vaires.html", "Poule"], ["effectif", "effectif_vaires.html", "Effectif"],
     ["progression", "progression_vaires.html", "Progression"], ["resultats", "resultats_vaires.html", "Résultats"]];
   const ORDRE_IMAGES = ["adversaires", "rencontres", "effectif", "progression", "pré-régionale", "paris"];
   const codeEquipe = (t) => t.comp === "femmes" ? `v${t.numero}f` : `v${t.numero}`;  // v2, v1f (pages du site) ; Paris, jeunes : v1...

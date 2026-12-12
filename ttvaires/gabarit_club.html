@@ -195,7 +195,7 @@ const GROUPES = ["récapitulatif", "programme", "paris", "classements", "adversa
 const TITRES_GROUPES = { "récapitulatif": "Récapitulatif de la journée (à compléter avec la photo)",
   "programme": "Programme des équipes (France, Paris, jeunes)", "paris": "Championnat de Paris", "jeunes": "Championnat des jeunes",
   "classements": "Classements des poules", "pré-régionale": "Phase 2 : pré-régionale, montées et descentes",
-  "adversaires": "Adversaires", "résultats": "Résultats des joueurs", "rencontres": "Feuilles de match",
+  "adversaires": "Adversaires", "résultats": "Résultats des joueurs", "rencontres": "Feuilles de match", "doubles": "Doubles",
   "effectif": "Effectif et brûlages", "classement virtuel": "Classement virtuel", "progression": "Progression des joueurs",
   "individuels": "Individuels (poules du critérium)" };
 const TYPES = { html: "text/html;charset=utf-8", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", pdf: "application/pdf",
@@ -245,6 +245,7 @@ const EQUIPE_CLE = "cvtt-club-equipe";  // dernière équipe choisie sur cet app
 const NOMS_COMP = { france: "Championnat de France", femmes: "Championnat féminin", paris: "Championnat de Paris", jeunes: "Championnat des jeunes" };
 const PAGES_EQUIPE = [["vaires.html", "Adversaires", "Prochain adversaire, ses joueurs, compo probable, calendrier"],
   ["rencontres_vaires.html", "Feuilles de match", "Chaque rencontre jouée : parties, joueurs, scores"],
+  ["doubles_vaires.html", "Doubles", "Paires de l'équipe, double 1 et double 2, bilan"],
   ["classements_vaires.html", "Classement de la poule", "Points, victoires, nuls, défaites"],
   ["effectif_vaires.html", "Effectif et brûlages", "Joueurs possibles et brûlés pour l'équipe"],
   ["progression_vaires.html", "Progression des joueurs", "Les joueurs de l'équipe semaine après semaine"],
@@ -291,7 +292,7 @@ const RUBRIQUES = [
 ];
 const RUB = Object.fromEntries(RUBRIQUES.map((r) => [r.id, r]));
 const PAGES_JOUEURS = ["classement_virtuel.html", "progression_vaires.html", "fiches_vaires.html"];
-const GROUPES_RUBRIQUE = { france: ["récapitulatif", "classements", "rencontres", "résultats", "adversaires", "effectif", "pré-régionale"],
+const GROUPES_RUBRIQUE = { france: ["récapitulatif", "classements", "rencontres", "doubles", "résultats", "adversaires", "effectif", "pré-régionale"],
   joueurs: ["classement virtuel", "progression"], individuels: ["individuels"] };
 // Images de Paris et des jeunes (paris_..., jeunes_...) rangées par type d'après leur nom
 const TYPES_CHAMP = [[/recap_/, "Récapitulatif de la journée"], [/classements_/, "Classements des poules"], [/rencontres_/, "Feuilles de match"],

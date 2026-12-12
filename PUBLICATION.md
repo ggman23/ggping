@@ -1401,6 +1401,34 @@ d'une phase (60 jours), la sauvegarde de la phase précédente est refaite aussi
 contienne bien la dernière journée ; ensuite elle ne change plus. Sur le PC : `python -m ttvaires.sauvegarde lire
 <fichier .chiffre>` (mot de passe du site dans `MOT_DE_PASSE_SITE`) écrit le JSON lisible à côté.
 
+### Doubles (12/12/2026)
+
+Demande : « une page doubles qui reprend tous les doubles joués par les équipes de Vaires dans le championnat de France,
+hommes, femmes et jeunes, afin de connaître les meilleures paires de doubles, les meilleurs joueurs de doubles, les
+meilleurs par équipe etc. »
+
+- **Données** (`doubles.py`, appelé par `__main__.page_rencontres` : mise à jour « Résultats » ou « Tout », pas pour les
+  archives) : les doubles des feuilles de match déjà lues pour la page « Feuilles de match » (chaque partie y est
+  marquée double, avec les deux joueurs de chaque côté, les manches et le vainqueur), **toute la saison** : en phase 2,
+  les feuilles de la phase 1 du championnat de France sont relues (en cache) ; le championnat des jeunes couvre déjà la
+  saison. Au 12/12/2026 : 90 doubles (88 en France sur 7 équipes, 2 chez les jeunes), 46 paires, 44 joueurs.
+- **Statistiques** (les mêmes dans la page, refaites selon les filtres, et dans les images) : **paires** (deux joueurs
+  de Vaires, dans n'importe quel ordre ; classées d'abord celles d'au moins `MIN_PAIRE` = 2 doubles ensemble, au % de
+  victoires, puis aux victoires, à la différence de manches et de points) ; **joueurs** (tous leurs doubles,
+  partenaires différents, meilleur partenaire = le plus de victoires ensemble) ; **équipes** (bilan, double 1 et
+  double 2 selon l'ordre de la feuille, paire la plus jouée, meilleure paire de l'équipe, et ce que deviennent les
+  rencontres selon les doubles : 2 gagnés, 1 sur 2, aucun). Perf : double gagné contre une paire qui a plus de points
+  (somme des points de la feuille) ; belle : double en 5 manches. Un double gagné par forfait ou incomplet est listé
+  mais ne compte pas.
+- **Page** `doubles_vaires.html` → `doubles.html` (`gabarit_doubles.html`, rubrique Championnat de France de l'espace
+  club, et « Par équipe » : `#seule/v2` ouvre la page sur l'équipe) : filtres Championnat (tous, France hommes, France
+  dames, jeunes), Période (saison, phase 1, phase 2), Équipe ; onglets Paires, Joueurs, Équipes, Tous les doubles ;
+  toucher une paire ou un joueur affiche ses doubles.
+- **Images** (`images.images_doubles`, groupe « doubles ») : `doubles_paires.png`, `doubles_joueurs.png`,
+  `doubles_equipes.png` (toute la saison, prénoms distingués comme dans le récapitulatif).
+- **v2** : `/v2/doubles/` (Joueurs → Doubles), mêmes filtres et mêmes calculs, ma ligne surlignée (« C'est moi »),
+  données `doubles.json.chiffre` ; onglet Doubles dans la vue d'une équipe.
+
 ## Sécurité
 
 - Chaque page, l'Excel et les données envoyées par le PC sont chiffrés en AES-256-GCM avec une clé

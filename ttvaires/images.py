@@ -1612,3 +1612,99 @@ def image_montees(donnees, dossier):
         if clubs:
             sorties.append((_enregistrer(_dessin_montees(clubs, donnees, feminin), dossier, nom), titre))
     return sorties
+
+
+# ---------------------------------------------------------------------------
+# Doubles (12/12/2026) : meilleures paires, meilleurs joueurs de double, bilan de chaque équipe (doubles.py)
+# ---------------------------------------------------------------------------
+
+def _pct_cellule(pct):
+    if pct is None:
+        return C("—")
+    if pct >= 60:
+        return C(f"{pct} %", POS_FOND, POS_TEXTE, True)
+    if pct <= 40:
+        return C(f"{pct} %", NEG_FOND, NEG_TEXTE, True)
+    return C(f"{pct} %", gras=True)
+
+
+def images_doubles(donnees, dossier):
+    """doubles_paires.png, doubles_joueurs.png, doubles_equipes.png : toute la saison, championnat de France (hommes et
+    femmes) et des jeunes. Noms : le prénom (et de quoi distinguer deux prénoms pareils, comme le récapitulatif)."""
+    from .doubles import MIN_JOUEUR, MIN_PAIRE
+    from .recap import noms_affiches
+    _nettoyer(dossier, "doubles_")
+    st = donnees.get("stats") or {}
+    if not (st.get("total") or {}).get("j"):
+        return []
+    joueurs = donnees["joueurs"]
+    noms = noms_affiches([{"licence": lic, "nom": j["nom"], "prenom": j["prenom"]} for lic, j in joueurs.items()])
+    libelles = donnees.get("libelles") or {}
+    court = lambda cle: (libelles.get(cle) or [cle, cle])[1]
+    t = st["total"]
+    champs = "championnat de France" + (" et des jeunes" if "jeunes" in donnees.get("championnats", []) else "")
+    sous = f"Saison {donnees['saison']} · {champs} · {t['j']} doubles, {t['v']} gagnés ({t['pct']} %) · {_genere(donnees)}"
+    sorties = []
+
+    # Paires
+    paires = [p for p in st["paires"] if p["j"] >= MIN_PAIRE]
+    if paires:
+        r = Rendu()
+        r.titre("Doubles · meilleures paires", sous)
+        cols = colonnes_egales([Col("#", 50), Col("Paire", None, "g"), Col("Équipe", 120), Col("J", 56), Col("V-D", 82),
+                                Col("%V", 96), Col("Manches", 120)], LARGEUR - 2 * MARGE)
+        lignes = []
+        for i, p in enumerate(paires, 1):
+            a, b = (noms.get(x, "?") for x in p["joueurs"])
+            lignes.append([C(i), C(f"{a} / {b}", gras=True, align="g"), C(", ".join(court(c) for c in p["equipes"][:2])), C(p["j"]),
+                           C(f"{p['v']}-{p['d']}"), _pct_cellule(p["pct"]), C(f"{p['manches'][0]}-{p['manches'][1]}")])
+        r.tableau(cols, lignes)
+        autres = len(st["paires"]) - len(paires)
+        r.pied(f"Paires qui ont joué au moins {MIN_PAIRE} doubles ensemble, classées au pourcentage de victoires, puis aux "
+               f"victoires et à la différence de manches." + (f" {autres} autres paires n'ont joué qu'un double." if autres else ""))
+        sorties.append((_enregistrer(r.image(), dossier, "doubles_paires.png"), "Doubles · meilleures paires"))
+
+    # Joueurs
+    js = [j for j in st["joueurs"] if j["j"] >= MIN_JOUEUR]
+    if js:
+        r = Rendu()
+        r.titre("Doubles · meilleurs joueurs", sous)
+        cols = colonnes_egales([Col("#", 50), Col("Joueur", None, "g"), Col("Équipe", 120), Col("J", 56), Col("V-D", 82),
+                                Col("%V", 96), Col("Part.", 74), Col("Meilleur partenaire", 230, "g")], LARGEUR - 2 * MARGE)
+        lignes = [[C(i), C(noms.get(j["licence"], "?"), gras=True, align="g"), C(", ".join(court(c) for c in j["equipes"][:2])),
+                   C(j["j"]), C(f"{j['v']}-{j['d']}"), _pct_cellule(j["pct"]), C(j["partenaires"]),
+                   C(noms.get(j["meilleur_partenaire"], "—"), align="g")] for i, j in enumerate(js, 1)]
+        r.tableau(cols, lignes)
+        r.pied(f"Tous les doubles de chaque joueur, quel que soit son partenaire (au moins {MIN_JOUEUR}). Part. : partenaires "
+               "différents. Meilleur partenaire : celui avec qui il a gagné le plus de doubles.")
+        sorties.append((_enregistrer(r.image(), dossier, "doubles_joueurs.png"), "Doubles · meilleurs joueurs"))
+
+    # Équipes
+    r = Rendu()
+    r.titre("Doubles · bilan de chaque équipe", sous)
+    cols = colonnes_egales([Col("Équipe", 130, "g"), Col("J", 56), Col("V-D", 82), Col("%V", 96), Col("Double 1", 120),
+                            Col("Double 2", 120), Col("Meilleure paire", None, "g")], LARGEUR - 2 * MARGE)
+    lignes = []
+    for e in st["equipes"]:
+        a, b = (noms.get(x, "?") for x in e["meilleure_paire"].split("|"))
+        pd = e["par_double"]
+        lignes.append([C(e["court"], gras=True, align="g"), C(e["j"]), C(f"{e['v']}-{e['d']}"), _pct_cellule(e["pct"]),
+                       C(f"{pd['1'][0]}/{pd['1'][1]}" if "1" in pd else "—"), C(f"{pd['2'][0]}/{pd['2'][1]}" if "2" in pd else "—"),
+                       C(f"{a} / {b}", align="g")])
+    r.tableau(cols, lignes)
+    r.espace(10)
+    r.section("Les rencontres selon les doubles", "victoires · nuls · défaites de l'équipe")
+    cols2 = colonnes_egales([Col("Équipe", 130, "g"), Col("2 doubles gagnés", None), Col("1 sur 2", None), Col("0 sur 2", None)],
+                            LARGEUR - 2 * MARGE)
+    lignes2 = []
+    for e in st["equipes"]:
+        if not any(k in e["rencontres"] for k in ("2-0", "1-1", "0-2")):
+            continue
+        cel = lambda k: C("—") if k not in e["rencontres"] else C("{} V · {} N · {} D".format(*e["rencontres"][k]))
+        lignes2.append([C(e["court"], gras=True, align="g"), cel("2-0"), cel("1-1"), cel("0-2")])
+    if lignes2:
+        r.tableau(cols2, lignes2)
+    r.pied("Double 1 et double 2 : l'ordre de la feuille de match (gagnés / joués) ; les dames et les jeunes n'en jouent "
+           "qu'un. Meilleure paire : dans l'équipe, au moins 2 doubles ensemble si possible.")
+    sorties.append((_enregistrer(r.image(), dossier, "doubles_equipes.png"), "Doubles · bilan de chaque équipe"))
+    return sorties

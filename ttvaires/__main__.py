@@ -12,12 +12,12 @@ from .demo import donnees_demo
 from .adversaires import donnees_classements, equipes_du_championnat, recuperer
 from .effectif import recuperer_effectif
 from .progression import donnees_progression
-from .rendu import (GABARIT_77, GABARIT_CLASSEMENTS, GABARIT_EFFECTIF, GABARIT_FICHES, GABARIT_INDIVS, GABARIT_PROGRESSION, GABARIT_RENCONTRES,
+from .rendu import (GABARIT_77, GABARIT_CLASSEMENTS, GABARIT_DOUBLES, GABARIT_EFFECTIF, GABARIT_FICHES, GABARIT_INDIVS, GABARIT_PROGRESSION, GABARIT_RENCONTRES,
                     GABARIT_RESULTATS, GABARIT_VIRTUEL, generer_html)
 from .reseau import Client, ErreurReseau
 from .resultats import donnees_page, ecrire_xlsx, recuperer_parties, recuperer_rencontres
 from .virtuel import recuperer_virtuel
-from . import compte_fftt, departement, fiches, indivs, synchro, verifications
+from . import compte_fftt, departement, doubles, fiches, fftt, indivs, synchro, verifications
 
 RACINE = Path(__file__).resolve().parent.parent
 SORTIE = RACINE / "sortie"
@@ -209,7 +209,30 @@ def page_rencontres(client, club, ctx):
         images += faire_images("images_rencontres", d, dossier=ctx.images, prefixe=f"{ch}_")
         avec = [r for r in d["rencontres"] if r.get("parties")]
         resume += f" ; {ch} : {len(avec)} feuille(s) sur {len(d['rencontres'])} rencontre(s) jouée(s)"
-    return [html, *images], resume + "".join(f" ; {n}" for n in notes)
+    pages = [html, *images]
+    if not ctx.archive:  # Doubles (12/12/2026) : toute la saison, championnat de France (hommes, dames) et des jeunes
+        try:
+            pages += page_doubles(client, club, ctx, donnees, autres.get("jeunes"))
+        except Exception as e:  # noqa: BLE001 (jamais bloquant pour les feuilles de match)
+            print(f"::warning::Doubles : page non faite ({type(e).__name__} : {e})", flush=True)
+    return pages, resume + "".join(f" ; {n}" for n in notes)
+
+
+def page_doubles(client, club, ctx, france, jeunes):
+    """Page « Doubles » et ses images : les doubles des feuilles de match de la saison. En phase 2, les feuilles de la
+    phase 1 du championnat de France sont relues (gardées en cache)."""
+    from datetime import date
+    aujourdhui = ctx.aujourdhui or date.today()
+    phase, saison = fftt.phase_et_saison(aujourdhui)
+    sources = [("france", france)]
+    if phase == 2:
+        sources.insert(0, ("france", recuperer_rencontres(client, club, date(int(saison[:4]), 12, 31))))
+    if jeunes:
+        sources.append(("jeunes", jeunes))
+    d = doubles.donnees_doubles(sources, aujourdhui)
+    print(f"Doubles : {doubles.resume(d)}", flush=True)
+    return [generer_html(d, ctx.sortie / "doubles_vaires.html", GABARIT_DOUBLES),
+            *faire_images("images_doubles", d, dossier=ctx.images)]
 
 
 def page_effectif(client, club, ctx):

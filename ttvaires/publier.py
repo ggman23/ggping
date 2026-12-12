@@ -39,6 +39,7 @@ PUBLIES = {
     "resultats_vaires.html": ("resultats.html", "Résultats des joueurs", "Points gagnés ou perdus à chaque journée de championnat"),
     "resultats_vaires.xlsx": ("resultats_vaires.xlsx.chiffre", "Résultats (Excel)", "Classeur à télécharger"),
     "rencontres_vaires.html": ("rencontres.html", "Feuilles de match", "Chaque rencontre de Vaires : parties, joueurs et scores des manches"),
+    "doubles_vaires.html": ("doubles.html", "Doubles", "Meilleures paires, meilleurs joueurs de double, bilan de chaque équipe (France et jeunes)"),
     "classements_vaires.html": ("classements.html", "Classements des poules", "La poule de chaque équipe de Vaires : points, victoires, nuls, défaites"),
     "effectif_vaires.html": ("effectif.html", "Effectif et brûlages", "Joueurs de Vaires : équipes jouées, brûlés et possibles par équipe"),
     "classement_virtuel.html": ("classement_virtuel.html", "Classement virtuel", "Toutes compétitions, meilleures perfs et pires contres"),
@@ -52,7 +53,7 @@ PUBLIES = {
 
 # Images à partager rangées à part (et non avec la page qui les produit)
 GROUPES_A_PART = {"recap_": "récapitulatif", "programme_": "programme", "paris_": "paris", "jeunes_": "jeunes", "classements_": "classements",
-                  "progression_": "progression", "preregionale_": "pré-régionale", "montees_": "pré-régionale"}
+                  "progression_": "progression", "preregionale_": "pré-régionale", "montees_": "pré-régionale", "doubles_": "doubles"}
 
 
 class ErreurPublication(Exception):

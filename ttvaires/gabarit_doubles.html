@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Doubles Vaires</title>
+<style>
+:root { color-scheme: dark; --fond: #0d0e11; --carte: #16171c; --alt: #1c1d23; --bord: #34363e; --ligne: #22232a;
+  --texte: #f1f3f5; --doux: #c4c8ce; --gris: #969ca6; --rouge: #cc1028; --rouge-fonce: #960a1c; --rouge-vif: #ff2e40;
+  --vert: #2fbf71; --vert-fond: #12351f; --perdu: #ff6b6b; --perdu-fond: #3a1418; --or: #d9a521; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fond); color: var(--texte);
+  font: 15px/1.4 "DejaVu Sans", Verdana, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { text-align: center; padding: 26px 16px 18px;
+  background: radial-gradient(ellipse 45% 120% at 18% 0%, rgba(170, 8, 24, .55), transparent 70%),
+              radial-gradient(ellipse 45% 120% at 82% 10%, rgba(170, 8, 24, .5), transparent 70%), #12080a; }
+h1 { margin: 0; font-size: clamp(26px, 5.4vw, 42px); font-weight: 800; letter-spacing: .02em; text-transform: uppercase; }
+.sous-titre { margin: 8px 0 0; color: var(--doux); font-size: clamp(13px, 2.4vw, 16px); }
+.quand { margin: 6px 0 0; color: var(--gris); font-size: 13px; }
+.barre { position: sticky; top: 0; z-index: 20; background: #101116; border-bottom: 1px solid var(--bord);
+  padding: 8px 12px; display: flex; flex-wrap: wrap; gap: 8px 14px; justify-content: center; align-items: center; }
+.barre label { color: var(--gris); font-size: 12.5px; display: flex; gap: 6px; align-items: center; }
+.barre select { background: var(--alt); color: var(--texte); border: 1px solid var(--bord); border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 14px; }
+nav.onglets { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; padding: 12px 10px 4px; }
+nav.onglets button { background: transparent; color: var(--texte); border: 1px solid var(--bord); border-radius: 999px; padding: 7px 15px;
+  font: 600 14px system-ui, sans-serif; cursor: pointer; }
+nav.onglets button[aria-current] { background: var(--rouge); border-color: var(--rouge); }
+main { max-width: 1180px; margin: 0 auto; padding: 10px 14px 10px; }
+.chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 8px 0 14px; }
+.chiffre { background: var(--carte); border: 1px solid var(--bord); border-radius: 8px; padding: 10px 12px; text-align: center; }
+.chiffre b { display: block; font-size: 24px; } .chiffre span { color: var(--gris); font-size: 12.5px; }
+.carte { background: var(--carte); border: 1px solid var(--bord); border-radius: 8px; overflow: hidden; margin: 0 0 16px; }
+.tete { padding: 8px 12px; background: linear-gradient(90deg, var(--rouge), var(--rouge-fonce)); display: flex; justify-content: space-between;
+  gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.tete h2 { margin: 0; font-size: 18px; font-weight: 800; text-transform: uppercase; }
+.tete p { margin: 0; font-size: 12.5px; color: #ffd6db; }
+.defile { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th { color: var(--gris); font-size: 11.5px; font-weight: 700; padding: 7px 6px 5px; text-align: center; white-space: nowrap; cursor: default; }
+td { padding: 6px; text-align: center; color: var(--doux); border-top: 1px solid var(--ligne); white-space: nowrap; }
+th.g, td.g { text-align: left; }
+td.nom { color: var(--texte); font-weight: 700; white-space: normal; min-width: 150px; }
+td.nom button { all: unset; cursor: pointer; text-decoration: underline dotted rgba(255,255,255,.35); text-underline-offset: 3px; }
+tbody tr:nth-child(odd) { background: var(--alt); }
+tr.separateur td { background: #101116; color: var(--gris); font-size: 12.5px; text-align: left; padding: 8px 10px; }
+.pct { font-weight: 800; color: var(--texte); border-radius: 6px; padding: 2px 6px; }
+.pct.haut { background: var(--vert-fond); color: var(--vert); } .pct.bas { background: var(--perdu-fond); color: var(--perdu); }
+.r1 td:first-child { color: var(--or); font-weight: 800; }
+.gagne { color: var(--vert); font-weight: 700; } .perdu { color: var(--perdu); font-weight: 700; }
+.petit { color: var(--gris); font-size: 12.5px; }
+.detail { padding: 10px 12px; background: #101116; border-top: 1px solid var(--bord); }
+.detail h3 { margin: 0 0 6px; font-size: 15px; }
+.grille-eq { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+.grille-eq .carte { margin: 0; }
+.corps { padding: 10px 12px; }
+.corps p { margin: 4px 0; color: var(--doux); }
+.note { max-width: 1180px; margin: 0 auto; padding: 4px 16px 26px; color: var(--gris); font-size: 12.5px; }
+.vide { color: var(--doux); text-align: center; padding: 18px; }
+.bandeau-seule { background: #fff4d6; color: #6b4500; border-radius: 10px; padding: 9px 12px; margin: 10px 0; font-size: 14px; }
+.bandeau-seule a { color: inherit; font-weight: 700; }
+.tel-seul { display: none; }
+@media (max-width: 640px) { main { padding: 8px 6px; } td, th { padding: 5px 4px; } td.nom { min-width: 0; }
+  .grille-eq { grid-template-columns: 1fr; } .masque-tel { display: none; } .tel-seul { display: block; }
+  .barre { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 6px 8px; }
+  .barre label { flex-direction: column; align-items: stretch; gap: 2px; font-size: 11px; }
+  .barre select { width: 100%; font-size: 13px; padding: 5px 4px; }
+  .chiffres { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } .chiffre { padding: 7px 4px; }
+  .chiffre b { font-size: 18px; } .chiffre span { font-size: 11px; }
+  header { padding: 18px 12px 14px; } }
+@media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .barre { position: static; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Doubles</h1>
+  <p class="sous-titre" id="sous-titre"></p>
+  <p class="quand" id="quand"></p>
+</header>
+<div class="barre">
+  <label>Championnat <select id="f-ch"><option value="tous">Tous</option><option value="hommes">France · hommes</option>
+    <option value="dames">France · dames</option><option value="jeunes">Jeunes</option></select></label>
+  <label>Période <select id="f-phase"><option value="0">Saison</option><option value="1">Phase 1</option><option value="2">Phase 2</option></select></label>
+  <label>Équipe <select id="f-eq"><option value="">Toutes</option></select></label>
+</div>
+<nav class="onglets" aria-label="Vues">
+  <button type="button" data-vue="paires">Paires</button><button type="button" data-vue="joueurs">Joueurs</button>
+  <button type="button" data-vue="equipes">Équipes</button><button type="button" data-vue="liste">Tous les doubles</button>
+</nav>
+<main id="contenu"></main>
+<p class="note">Tous les doubles joués par les équipes de Vaires au championnat de France (hommes et dames) et au championnat des
+  jeunes, d'après les feuilles de match. Une paire = deux joueurs de Vaires, dans n'importe quel ordre. Classement des paires :
+  d'abord celles qui ont joué au moins <span id="min-paire">2</span> doubles ensemble, au pourcentage de victoires, puis aux victoires,
+  à la différence de manches et à celle des points. Belle : double joué en 5 manches (gagnées / jouées). Perf : double gagné contre une
+  paire qui a plus de points (somme des points des deux joueurs, ceux de la feuille de match). Adv. : points moyens de la paire adverse.
+  Double 1 et double 2 : l'ordre de la feuille (les dames et les jeunes n'en jouent qu'un). Un double gagné par forfait ou incomplet
+  est dans la liste mais ne compte pas.</p>
+<script id="donnees" type="application/json">__DONNEES_JSON__</script>
+<script>
+"use strict";
+const D = JSON.parse(document.getElementById("donnees").textContent);
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const J = D.joueurs || {}, LIB = D.libelles || {};
+const MIN_P = D.min_paire || 2, MIN_J = D.min_joueur || 2;
+$("min-paire").textContent = MIN_P;
+const nom = (lic) => J[lic] ? `${J[lic].prenom} ${J[lic].nom}`.trim() : "?";
+const court = (cle) => (LIB[cle] || [cle, cle])[1], long = (cle) => (LIB[cle] || [cle, cle])[0];
+const dateFr = (d) => d ? `${d.slice(8, 10)}/${d.slice(5, 7)}` : "";
+const pctHtml = (p) => p == null ? "—" : `<span class="pct ${p >= 60 ? "haut" : p <= 40 ? "bas" : ""}">${p} %</span>`;
+
+$("sous-titre").textContent = `Saison ${D.saison} · championnat de France (hommes, dames)${(D.championnats || []).includes("jeunes") ? " et des jeunes" : ""}`;
+try { $("quand").textContent = "Mis à jour le " + new Date(D.genere_le).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" }); } catch (e) { /* date absente */ }
+
+// ---------- Statistiques : le même calcul que doubles.statistiques (Python), pour les doubles choisis ----------
+const joue = (d) => d.gagne !== null && d.gagne !== undefined && !d.forfait;
+const manches = (d) => [d.sets.filter(([a, b]) => a > b).length, d.sets.filter(([a, b]) => b > a).length];
+const cumul = () => ({ j: 0, v: 0, manches: [0, 0], points: [0, 0], belles: [0, 0], perfs: 0, adv: 0 });
+function ajouter(s, d) {
+  const [g, p] = manches(d);
+  s.j++; s.v += d.gagne ? 1 : 0; s.manches[0] += g; s.manches[1] += p;
+  for (const [a, b] of d.sets) { s.points[0] += a; s.points[1] += b; }
+  if (g + p === 5) { s.belles[0]++; s.belles[1] += d.gagne ? 1 : 0; }
+  const nous = d.pts.reduce((n, x) => n + (x || 0), 0), eux = d.eux.reduce((n, x) => n + (x[1] || 0), 0);
+  if (d.gagne && eux > nous) s.perfs++;
+  s.adv += eux;
+}
+function fin(s) { s.d = s.j - s.v; s.pct = s.j ? Math.round(100 * s.v / s.j) : null; s.advMoy = s.j ? Math.round(s.adv / s.j) : null; return s; }
+const ordre = (min) => (a, b) => (a.j < min) - (b.j < min) || (b.v / b.j) - (a.v / a.j) || b.v - a.v
+  || (b.manches[0] - b.manches[1]) - (a.manches[0] - a.manches[1]) || (b.points[0] - b.points[1]) - (a.points[0] - a.points[1]) || b.j - a.j;
+function stats(ds) {
+  const jouees = ds.filter(joue).sort((a, b) => a.date.localeCompare(b.date) || a.cle.localeCompare(b.cle) || a.n - b.n);
+  const paires = {}, joueurs = {}, equipes = {}, part = {}, gagnesAvec = {};
+  const total = cumul();
+  for (const d of jouees) {
+    ajouter(total, d);
+    const cle = d.nous.slice().sort().join("|");
+    const p = paires[cle] || (paires[cle] = { cle, joueurs: d.nous.slice().sort(), ...cumul(), equipes: {}, doubles: [] });
+    ajouter(p, d); p.equipes[d.cle] = (p.equipes[d.cle] || 0) + 1; p.doubles.push(d);
+    d.nous.forEach((lic, i) => {
+      const autre = d.nous[1 - i];
+      const j = joueurs[lic] || (joueurs[lic] = { licence: lic, ...cumul(), equipes: {}, doubles: [] });
+      ajouter(j, d); j.equipes[d.cle] = (j.equipes[d.cle] || 0) + 1; j.doubles.push(d);
+      (part[lic] = part[lic] || {})[autre] = (part[lic][autre] || 0) + 1;
+      (gagnesAvec[lic] = gagnesAvec[lic] || {})[autre] = (gagnesAvec[lic][autre] || 0) + (d.gagne ? 1 : 0);
+    });
+    const e = equipes[d.cle] || (equipes[d.cle] = { cle: d.cle, ch: d.ch, equipe: d.equipe, feminine: d.feminine, ...cumul(), parDouble: {},
+      paires: {}, rencontres: {} });
+    ajouter(e, d);
+    const pd = e.parDouble[d.n] || (e.parDouble[d.n] = [0, 0]); pd[0] += d.gagne ? 1 : 0; pd[1]++;
+    const ep = e.paires[cle] || (e.paires[cle] = { cle, joueurs: d.nous.slice().sort(), ...cumul() }); ajouter(ep, d);
+    e.rencontres[d.date + "|" + d.adversaire] = [d.bilan, d.rencontre || [0, 0]];
+  }
+  const tri = (o) => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([c]) => c);
+  Object.values(paires).forEach((p) => { fin(p); p.equipes = tri(p.equipes); });
+  Object.values(joueurs).forEach((j) => {
+    fin(j); j.equipes = tri(j.equipes); const ps = part[j.licence] || {};
+    j.partenaires = Object.keys(ps).length;
+    j.meilleurPartenaire = Object.keys(ps).sort((a, b) => (gagnesAvec[j.licence][b] - gagnesAvec[j.licence][a]) || (ps[b] - ps[a]) || (b < a ? -1 : 1))[0] || null;
+  });
+  Object.values(equipes).forEach((e) => {
+    fin(e);
+    e.liste = Object.values(e.paires).map(fin).sort(ordre(MIN_P));
+    e.plusJouee = e.liste.slice().sort((a, b) => b.j - a.j || (b.cle < a.cle ? -1 : 1))[0];
+    const b = {};
+    for (const [[g, p], [sv, sd]] of Object.values(e.rencontres)) { const k = `${g}-${p}`; (b[k] = b[k] || [0, 0, 0])[sv > sd ? 0 : sv === sd ? 1 : 2]++; }
+    e.bilans = b;
+  });
+  const num = (e) => Number((e.equipe.match(/\d+/) || [0])[0]);
+  return { total: fin(total), paires: Object.values(paires).sort(ordre(MIN_P)), joueurs: Object.values(joueurs).sort(ordre(MIN_J)),
+           equipes: Object.values(equipes).sort((a, b) => (a.ch !== "france") - (b.ch !== "france") || a.feminine - b.feminine || num(a) - num(b)) };
+}
+
+// ---------- Filtres ----------
+let vue = "paires", ouvert = null;
+const ORDRE_EQ = [...new Set(D.doubles.map((d) => d.cle))].sort((a, b) => (a.startsWith("jeunes") - b.startsWith("jeunes")) || (/ F$/.test(a) - / F$/.test(b))
+  || Number((a.match(/\d+/) || [0])[0]) - Number((b.match(/\d+/) || [0])[0]));
+$("f-eq").insertAdjacentHTML("beforeend", ORDRE_EQ.map((c) => `<option value="${esc(c)}">${esc(long(c))}${c.startsWith("jeunes") ? " · jeunes" : ""}</option>`).join(""));
+if (!D.doubles.some((d) => d.phase === 2)) $("f-phase").querySelector('option[value="2"]').disabled = true;
+for (const [v, test] of [["dames", (d) => d.ch === "france" && d.feminine], ["jeunes", (d) => d.ch === "jeunes"]])
+  if (!D.doubles.some(test)) $("f-ch").querySelector(`option[value="${v}"]`).disabled = true;
+// Vue d'une seule équipe (« Par équipe » de l'espace club) : #seule/v2, #seule/v1f
+function appliquerSeule() {
+  const m = /^#seule\/v(\d+)(f?)/i.exec(location.hash);
+  if (m) { const c = `france:VAIRES ${m[1]}${m[2] ? " F" : ""}`; if (ORDRE_EQ.includes(c)) { $("f-eq").value = c; $("f-ch").value = "tous"; } }
+}
+appliquerSeule();
+addEventListener("hashchange", () => { appliquerSeule(); rendre(); });
+
+function choisis() {
+  const ch = $("f-ch").value, ph = Number($("f-phase").value), eq = $("f-eq").value;
+  return D.doubles.filter((d) => (ch === "tous" || (ch === "hommes" ? d.ch === "france" && !d.feminine : ch === "dames" ? d.ch === "france" && d.feminine : d.ch === "jeunes"))
+    && (!ph || d.phase === ph) && (!eq || d.cle === eq));
+}
+
+// ---------- Vues ----------
+const paireNoms = (ls) => ls.map(nom).map(esc).join(" / ");
+const paireLignes = (ls) => ls.map((l) => `<span style="display:block">${esc(nom(l))}</span>`).join("");
+function chiffres(t, n) {
+  return `<div class="chiffres"><div class="chiffre"><b>${t.j}</b><span>doubles joués</span></div>
+    <div class="chiffre"><b>${t.v}-${t.d}</b><span>gagnés - perdus</span></div><div class="chiffre"><b>${t.pct ?? "—"}${t.pct == null ? "" : " %"}</b><span>de victoires</span></div>
+    <div class="chiffre"><b>${t.belles[0]}/${t.belles[1]}</b><span>belles gagnées</span></div><div class="chiffre"><b>${t.perfs}</b><span>perfs</span></div>
+    <div class="chiffre"><b>${n}</b><span>paires différentes</span></div></div>`;
+}
+function ligneDouble(d, avecPaire = true) {
+  const [g, p] = manches(d);
+  const res = d.forfait ? '<span class="petit">forfait</span>' : d.gagne ? `<span class="gagne">${g}-${p}</span>` : d.gagne === false ? `<span class="perdu">${g}-${p}</span>` : "—";
+  return `<tr><td>${dateFr(d.date)}</td><td>${esc(court(d.cle))}${d.nb > 1 ? ` <span class="petit">D${d.n}</span>` : ""}</td>
+    ${avecPaire ? `<td class="g nom">${paireLignes(d.nous)}</td>` : ""}<td class="g">${esc(d.eux.map(([n, pt]) => `${n} (${pt ?? "?"})`).join(" / "))}
+    <div class="petit">${esc(d.adversaire)}</div></td><td>${res}</td><td class="masque-tel petit">${d.sets.map(([a, b]) => `${a}-${b}`).join(" ")}</td></tr>`;
+}
+const tableDoubles = (ds, avecPaire = true) => `<div class="defile"><table><thead><tr><th>Date</th><th>Équipe</th>${avecPaire ? '<th class="g">Paire de Vaires</th>' : ""}
+  <th class="g">Contre</th><th>Manches</th><th class="masque-tel">Détail</th></tr></thead><tbody>${ds.slice().reverse().map((d) => ligneDouble(d, avecPaire)).join("")}</tbody></table></div>`;
+
+function vuePaires(s) {
+  if (!s.paires.length) return '<p class="vide">Aucun double pour ce choix.</p>';
+  let sep = false;
+  const lignes = s.paires.map((p, i) => {
+    const avant = !sep && p.j < MIN_P ? (sep = true, `<tr class="separateur"><td colspan="10">Paires qui n'ont joué qu'${MIN_P === 2 ? "un double" : `moins de ${MIN_P} doubles`} ensemble</td></tr>`) : "";
+    const ouv = ouvert === "p:" + p.cle;
+    return avant + `<tr class="${i === 0 && p.j >= MIN_P ? "r1" : ""}"><td>${p.j >= MIN_P ? i + 1 : ""}</td>
+      <td class="g nom"><button type="button" data-ouvrir="p:${esc(p.cle)}">${paireLignes(p.joueurs)}</button><span class="petit tel-seul">${esc(p.equipes.map(court).join(", "))}</span></td>
+      <td class="masque-tel">${esc(p.equipes.map(court).join(", "))}</td>
+      <td>${p.j}</td><td>${p.v}-${p.d}</td><td>${pctHtml(p.pct)}</td><td class="masque-tel">${p.manches[0]}-${p.manches[1]}</td>
+      <td class="masque-tel">${p.belles[0]}/${p.belles[1]}</td><td class="masque-tel">${p.perfs}</td><td class="masque-tel">${p.advMoy ?? "—"}</td></tr>`
+      + (ouv ? `<tr><td colspan="10" class="detail"><h3>${paireNoms(p.joueurs)} : ses ${p.j} doubles</h3>${tableDoubles(p.doubles, false)}</td></tr>` : "");
+  }).join("");
+  return chiffres(s.total, s.paires.length) + `<section class="carte"><div class="tete"><h2>Meilleures paires</h2><p>touche une paire pour voir ses doubles</p></div>
+    <div class="defile"><table><thead><tr><th>#</th><th class="g">Paire</th><th class="masque-tel">Équipe</th><th>J</th><th>V-D</th><th>%V</th><th class="masque-tel">Manches</th>
+    <th class="masque-tel">Belles</th><th class="masque-tel">Perfs</th><th class="masque-tel">Adv.</th></tr></thead><tbody>${lignes}</tbody></table></div></section>`;
+}
+
+function vueJoueurs(s) {
+  if (!s.joueurs.length) return '<p class="vide">Aucun double pour ce choix.</p>';
+  let sep = false;
+  const lignes = s.joueurs.map((j, i) => {
+    const avant = !sep && j.j < MIN_J ? (sep = true, `<tr class="separateur"><td colspan="10">Moins de ${MIN_J} doubles</td></tr>`) : "";
+    const ouv = ouvert === "j:" + j.licence;
+    return avant + `<tr class="${i === 0 && j.j >= MIN_J ? "r1" : ""}"><td>${j.j >= MIN_J ? i + 1 : ""}</td>
+      <td class="g nom"><button type="button" data-ouvrir="j:${esc(j.licence)}">${esc(nom(j.licence))}</button>
+        <span class="petit tel-seul">${esc(j.equipes.map(court).join(", "))} · ${j.partenaires} part.${j.meilleurPartenaire ? " · meilleur : " + esc(nom(j.meilleurPartenaire)) : ""}</span></td>
+      <td class="masque-tel">${esc(j.equipes.map(court).join(", "))}</td>
+      <td>${j.j}</td><td>${j.v}-${j.d}</td><td>${pctHtml(j.pct)}</td><td class="masque-tel">${j.partenaires}</td>
+      <td class="g masque-tel">${esc(j.meilleurPartenaire ? nom(j.meilleurPartenaire) : "—")}</td><td class="masque-tel">${j.manches[0]}-${j.manches[1]}</td>
+      <td class="masque-tel">${j.belles[0]}/${j.belles[1]}</td></tr>`
+      + (ouv ? `<tr><td colspan="10" class="detail"><h3>${esc(nom(j.licence))} : ses ${j.j} doubles</h3>${tableDoubles(j.doubles)}</td></tr>` : "");
+  }).join("");
+  return chiffres(s.total, s.paires.length) + `<section class="carte"><div class="tete"><h2>Meilleurs joueurs de double</h2><p>tous leurs doubles, quel que soit le partenaire</p></div>
+    <div class="defile"><table><thead><tr><th>#</th><th class="g">Joueur</th><th class="masque-tel">Équipe</th><th>J</th><th>V-D</th><th>%V</th><th class="masque-tel">Part.</th>
+    <th class="g masque-tel">Meilleur partenaire</th><th class="masque-tel">Manches</th><th class="masque-tel">Belles</th></tr></thead><tbody>${lignes}</tbody></table></div></section>`;
+}
+
+function vueEquipes(s) {
+  if (!s.equipes.length) return '<p class="vide">Aucun double pour ce choix.</p>';
+  const libB = { "2-0": "2 doubles gagnés", "1-1": "1 double sur 2", "0-2": "aucun double gagné", "1-0": "double gagné", "0-1": "double perdu" };
+  return chiffres(s.total, s.paires.length) + '<div class="grille-eq">' + s.equipes.map((e) => {
+    const pd = Object.entries(e.parDouble).map(([n, [v, j]]) => `${Object.keys(e.parDouble).length > 1 ? `Double ${n}` : "Double"} : <b>${v}/${j}</b>`).join(" · ");
+    const best = e.liste[0];
+    const bil = Object.entries(e.bilans).sort((a, b) => b[0].localeCompare(a[0])).map(([k, [v, n, d]]) =>
+      `<tr><td class="g">${esc(libB[k] || k)}</td><td>${v + n + d}</td><td class="gagne">${v}</td><td>${n}</td><td class="perdu">${d}</td></tr>`).join("");
+    return `<section class="carte"><div class="tete"><h2>${esc(long(e.cle))}${e.ch === "jeunes" ? " · jeunes" : ""}</h2><p>${e.v}-${e.d} · ${e.pct ?? "—"} %</p></div>
+      <div class="corps"><p>${pd}</p><p>Meilleure paire : <b>${paireNoms(best.joueurs)}</b> (${best.v}-${best.d})${e.plusJouee && e.plusJouee.cle !== best.cle
+        ? ` · la plus jouée : ${paireNoms(e.plusJouee.joueurs)} (${e.plusJouee.j} doubles)` : ""}</p></div>
+      <div class="defile"><table><thead><tr><th class="g">Paire</th><th>J</th><th>V-D</th><th>%V</th><th>Manches</th></tr></thead><tbody>
+      ${e.liste.map((p) => `<tr><td class="g nom">${paireLignes(p.joueurs)}</td><td>${p.j}</td><td>${p.v}-${p.d}</td><td>${pctHtml(p.pct)}</td><td>${p.manches[0]}-${p.manches[1]}</td></tr>`).join("")}
+      </tbody></table></div>
+      ${bil ? `<div class="defile"><table><thead><tr><th class="g">Les rencontres selon les doubles</th><th>Renc.</th><th>V</th><th>N</th><th>D</th></tr></thead><tbody>${bil}</tbody></table></div>` : ""}
+    </section>`;
+  }).join("") + "</div>";
+}
+
+function vueListe(ds) {
+  if (!ds.length) return '<p class="vide">Aucun double pour ce choix.</p>';
+  return `<section class="carte"><div class="tete"><h2>Tous les doubles</h2><p>${ds.length} doubles, du plus récent au plus ancien</p></div>${tableDoubles(ds)}</section>`;
+}
+
+function rendre() {
+  document.querySelectorAll("nav.onglets button").forEach((b) => b.toggleAttribute("aria-current", b.dataset.vue === vue));
+  const ds = choisis(), s = stats(ds), eq = $("f-eq").value;
+  const bandeau = eq ? `<div class="bandeau-seule">Vue de <b>${esc(long(eq))}</b> seulement · <a href="#toutes" id="toutes">Voir toutes les équipes</a></div>` : "";
+  $("contenu").innerHTML = bandeau + (vue === "paires" ? vuePaires(s) : vue === "joueurs" ? vueJoueurs(s) : vue === "equipes" ? vueEquipes(s) : vueListe(ds));
+}
+document.querySelector("nav.onglets").addEventListener("click", (e) => { const b = e.target.closest("button[data-vue]"); if (b) { vue = b.dataset.vue; ouvert = null; rendre(); } });
+for (const id of ["f-ch", "f-phase", "f-eq"]) $(id).addEventListener("change", () => { ouvert = null; rendre(); });
+$("contenu").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-ouvrir]");
+  if (b) { ouvert = ouvert === b.dataset.ouvrir ? null : b.dataset.ouvrir; rendre(); return; }
+  if (e.target.id === "toutes") { e.preventDefault(); $("f-eq").value = ""; history.replaceState(null, "", "#"); rendre(); }
+});
+rendre();
+</script>
+</body>
+</html>
