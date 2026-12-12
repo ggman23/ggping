@@ -262,6 +262,9 @@ def test_ajustement_de_la_ligue_selon_les_descentes_de_n3():
     sc = d["ligue"]["scenarios"][5]
     assert sc["en_plus"] == 1 and sc["descendent"] == ["FOXTROT 6"] and sc["m_min"] == 4
     assert d["verdicts"][0]["etat"] == "non" and "le moins bon 6e de R3 descend aussi, dont FOXTROT 6" in d["verdicts"][0]["texte"]
+    # article 16 : une place libérée en R3 irait d'abord à la meilleure des 6es descendues en plus
+    assert "Seule une place libérée en R3 (désistement, forfait général) pourrait changer ça : elle irait d'abord à FOXTROT 6." \
+        in d["verdicts"][0]["texte"]
     # 5 descentes, mais la moins bonne 6e n'est pas du 77
     assert suivi_r3.analyser(_ligue(5, sixieme_77=False), NB)["verdicts"][0]["etat"] == "monte"
     # 3 descentes de N3 : le meilleur 7e est maintenu (du 77) : 2 descentes du 77 seulement

@@ -546,7 +546,13 @@ def _verdict_ligue(ligue, seuil):
     if all(reste.values()):
         m = min(sc[n]["m_min"] for n in possibles)
         detail = f" : {effet(a, sc[a])}" if a == b else ""
-        return "non", f"{tete}{detail}{provisoire} ; le 77 a au moins {m} descentes de R3 : elle ne monte pas."
+        # Article 16 de la ligue : une place libérée en R3 (désistement, forfait général) sert d'abord à maintenir une
+        # équipe qui descend, dans l'ordre du classement entre poules : le meilleur des 6es descendus en plus d'abord
+        en_plus = ligue["sixiemes"][:sc[a]["en_plus"]] if a == b else []
+        premier = en_plus[-1] if en_plus else None
+        recours = (f" Seule une place libérée en R3 (désistement, forfait général) pourrait changer ça : elle irait d'abord à "
+                   f"{premier['court']}." if premier and premier["dans_le_77"] else "")
+        return "non", f"{tete}{detail}{provisoire} ; le 77 a au moins {m} descentes de R3 : elle ne monte pas.{recours}"
     bons = [n for n in possibles if monte[n]]
     if bons and bons == list(range(a, max(bons) + 1)):
         condition = f"si au plus {max(bons)} équipes d'Île-de-France descendent de N3"
