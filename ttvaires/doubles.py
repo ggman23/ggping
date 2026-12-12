@@ -40,11 +40,19 @@ from . import fftt
 
 MIN_PAIRE = 2
 MIN_JOUEUR = 2
-CHAMPIONNATS = {"france": "Championnat de France", "jeunes": "Championnat des jeunes"}
+CHAMPIONNATS = {"france": "Championnat de France", "paris": "Championnat de Paris", "jeunes": "Championnat des jeunes"}
+ORDRE_CH = {ch: i for i, ch in enumerate(CHAMPIONNATS)}
+
+
+def texte_championnats(chs):
+    """« championnat de France, de Paris et des jeunes » (ceux qui ont des parties)."""
+    noms = [{"france": "de France", "paris": "de Paris", "jeunes": "des jeunes"}[c] for c in CHAMPIONNATS if c in chs]
+    return "championnat " + (", ".join(noms[:-1]) + " et " + noms[-1] if len(noms) > 1 else (noms[0] if noms else "de France"))
 
 
 def libelle(cle, division="", court=False):
-    """« Vaires 2 », « Vaires 1 F », « Vaires 1 (−15) » (jeunes) ; court : « V2 », « V1 F », « V1 −15 »."""
+    """« Vaires 2 », « Vaires 1 F », « Vaires 1 (−15) » (jeunes), « Vaires 1 (Paris) » ; court : « V2 », « V1 F », « V1 −15 »,
+    « V1 Paris »."""
     ch, equipe = cle.split(":", 1)
     n = "".join(c for c in equipe if c.isdigit()) or "?"
     f = " F" if equipe.rstrip().endswith(" F") else ""
@@ -52,6 +60,8 @@ def libelle(cle, division="", court=False):
     if ch == "jeunes":
         m = re.search(r"(\d+)", division or "")
         age = f"−{m[1]}" if m else "jeunes"
+    elif ch == "paris":
+        age = "Paris"
     if court:
         return f"V{n}{f}" + (f" {age}" if age else "")
     return f"Vaires {n}{f}" + (f" ({age})" if age else "")
@@ -68,11 +78,13 @@ def _retenir(joueurs, j, jour):
 
 
 def extraire(donnees, championnat):
-    """(doubles, joueurs, simples) des feuilles de match d'un championnat (resultats.recuperer_rencontres). Joueurs de
-    Vaires : {licence: {nom, prenom, points}} (les points de leur feuille la plus récente). Simples : une ligne par
-    partie de simple d'un joueur de Vaires au résultat connu (points pour le club)."""
-    doubles, joueurs, simples = [], {}, []
+    """(doubles, joueurs, simples, divisions) des feuilles de match d'un championnat (resultats.recuperer_rencontres).
+    Joueurs de Vaires : {licence: {nom, prenom, points}} (les points de leur feuille la plus récente). Simples : une
+    ligne par partie de simple d'un joueur de Vaires au résultat connu (points pour le club). Divisions : {clé de
+    l'équipe: division} (libellés)."""
+    doubles, joueurs, simples, divisions = [], {}, [], {}
     for r in (donnees or {}).get("rencontres") or []:
+        divisions[f"{championnat}:{r['equipe']}"] = r.get("division_courte") or r.get("division") or ""
         for i, p in enumerate(r.get("parties") or []):
             if p.get("double") or len(p.get("nous") or []) != 1 or not p["nous"][0].get("licence") or p.get("gagne") is None:
                 continue
@@ -98,7 +110,7 @@ def extraire(donnees, championnat):
                 "forfait": bool(p.get("forfait")) or len(nous) != 2 or len(p.get("eux") or []) != 2,
                 "rencontre": r.get("score"), "bilan": bilan,
             })
-    return doubles, joueurs, simples
+    return doubles, joueurs, simples, divisions
 
 
 def joue(d):
@@ -226,7 +238,7 @@ def statistiques(doubles, simples=()):
         for (g, p), (sv, sd) in e["rencontres"].values():
             bilans[f"{g}-{p}"][0 if sv > sd else 1 if sv == sd else 2] += 1
         e["rencontres"] = dict(sorted(bilans.items(), key=lambda x: (-int(x[0].split("-")[0]), x[0])))
-    ordre_eq = sorted(equipes.values(), key=lambda e: (e["ch"] != "france", e["feminine"], int("".join(c for c in e["equipe"] if c.isdigit()) or 0)))
+    ordre_eq = sorted(equipes.values(), key=lambda e: (ORDRE_CH.get(e["ch"], 9), e["feminine"], int("".join(c for c in e["equipe"] if c.isdigit()) or 0)))
     total = _cumul()
     for d in jouees:
         _ajouter(total, d)
@@ -237,14 +249,15 @@ def statistiques(doubles, simples=()):
 
 def donnees_doubles(sources, aujourdhui=None):
     """Données de la page : sources = [(championnat, données de recuperer_rencontres), ...] (France des deux phases
-    de la saison, jeunes). Doubles triés par date, joueurs de Vaires, statistiques de toute la saison."""
+    de la saison, Paris, jeunes). Doubles triés par date, joueurs de Vaires, statistiques de toute la saison."""
     aujourdhui = aujourdhui or date.today()
     phase, saison = fftt.phase_et_saison(aujourdhui)
-    doubles, joueurs, simples = [], {}, []
+    doubles, joueurs, simples, divisions = [], {}, [], {}
     for ch, d in sources:
-        ds, js, ss = extraire(d, ch)
+        ds, js, ss, dv = extraire(d, ch)
         doubles += ds
         simples += ss
+        divisions.update(dv)
         for lic, j in js.items():
             if lic not in joueurs or j["date"] >= joueurs[lic]["date"]:
                 joueurs[lic] = j
@@ -257,9 +270,9 @@ def donnees_doubles(sources, aujourdhui=None):
             uniques.append(d)
     simples_uniques = list({(s["date"], s["cle"], s["i"]): s for s in sorted(simples, key=lambda s: (s["date"], s["cle"], s["i"]))}.values())
     return {"genere_le": datetime.now().isoformat(timespec="minutes"), "saison": saison, "phase": phase,
-            "championnats": [ch for ch in CHAMPIONNATS if any(d["ch"] == ch for d in uniques)],
+            "championnats": [ch for ch in CHAMPIONNATS if any(d["ch"] == ch for d in uniques + simples_uniques)],
             "min_paire": MIN_PAIRE, "min_joueur": MIN_JOUEUR,
-            "libelles": {d["cle"]: [libelle(d["cle"], d["division"]), libelle(d["cle"], d["division"], True)] for d in uniques},
+            "libelles": {c: [libelle(c, dv), libelle(c, dv, True)] for c, dv in divisions.items()},
             "joueurs": {lic: {k: v for k, v in j.items() if k != "date"} for lic, j in joueurs.items()},
             "doubles": uniques, "simples": simples_uniques, "stats": statistiques(uniques, simples_uniques)}
 

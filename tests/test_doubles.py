@@ -151,3 +151,21 @@ def test_arrondi_comme_la_page():
     from ttvaires.doubles import arrondi, points_club
     assert (arrondi(12.5), arrondi(12.4), arrondi(87.5)) == (13, 12, 88)
     assert points_club([], [{"lic": "A", "gagne": True, "cle": "c"}] + [{"lic": "A", "gagne": False, "cle": "c"}] * 7)[0]["pct"] == 13
+
+
+def test_championnat_de_paris_additionne():
+    """12/12/2026 : « additionne championnat de France et de Paris » : les simples de Paris comptent dans les points pour le
+    club (Paris n'a pas de doubles) ; ses équipes ont leur libellé ; le filtre Paris dans les pages."""
+    france = {"rencontres": [_rencontre("2026-09-25", "VAIRES 1", "ADV", [_double([A, B], [X, Y], True, GAGNE3)], [8, 6])]}
+    paris = {"rencontres": [{**_rencontre("2026-11-27", "VAIRES 2", "PARIS ADV", [], [5, 4], division="PH"), "parties": [_simple(True), _simple(False)]}]}
+    d = doubles.donnees_doubles([("france", france), ("paris", paris)], date(2026, 12, 12))
+    assert d["championnats"] == ["france", "paris"] and d["libelles"]["paris:VAIRES 2"] == ["Vaires 2 (Paris)", "V2 Paris"]
+    a = next(x for x in d["stats"]["points"] if x["licence"] == "1")
+    assert (a["points"], a["simples"], a["doubles"], a["equipes"]) == (3, [2, 1], [1, 0], ["france:VAIRES 1", "paris:VAIRES 2"])
+    assert doubles.texte_championnats(["france", "paris", "jeunes"]) == "championnat de France, de Paris et des jeunes"
+    assert doubles.texte_championnats(["france"]) == "championnat de France"
+    for page in (RACINE / "gabarit_doubles.html", RACINE / "v2" / "doubles" / "index.html"):
+        html = page.read_text(encoding="utf-8")
+        assert "d.ch === ch" in html and "TOUT.some" in html and "paris" in html.lower()
+    assert '<option value="paris">Paris</option>' in (RACINE / "gabarit_doubles.html").read_text(encoding="utf-8")
+    assert 'autres.get("paris")' in (RACINE / "__main__.py").read_text(encoding="utf-8")

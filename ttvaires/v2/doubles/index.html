@@ -97,7 +97,7 @@ function stats(ds) {
   return { total: fin(total), paires: Object.values(paires).sort(ordre(D.min_paire)), joueurs: Object.values(joueurs).sort(ordre(D.min_joueur)),
            equipes: Object.values(equipes).sort((a, b) => (a.ch !== "france") - (b.ch !== "france") || a.feminine - b.feminine || num(a) - num(b)) };
 }
-const choisis = (liste = D.doubles) => liste.filter((d) => (ch === "tous" || (ch === "hommes" ? d.ch === "france" && !d.feminine : ch === "dames" ? d.ch === "france" && d.feminine : d.ch === "jeunes"))
+const choisis = (liste = D.doubles) => liste.filter((d) => (ch === "tous" || (ch === "hommes" ? d.ch === "france" && !d.feminine : ch === "dames" ? d.ch === "france" && d.feminine : d.ch === ch))
   && (!phase || d.phase === phase) && (!eq || d.cle === eq));
 const paireNoms = (ls) => ls.map((l) => (l === V2.moi() ? "★ " : "") + nom(l)).map(esc).join(" / ");
 const paireLignes = (ls) => ls.map((l) => `<span style="display:block">${esc((l === V2.moi() ? "★ " : "") + nom(l))}</span>`).join("");
@@ -177,13 +177,16 @@ function vuePoints(ds, ss) {
 }
 function rendre() {
   const m = $("#contenu"), ds = choisis(), s = stats(ds);
-  V2.titre("Doubles et points", `Saison ${D.saison} · France${D.championnats.includes("jeunes") ? " et jeunes" : ""}`);
+  const NOMS_CH = { france: "France", paris: "Paris", jeunes: "jeunes" }, chs = D.championnats.map((c) => NOMS_CH[c]);
+  V2.titre("Doubles et points", `Saison ${D.saison} · ${chs.length > 1 ? chs.slice(0, -1).join(", ") + " et " + chs.at(-1) : chs[0]}`);
+  const TOUT = [...D.doubles, ...(D.simples || [])], RANG_CH = { france: 0, paris: 1, jeunes: 2 };
   const seg = (n, v) => `<button type="button" data-vue="${v}" class="${v === vue ? "actif" : ""}">${n}</button>`;
   const opt = (v, n, actuel, off) => `<option value="${esc(v)}"${String(v) === String(actuel) ? " selected" : ""}${off ? " disabled" : ""}>${esc(n)}</option>`;
-  const cles = [...new Set(D.doubles.map((d) => d.cle))];
+  const cles = [...new Set(TOUT.map((d) => d.cle))].sort((a, b) => (RANG_CH[a.split(":")[0]] - RANG_CH[b.split(":")[0]]) || (/ F$/.test(a) - / F$/.test(b))
+    || Number((a.match(/\d+/) || [0])[0]) - Number((b.match(/\d+/) || [0])[0]));
   m.innerHTML = V2.sousNav("joueurs", "doubles") + `<div class="filtres-d">
-    <select class="champ" id="f-ch">${opt("tous", "Tous", ch)}${opt("hommes", "France · hommes", ch)}${opt("dames", "France · dames", ch, !D.doubles.some((d) => d.ch === "france" && d.feminine))}${opt("jeunes", "Jeunes", ch, !D.doubles.some((d) => d.ch === "jeunes"))}</select>
-    <select class="champ" id="f-ph">${opt(0, "Saison", phase)}${opt(1, "Phase 1", phase)}${opt(2, "Phase 2", phase, !D.doubles.some((d) => d.phase === 2))}</select>
+    <select class="champ" id="f-ch">${opt("tous", "Tous", ch)}${opt("hommes", "France · hommes", ch)}${opt("dames", "France · dames", ch, !TOUT.some((d) => d.ch === "france" && d.feminine))}${opt("paris", "Paris", ch, !TOUT.some((d) => d.ch === "paris"))}${opt("jeunes", "Jeunes", ch, !TOUT.some((d) => d.ch === "jeunes"))}</select>
+    <select class="champ" id="f-ph">${opt(0, "Saison", phase)}${opt(1, "Phase 1", phase)}${opt(2, "Phase 2", phase, !TOUT.some((d) => d.phase === 2))}</select>
     <select class="champ" id="f-eq">${opt("", "Toutes", eq)}${cles.map((c) => opt(c, long(c) + (c.startsWith("jeunes") ? " · jeunes" : ""), eq)).join("")}</select></div>
     <div class="segments">${seg("Points", "points")}${seg("Paires", "paires")}${seg("Joueurs", "joueurs")}${seg("Équipes", "equipes")}${seg("Tous", "liste")}</div>`
     + (vue === "points" ? vuePoints(ds, choisis(D.simples || [])) : vue === "paires" ? vuePaires(s) : vue === "joueurs" ? vueJoueurs(s) : vue === "equipes" ? vueEquipes(s)

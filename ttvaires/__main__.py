@@ -212,21 +212,23 @@ def page_rencontres(client, club, ctx):
     pages = [html, *images]
     if not ctx.archive:  # Doubles (12/12/2026) : toute la saison, championnat de France (hommes, dames) et des jeunes
         try:
-            pages += page_doubles(client, club, ctx, donnees, autres.get("jeunes"))
+            pages += page_doubles(client, club, ctx, donnees, autres.get("jeunes"), autres.get("paris"))
         except Exception as e:  # noqa: BLE001 (jamais bloquant pour les feuilles de match)
             print(f"::warning::Doubles : page non faite ({type(e).__name__} : {e})", flush=True)
     return pages, resume + "".join(f" ; {n}" for n in notes)
 
 
-def page_doubles(client, club, ctx, france, jeunes):
-    """Page « Doubles » et ses images : les doubles des feuilles de match de la saison. En phase 2, les feuilles de la
-    phase 1 du championnat de France sont relues (gardées en cache)."""
+def page_doubles(client, club, ctx, france, jeunes, paris=None):
+    """Page « Doubles et points pour le club » et ses images : les parties des feuilles de match de la saison (France,
+    Paris, jeunes). En phase 2, les feuilles de la phase 1 du championnat de France sont relues (gardées en cache)."""
     from datetime import date
     aujourdhui = ctx.aujourdhui or date.today()
     phase, saison = fftt.phase_et_saison(aujourdhui)
     sources = [("france", france)]
     if phase == 2:
         sources.insert(0, ("france", recuperer_rencontres(client, club, date(int(saison[:4]), 12, 31))))
+    if paris:  # 12/12/2026 : « additionne championnat de France et de Paris » (points pour le club)
+        sources.append(("paris", paris))
     if jeunes:
         sources.append(("jeunes", jeunes))
     d = doubles.donnees_doubles(sources, aujourdhui)

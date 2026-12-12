@@ -1408,7 +1408,7 @@ hommes, femmes et jeunes, afin de connaître les meilleures paires de doubles, l
 meilleurs par équipe etc. »
 
 - **Données** (`doubles.py`, appelé par `__main__.page_rencontres` : mise à jour « Résultats » ou « Tout », pas pour les
-  archives) : les doubles des feuilles de match déjà lues pour la page « Feuilles de match » (chaque partie y est
+  archives ; championnats de France, de Paris et des jeunes) : les doubles des feuilles de match déjà lues pour la page « Feuilles de match » (chaque partie y est
   marquée double, avec les deux joueurs de chaque côté, les manches et le vainqueur), **toute la saison** : en phase 2,
   les feuilles de la phase 1 du championnat de France sont relues (en cache) ; le championnat des jeunes couvre déjà la
   saison. Au 12/12/2026 : 90 doubles (88 en France sur 7 équipes, 2 chez les jeunes), 46 paires, 44 joueurs.
@@ -1438,6 +1438,10 @@ meilleurs par équipe etc. »
   égalité de points, le pourcentage de victoires (victoires ÷ matchs joués), même rang si les deux sont égaux. Mêmes
   filtres (championnat, période, équipe). Image `doubles_points_club.png` (« Points pour le club », groupe doubles).
   Pourcentages arrondis comme dans la page (12,5 → 13 : `doubles.arrondi`).
+- **Championnat de Paris** (12/12/2026 : « additionne championnat de France et de Paris ») : les feuilles de match de
+  Paris (déjà lues pour la page des feuilles de match, toute la saison) sont une source de plus : leurs simples
+  comptent dans les points pour le club (Paris ne joue pas de doubles) ; filtre Championnat « Paris » ; équipes
+  « Vaires 1 (Paris) », « V1 Paris ». Au 12/12/2026 : 609 simples (555 France et jeunes, 54 Paris).
 
 ## Sécurité
 

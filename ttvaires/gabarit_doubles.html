@@ -79,7 +79,7 @@ tr.separateur td { background: #101116; color: var(--gris); font-size: 12.5px; t
 </header>
 <div class="barre">
   <label>Championnat <select id="f-ch"><option value="tous">Tous</option><option value="hommes">France · hommes</option>
-    <option value="dames">France · dames</option><option value="jeunes">Jeunes</option></select></label>
+    <option value="dames">France · dames</option><option value="paris">Paris</option><option value="jeunes">Jeunes</option></select></label>
   <label>Période <select id="f-phase"><option value="0">Saison</option><option value="1">Phase 1</option><option value="2">Phase 2</option></select></label>
   <label>Équipe <select id="f-eq"><option value="">Toutes</option></select></label>
 </div>
@@ -88,8 +88,8 @@ tr.separateur td { background: #101116; color: var(--gris); font-size: 12.5px; t
   <button type="button" data-vue="equipes">Équipes</button><button type="button" data-vue="liste">Tous les doubles</button>
 </nav>
 <main id="contenu"></main>
-<p class="note">Tous les doubles joués par les équipes de Vaires au championnat de France (hommes et dames) et au championnat des
-  jeunes, d'après les feuilles de match. Une paire = deux joueurs de Vaires, dans n'importe quel ordre. Classement des paires :
+<p class="note">Toutes les parties jouées par les équipes de Vaires au championnat de France (hommes et dames), au championnat de
+  Paris et au championnat des jeunes, d'après les feuilles de match (Paris : des simples seulement). Une paire = deux joueurs de Vaires, dans n'importe quel ordre. Classement des paires :
   d'abord celles qui ont joué au moins <span id="min-paire">2</span> doubles ensemble, au pourcentage de victoires, puis aux victoires,
   à la différence de manches et à celle des points. Belle : double joué en 5 manches (gagnées / jouées). Perf : double gagné contre une
   paire qui a plus de points (somme des points des deux joueurs, ceux de la feuille de match). Adv. : points moyens de la paire adverse.
@@ -111,7 +111,9 @@ const court = (cle) => (LIB[cle] || [cle, cle])[1], long = (cle) => (LIB[cle] ||
 const dateFr = (d) => d ? `${d.slice(8, 10)}/${d.slice(5, 7)}` : "";
 const pctHtml = (p) => p == null ? "—" : `<span class="pct ${p >= 60 ? "haut" : p <= 40 ? "bas" : ""}">${p} %</span>`;
 
-$("sous-titre").textContent = `Saison ${D.saison} · championnat de France (hommes, dames)${(D.championnats || []).includes("jeunes") ? " et des jeunes" : ""}`;
+const CHS = D.championnats || ["france"], NOMS_CH = { france: "de France (hommes, dames)", paris: "de Paris", jeunes: "des jeunes" };
+const nomsCh = CHS.map((c) => NOMS_CH[c]);
+$("sous-titre").textContent = `Saison ${D.saison} · championnat ${nomsCh.length > 1 ? nomsCh.slice(0, -1).join(", ") + " et " + nomsCh.at(-1) : nomsCh[0]}`;
 try { $("quand").textContent = "Mis à jour le " + new Date(D.genere_le).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" }); } catch (e) { /* date absente */ }
 
 // ---------- Statistiques : le même calcul que doubles.statistiques (Python), pour les doubles choisis ----------
@@ -175,12 +177,13 @@ function stats(ds) {
 
 // ---------- Filtres ----------
 let vue = "points", ouvert = null;
-const ORDRE_EQ = [...new Set(D.doubles.map((d) => d.cle))].sort((a, b) => (a.startsWith("jeunes") - b.startsWith("jeunes")) || (/ F$/.test(a) - / F$/.test(b))
+const TOUT = [...D.doubles, ...(D.simples || [])], RANG_CH = { france: 0, paris: 1, jeunes: 2 };
+const ORDRE_EQ = [...new Set(TOUT.map((d) => d.cle))].sort((a, b) => (RANG_CH[a.split(":")[0]] - RANG_CH[b.split(":")[0]]) || (/ F$/.test(a) - / F$/.test(b))
   || Number((a.match(/\d+/) || [0])[0]) - Number((b.match(/\d+/) || [0])[0]));
 $("f-eq").insertAdjacentHTML("beforeend", ORDRE_EQ.map((c) => `<option value="${esc(c)}">${esc(long(c))}${c.startsWith("jeunes") ? " · jeunes" : ""}</option>`).join(""));
-if (!D.doubles.some((d) => d.phase === 2)) $("f-phase").querySelector('option[value="2"]').disabled = true;
-for (const [v, test] of [["dames", (d) => d.ch === "france" && d.feminine], ["jeunes", (d) => d.ch === "jeunes"]])
-  if (!D.doubles.some(test)) $("f-ch").querySelector(`option[value="${v}"]`).disabled = true;
+if (!TOUT.some((d) => d.phase === 2)) $("f-phase").querySelector('option[value="2"]').disabled = true;
+for (const [v, test] of [["dames", (d) => d.ch === "france" && d.feminine], ["paris", (d) => d.ch === "paris"], ["jeunes", (d) => d.ch === "jeunes"]])
+  if (!TOUT.some(test)) $("f-ch").querySelector(`option[value="${v}"]`).disabled = true;
 // Vue d'une seule équipe (« Par équipe » de l'espace club) : #seule/v2, #seule/v1f
 function appliquerSeule() {
   const m = /^#seule\/v(\d+)(f?)/i.exec(location.hash);
@@ -191,7 +194,7 @@ addEventListener("hashchange", () => { appliquerSeule(); rendre(); });
 
 function choisis(liste = D.doubles) {
   const ch = $("f-ch").value, ph = Number($("f-phase").value), eq = $("f-eq").value;
-  return liste.filter((d) => (ch === "tous" || (ch === "hommes" ? d.ch === "france" && !d.feminine : ch === "dames" ? d.ch === "france" && d.feminine : d.ch === "jeunes"))
+  return liste.filter((d) => (ch === "tous" || (ch === "hommes" ? d.ch === "france" && !d.feminine : ch === "dames" ? d.ch === "france" && d.feminine : d.ch === ch))
     && (!ph || d.phase === ph) && (!eq || d.cle === eq));
 }
 

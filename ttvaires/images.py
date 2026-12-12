@@ -1642,7 +1642,8 @@ def images_doubles(donnees, dossier):
     libelles = donnees.get("libelles") or {}
     court = lambda cle: (libelles.get(cle) or [cle, cle])[1]
     t = st["total"]
-    champs = "championnat de France" + (" et des jeunes" if "jeunes" in donnees.get("championnats", []) else "")
+    from .doubles import texte_championnats
+    champs = texte_championnats(donnees.get("championnats") or ["france"])
     sous = f"Saison {donnees['saison']} · {champs} · {t['j']} doubles, {t['v']} gagnés ({t['pct']} %) · {_genere(donnees)}"
     sorties = []
 
