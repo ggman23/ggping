@@ -17,7 +17,7 @@ from .rendu import (GABARIT_77, GABARIT_CLASSEMENTS, GABARIT_DOUBLES, GABARIT_EF
 from .reseau import Client, ErreurReseau
 from .resultats import donnees_page, ecrire_xlsx, recuperer_parties, recuperer_rencontres
 from .virtuel import recuperer_virtuel
-from . import compte_fftt, departement, doubles, fiches, fftt, indivs, synchro, verifications
+from . import compte_fftt, departement, doubles, fiches, fftt, indivs, suivi_r3, synchro, verifications
 
 RACINE = Path(__file__).resolve().parent.parent
 SORTIE = RACINE / "sortie"
@@ -311,12 +311,36 @@ def page_departement(client, club, ctx, perimetre="tous"):
     # Valeurs du mois enregistrées pour les pages de Vaires : changées ? (le classement virtuel, fait avant, est alors refait)
     ctx.references_changees = mensuel.References.lire(client).table != avant
     html = generer_html(donnees, ctx.sortie / "departement_77.html", GABARIT_77)
+    ctx.donnees_77 = donnees  # pour l'image de la R3 et de la montée en D1 (page_r3), sans rien relire
     # Sauvegarde de la phase (06/12/2026) : toutes les poules du 77 et leurs feuilles de match, gardée en ligne
     from . import sauvegarde
     sauvegardes = sauvegarde.sauvegarder(client, donnees, ctx.sortie, ctx.aujourdhui)
     # Onglet « Phase 2 » : images pour téléphone de la pré-régionale et des montées et descentes (06/12/2026)
     return [html, *faire_images("image_preregionale", donnees, dossier=ctx.images),
             *faire_images("image_montees", donnees, dossier=ctx.images), *sauvegardes], departement.resume(donnees)
+
+
+def page_r3(client, club, ctx, relire=True):
+    """R3 : descentes des équipes du 77 et montée de Vaires 4 en D1 (12/12/2026, suivi_r3.py). relire : seulement les
+    poules de R3 avec un club du 77 et celles de D2 (choix « R3 » : rapide) ; sinon les données de la page Clubs du 77
+    faite juste avant. Une erreur de calcul ne bloque jamais la mise à jour : l'image de la fois précédente reste."""
+    print("=== R3 : descentes des équipes du 77 et montée en D1" + (" (seulement ces poules)" if relire else ""), flush=True)
+    try:
+        if relire:
+            donnees = suivi_r3.recuperer(client, club, ctx.aujourdhui)
+        elif getattr(ctx, "donnees_77", None):
+            d = ctx.donnees_77
+            donnees = suivi_r3.analyser(d["poules"], suivi_r3.nombre_de_poules(d["poules"]), d.get("genere_le"),
+                                        d.get("saison"), d.get("phase"))
+        else:
+            return [], "PAGE NON GÉNÉRÉE (page Clubs du 77 non faite)"
+    except ErreurReseau:
+        raise
+    except Exception as e:  # noqa: BLE001
+        print(f"::warning::R3 et montée en D1 : {type(e).__name__} : {e}", flush=True)
+        return [], f"PAGE NON GÉNÉRÉE ({type(e).__name__} : {e})"
+    print(suivi_r3.texte(donnees), flush=True)
+    return faire_images("image_r3", donnees, dossier=ctx.images), suivi_r3.resume(donnees)
 
 
 def generer_pages(client, club, ctx, a_faire):
@@ -365,7 +389,7 @@ def ecrire_bilan(ctx, debut, bilans):
     }, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
-CHOIX_EN_LIGNE = ("resultats", "effectif", "virtuel", "adversaires", "indivs", "departement")  # ceux du workflow
+CHOIX_EN_LIGNE = ("resultats", "effectif", "virtuel", "adversaires", "indivs", "departement", "r3")  # ceux du workflow
 
 
 def choix_en_ligne(args):
@@ -389,6 +413,8 @@ def main():
                         help="individuels : poules des joueurs de Vaires et forme de leurs adversaires (mot de passe du club)")
     parser.add_argument("--departement", action="store_true",
                         help="clubs du 77 : joueurs (sexe, catégories, points) et équipes engagées de chaque club")
+    parser.add_argument("--r3", action="store_true",
+                        help="R3 : descentes des équipes du 77 et montée de Vaires 4 en D1 (relit seulement ces poules : rapide)")
     parser.add_argument("--virtuels-77", choices=list(departement.PERIMETRES), default="tous",
                         help="clubs du 77 : joueurs dont les parties sont relues (mise à jour en ligne ; une fois par "
                              "semaine au plus ; défaut : tous ; les autres gardent leur dernière lecture)")
@@ -428,10 +454,12 @@ def main():
         if args.indivs:
             a_faire.append(("individuels", page_indivs))
         if args.adversaires or not (args.resultats or args.rencontres or args.effectif or args.virtuel or args.indivs
-                                    or args.departement):
+                                    or args.departement or args.r3):
             a_faire.append(("adversaires", lambda c, club, ctx: page_adversaires(c, club, ctx, args.tous_les_historiques)))
         if args.departement:  # en dernier : la lecture des parties des jeunes (API FFTT) ne retarde ni ne gêne les autres pages
             a_faire.append(("clubs du 77", lambda c, club, ctx: page_departement(c, club, ctx, args.virtuels_77)))
+        if args.departement or args.r3:  # avec la page Clubs du 77 : ses données, sans rien relire
+            a_faire.append(("R3 et montée en D1", lambda c, club, ctx: page_r3(c, club, ctx, relire=not args.departement)))
         ctx = Contexte()
         pages, bilans = generer_pages(client, args.club, ctx, a_faire)
         if args.virtuel and args.departement and getattr(ctx, "references_changees", False):

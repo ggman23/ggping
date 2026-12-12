@@ -381,6 +381,37 @@ def force_des_equipes(equipes, joueurs):
     return res
 
 
+def lignes_des_poules(poules, devenirs, resultats_poules, numero_club, par_club):
+    """Poules de la page (classement de chaque équipe, du 77 ou non : rang, points, joues, points-parties, devenir,
+    prochain match ; résultats des rencontres jouées). poules : celles de equipes_et_poules ; devenirs et
+    resultats_poules : montees.analyser ; par_club : {numéro: club de la page (ses équipes et leur force)}, les clubs du
+    77 (une équipe d'un club absent n'est pas du 77). Sert aussi au suivi de la R3 (suivi_r3.py), sans les forces."""
+    poules_sortie = []
+    for p in poules:
+        if not p["id"]:
+            continue
+        lignes = []
+        for e in p["equipes"]:
+            club = par_club.get(e["club"])
+            force = next((x for x in (club or {}).get("equipes", []) if x["nom"] == e["nom"] and x["feminin"] == p["feminin"]),
+                         {}) if club else {}
+            # Classement de la poule pour toutes ses équipes, du 77 ou non (06/12/2026 : savoir combien d'équipes du 77
+            # descendent de R3, qui finira 7e ou 8e...) : rang, points, joues, points-parties, devenir, prochain match
+            lignes.append({"nom": e["nom"], "club": e["club"], "force": force.get("force"), "nb": force.get("nb", 0),
+                           "vaires": e["club"] == numero_club, "dans_le_77": club is not None,
+                           **devenirs.get((p["id"], e["nom"]), {})})
+        # Équipes du classement de la poule qu'aucune rencontre lue pour les clubs du 77 ne nomme (06/12/2026 : il en
+        # manquait une en R3) : ajoutées avec leur classement
+        vues = {e["nom"] for e in p["equipes"]}
+        lignes += [{"nom": nom, "club": None, "force": None, "nb": 0, "vaires": False, "dans_le_77": False, **v}
+                   for (pid, nom), v in sorted(devenirs.items(), key=lambda x: x[0][1]) if pid == p["id"] and nom not in vues]
+        lignes.sort(key=lambda x: (x["force"] is None, -(x["force"] or 0), x["nom"]))
+        poules_sortie.append({"id": p["id"], "division": p["division"], "niveau": p["niveau"], "feminin": p["feminin"],
+                              "nom": p["nom"], "equipes": lignes, "resultats": resultats_poules.get(p["id"], [])})
+    poules_sortie.sort(key=lambda p: (p["feminin"], rang_niveau(p["niveau"]), p["division"], str(p["nom"]), str(p["id"])))
+    return poules_sortie
+
+
 def recuperer_departement(client, numero_club="08770250", aujourdhui=None, dossier_import=None, virtuels=None,
                           perimetre="tous"):
     """virtuels : calculer les points virtuels ; par défaut, seulement dans la mise à jour en ligne
@@ -461,30 +492,7 @@ def recuperer_departement(client, numero_club="08770250", aujourdhui=None, dossi
                         + ([virt[j["licence"]]] if j.get("licence") in virt else [])
                         for j in joueurs] if joueurs is not None else None,
         })
-    poules_sortie = []
-    for p in poules.values():
-        if not p["id"]:
-            continue
-        par_club = {c["numero"]: c for c in sortie}
-        lignes = []
-        for e in p["equipes"]:
-            club = par_club.get(e["club"])
-            force = next((x for x in (club or {}).get("equipes", []) if x["nom"] == e["nom"] and x["feminin"] == p["feminin"]),
-                         {}) if club else {}
-            # Classement de la poule pour toutes ses équipes, du 77 ou non (06/12/2026 : savoir combien d'équipes du 77
-            # descendent de R3, qui finira 7e ou 8e...) : rang, points, joues, points-parties, devenir, prochain match
-            lignes.append({"nom": e["nom"], "club": e["club"], "force": force.get("force"), "nb": force.get("nb", 0),
-                           "vaires": e["club"] == numero_club, "dans_le_77": club is not None,
-                           **devenirs.get((p["id"], e["nom"]), {})})
-        # Équipes du classement de la poule qu'aucune rencontre lue pour les clubs du 77 ne nomme (06/12/2026 : il en
-        # manquait une en R3) : ajoutées avec leur classement
-        vues = {e["nom"] for e in p["equipes"]}
-        lignes += [{"nom": nom, "club": None, "force": None, "nb": 0, "vaires": False, "dans_le_77": False, **v}
-                   for (pid, nom), v in sorted(devenirs.items(), key=lambda x: x[0][1]) if pid == p["id"] and nom not in vues]
-        lignes.sort(key=lambda x: (x["force"] is None, -(x["force"] or 0), x["nom"]))
-        poules_sortie.append({"id": p["id"], "division": p["division"], "niveau": p["niveau"], "feminin": p["feminin"],
-                              "nom": p["nom"], "equipes": lignes, "resultats": resultats_poules.get(p["id"], [])})
-    poules_sortie.sort(key=lambda p: (p["feminin"], rang_niveau(p["niveau"]), p["division"], str(p["nom"]), str(p["id"])))
+    poules_sortie = lignes_des_poules(poules.values(), devenirs, resultats_poules, numero_club, {c["numero"]: c for c in sortie})
     return {"genere_le": datetime.now().isoformat(timespec="minutes"), "saison": saison, "phase": phase,
             "departement": DEPARTEMENT, "club": numero_club, "clubs": sortie, "poules": poules_sortie,
             "categories": CATEGORIES, "ordre_niveaux": ORDRE_NIVEAUX, "joueurs_par_equipe": JOUEURS_PAR_EQUIPE,

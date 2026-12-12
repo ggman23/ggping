@@ -43,7 +43,8 @@ GABARIT = Path(__file__).with_name("gabarit_journal.html")
 VERSION = 1
 CLUB = "08770250"
 TYPES = {"tout": "Tout", "resultats": "Résultats", "effectif": "Effectif", "virtuel": "Classement virtuel",
-         "adversaires": "Adversaires", "indivs": "Individuels", "departement": "Clubs du 77", "publication": "Publication seule"}
+         "adversaires": "Adversaires", "indivs": "Individuels", "departement": "Clubs du 77", "r3": "R3 et montée de Vaires 4",
+         "publication": "Publication seule"}
 DECLENCHEMENTS = {"schedule": "automatique du lundi", "workflow_dispatch": "lancée à la main (téléphone, PC ou GitHub)",
                   "push": "après un envoi de code"}
 CHAMPIONNATS = {"france": "France", "paris": "Paris", "jeunes": "Jeunes"}

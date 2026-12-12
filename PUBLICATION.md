@@ -106,7 +106,12 @@ suffit.
 
 Sans jeton, on peut toujours lancer depuis l'appli ou le site GitHub : *Actions* → *Mise à jour
 du site* → *Run workflow* (choix des pages : tout, résultats, effectif, virtuel, adversaires,
-individuels, clubs du 77, publication).
+individuels, clubs du 77, r3, publication).
+
+**« R3 et montée de Vaires 4 »** (`r3` dans *Run workflow*, 12/12/2026) : seules les poules de R3 messieurs où joue un
+club du 77 et celles de D2 messieurs sont relues (une vingtaine de poules, sans les joueurs ni les points virtuels) ;
+3 à 4 minutes en tout, dont l'essentiel pour la publication. Le verdict s'affiche dans le bilan de la mise à jour, sur
+l'accueil, et dans l'image « R3 : descentes du 77 et montée de Vaires 4 » (voir « Clubs du 77 » plus bas).
 
 Une page non choisie lors d'une mise à jour reste celle de la mise à jour précédente (sa date
 est affichée sur l'accueil).
@@ -1385,6 +1390,34 @@ les équipes féminines.
 - **Images** (`images.image_montees`, groupe « pré-régionale », titre « Phase 2 : pré-régionale, montées et
   descentes ») : `montees_77.png` (tous les clubs, les 21 équipes de Lognes tiennent sur la largeur d'un téléphone)
   et `montees_77_femmes.png`.
+
+### R3 : descentes du 77 et montée de Vaires 4 (12/12/2026)
+
+Demande : « une rubrique dans le menu pour que cela mette à jour que les poules des 3 R3 qui nous intéressent pour
+Vaires 4, ainsi la mise à jour sera plus rapide ». Vaires 4, 2e de D2, ne monte en D1 que s'il reste une place pour les
+meilleurs 2es, et cela dépend du nombre d'équipes du 77 qui descendent de R3.
+
+- **Choix « R3 et montée de Vaires 4 »** du menu de mise à jour (`python -m ttvaires --r3`, `suivi_r3.recuperer`) :
+  clubs et poules du 77 repris du cache de la page Clubs du 77 (gardés une semaine), puis seulement les classements
+  des poules de R3 messieurs avec un club du 77 et des poules de D2 messieurs (`montees.analyser(..., seulement=...)`).
+  « Clubs du 77 » et « Tout » refont la même image avec leurs propres données, sans rien relire de plus.
+- **Règle** (`suivi_r3.places_en_plus`) : le comité 77 envoie 4 équipes de PR en R3 et chaque division garde sa
+  taille. Avec m descentes du 77 de R3 (7e et 8e de chaque poule), la D2 a (poules de D1 + 4 − m) montées : avec 6
+  poules de D1 et 6 de D2, 4 − m meilleurs 2es montent (points, puis quotient des points-parties), aucun dès 4.
+  Réserve affichée : selon les descentes de N3 en PN, la ligue peut maintenir jusqu'à 4 des meilleurs 7es de R3 (3
+  descentes au plus) ou faire descendre des 6es (5 ou plus), ce qui n'est connu qu'en fin de phase.
+- **Équipes du 77 en R3** : « descend », « en jeu » ou « sauvée ». Quand il reste au plus 8 rencontres dans la poule,
+  toutes les fins possibles sont essayées (victoire, nul ou défaite de chacune) ; les égalités sont départagées par
+  les rencontres entre les équipes à égalité (points, puis quotient des points-parties) ; une égalité qui dépendrait
+  du score exact d'une rencontre à venir, ou des manches, est « à départager ». Pour une équipe en jeu, ce qu'il lui
+  faut selon sa dernière rencontre (victoire, nul, défaite : « sauvée », « descend », ou la rencontre d'une autre
+  équipe qui décide). Une poule terminée garde son classement calculé (départage complet).
+- **Verdict** pour l'équipe de Vaires 1re ou 2e de D2 : monte, ne monte pas, ou en attente (« elle monte si le 77 n'a
+  pas plus de 3 descentes de R3 ; il faut que … se sauvent »). Une ligne dans le bilan de la mise à jour (accueil,
+  journal /log/), le détail dans le journal du workflow (étape « Récupération des données »).
+- **Image** `r3_montee_d1.png` (`images.image_r3`, groupe « pré-régionale ») : le verdict, les équipes du 77 en R3,
+  le classement des poules encore en jeu (rencontres sans résultat, derniers résultats saisis, ce qu'il faut à chaque
+  équipe du 77), le classement des 2es de D2 avec, pour chacun, le nombre de descentes de R3 qu'il peut supporter.
 
 ### Sauvegarde de chaque phase des clubs du 77 (06/12/2026)
 

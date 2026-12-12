@@ -153,16 +153,19 @@ def resultats(rencontres, detail):
     return res
 
 
-def analyser(client, poules, rang_niveau, aujourdhui=None, resultats_poules=None):
+def analyser(client, poules, rang_niveau, aujourdhui=None, resultats_poules=None, seulement=None):
     """Devenir de chaque équipe des poules du 77 : {(id de poule, nom de l'équipe): {"devenir", "rang", "points", "joues"}}.
     poules : celles de departement.equipes_et_poules ; rang_niveau : rang d'une division (0 la plus haute). La division
     la plus basse (masculine ou féminine) n'a pas de descente. resultats_poules : dictionnaire rempli avec les résultats
-    des rencontres jouées de chaque poule ({id de poule: resultats(...)})."""
+    des rencontres jouées de chaque poule ({id de poule: resultats(...)}). seulement : identifiants des seules poules à
+    lire (suivi de la R3, suivi_r3.py) ; la division la plus basse reste celle de toutes les poules."""
     poules = [p for p in (poules.values() if isinstance(poules, dict) else poules) if p.get("id")]
-    if not poules:
-        return {}
     plus_basse = {f: max((rang_niveau(p["niveau"]) for p in poules if p.get("feminin") == f and p.get("niveau")), default=None)
                   for f in (False, True)}
+    if seulement is not None:
+        poules = [p for p in poules if p["id"] in seulement]
+    if not poules:
+        return {}
     aujourdhui = aujourdhui or date.today()
     cl, rencontres, detail = classements(client, poules, aujourdhui)
     res = {}

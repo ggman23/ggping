@@ -157,7 +157,7 @@ def test_choix_publication_seule_dans_le_workflow_et_l_accueil():
 
     racine = Path(publier.__file__).resolve().parent.parent
     workflow = (racine / ".github" / "workflows" / "mise-a-jour.yml").read_text(encoding="utf-8")
-    assert "departement, publication]" in workflow and "python -m ttvaires.publier --republier" in workflow
+    assert "departement, r3, publication]" in workflow and "python -m ttvaires.publier --republier" in workflow
     # rien n'est relu ni archivé : ces deux étapes sont sautées
     for etape in ("Récupération des données", "Archives des journées passées"):
         assert f"- name: {etape}\n        if: ${{{{ inputs.pages != 'publication' }}}}" in workflow

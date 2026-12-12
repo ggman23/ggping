@@ -1615,6 +1615,103 @@ def image_montees(donnees, dossier):
 
 
 # ---------------------------------------------------------------------------
+# R3 : descentes du 77 et montée de Vaires 4 en D1 (12/12/2026, suivi_r3.py)
+# ---------------------------------------------------------------------------
+
+STATUTS_R3 = {"descend": ("Descend en PR", "#e03131", "#ffffff"), "en_jeu": ("En jeu", "#ffa94d", "#4a2500"),
+              "sauvee": ("Sauvée", "#ffe066", "#4a3b00"), "monte": ("Monte en R2", "#1e9e4a", "#ffffff")}
+VERDICTS_R3 = {"monte": ("#1e9e4a", "#ffffff"), "non": ("#e03131", "#ffffff"), "attente": ("#ffa94d", "#2b1600")}
+
+
+def _encadre(r, texte, fond, couleur, taille=22):
+    """Paragraphe sur fond de couleur, toute la largeur (verdict)."""
+    lignes = couper(texte, r.largeur - 4 * MARGE, taille, True)
+    h = 24 + len(lignes) * (taille + 8)
+
+    def dessiner(d, img, y):
+        d.rounded_rectangle([MARGE * S, (y + 6) * S, (r.largeur - MARGE) * S, (y + h - 4) * S], radius=10 * S, fill=fond)
+        for i, ligne in enumerate(lignes):
+            d.text((2 * MARGE * S, (y + 16 + i * (taille + 8)) * S), ligne, font=police(taille, True), fill=couleur)
+    r.elements.append((h, dessiner))
+
+
+def image_r3(donnees, dossier):
+    """r3_montee_d1.png : verdict pour l'équipe de Vaires 1re ou 2e de D2, équipes du 77 en R3 (descend, en jeu, sauvée),
+    poules de R3 encore en jeu (classement, rencontres qui restent, ce qu'il faut à chaque équipe), classement des 2es."""
+    from .suivi_r3 import court, rang_texte
+    _nettoyer(dossier, "r3_")
+    if not donnees.get("r3"):
+        return []
+    largeur = LARGEUR - 2 * MARGE
+    r = Rendu()
+    noms = ", ".join(v["equipe"] for v in donnees["verdicts"])
+    titre = "R3 : descentes du 77" + (f" et montée de {noms}" if noms else "")
+    r.titre(titre, f"Phase {donnees['phase']} {donnees['saison']} · {_genere(donnees)} · en R3, le 7e et le 8e descendent en PR")
+    for v in donnees["verdicts"]:
+        fond, couleur = VERDICTS_R3[v["etat"]]
+        _encadre(r, v["texte"], fond, couleur)
+
+    sures, jeu = donnees["sures"], donnees["en_jeu"]
+    r.section("Équipes du 77 en R3", f"{len(sures)} descente{'s' if len(sures) > 1 else ''} sûre{'s' if len(sures) > 1 else ''}, "
+                                    f"{len(jeu)} en jeu")
+    cols = colonnes_egales([Col("Poule", 84), Col("Équipe", None, "g"), Col("Rang", 80), Col("Pts", 70), Col("J", 56),
+                            Col("Devenir", 230)], largeur)
+    lignes = []
+    for p in donnees["r3"]:
+        for e in p["equipes"]:
+            if e["statut"]:
+                lib, fond, couleur = STATUTS_R3[e["statut"]]
+                lignes.append((e["statut"] != "en_jeu", [C(p["nom"]), C(e["court"], gras=True, align="g"), C(rang_texte(e["rang"])),
+                                                         C(e["points"]), C(e["joues"]), C(lib, fond, couleur, True)]))
+    r.tableau(cols, [x for _, x in sorted(lignes, key=lambda x: x[0])])
+
+    cols = colonnes_egales([Col("#", 56), Col("Équipe", None, "g"), Col("Pts", 70), Col("J", 56), Col("PG-PP", 116),
+                            Col("Devenir", 200)], largeur)
+    for p in donnees["r3"]:
+        if not p["en_jeu"]:
+            continue
+        reste = p.get("restes") or []
+        r.espace(6)
+        r.section(f"R3 · poule {p['nom']}", f"{len(reste)} rencontre{'s' if len(reste) > 1 else ''} sans résultat" if reste else None)
+        r.tableau(cols, [[C(rang_texte(e["rang"])), C(e["court"], gras=e["dans_le_77"], align="g"), C(e["points"]), C(e["joues"]),
+                          C(f"{e['pg']}-{e['pp']}" if e.get("pg") is not None else "—"),
+                          C(STATUTS_R3[e["statut"]][0], *STATUTS_R3[e["statut"]][1:], True) if e["statut"] else C("")]
+                         for e in p["equipes"]])
+        if reste:
+            r.texte("Sans résultat : " + " · ".join(f"{court(x['dom'])} – {court(x['ext'])}" for x in reste), 18, NOIR)
+        if p.get("derniers"):
+            jour = date.fromisoformat(p["date_derniers"]).strftime("%d/%m") if p.get("date_derniers") else ""
+            r.texte(f"Résultats du {jour} : " + " · ".join(f"{court(x['dom'])} {x['score'][0]}-{x['score'][1]} {court(x['ext'])}"
+                                                         for x in p["derniers"]), 17)
+        for e in p["equipes"]:
+            if e["conditions"]:
+                r.texte(f"{e['court']} : " + " · ".join(f"{mot} : {phrase}" for mot, phrase in e["conditions"]), 19, NOIR, True)
+
+    if donnees["deuxiemes"]:
+        r.espace(6)
+        r.section("Classement des 2es de D2", "points, puis quotient des points-parties")
+        cols = colonnes_egales([Col("#", 56), Col("Équipe", None, "g"), Col("Poule", 84), Col("Pts", 70), Col("PG-PP", 116),
+                                Col("Quot.", 90), Col("Monte si le 77\na au plus", 200)], largeur)
+        def seuil(x):
+            if x["seuil"] < 0:
+                return C("ne monte pas", NEG_FOND, NEG_TEXTE)
+            return C(f"{x['seuil']} descente{'s' if x['seuil'] > 1 else ''}" if x["seuil"] else "aucune descente",
+                     POS_FOND if x["seuil"] >= len(sures) else None, POS_TEXTE if x["seuil"] >= len(sures) else None)
+        r.tableau(cols, [[C(x["place"]), C(x["court"], gras=x["vaires"], align="g"), C(x["poule"]), C(x["points"]),
+                          C(f"{x['pg']}-{x['pp']}"), C(fmt(x["pg"] / x["pp"], 3) if x.get("pp") else "—"), seuil(x)]
+                         for x in donnees["deuxiemes"]])
+
+    nb = donnees.get("nb_poules") or {}
+    r.pied(f"Pourquoi : le comité 77 envoie 4 équipes de PR en R3 et garde la même taille à chaque division ({nb.get('PR', '?')} poules "
+           f"de PR, {nb.get('D1', '?')} de D1, {nb.get('D2', '?')} de D2). Chaque descente du 77 de R3 prend une place en D1 : le 1er "
+           f"de chaque poule de D2 monte, et les meilleurs 2es seulement s'il reste des places (4 − descentes : aucune dès 4). "
+           "Les fins de poule possibles sont toutes essayées (victoire, nul ou défaite), égalités départagées par les rencontres "
+           "entre les équipes à égalité ; « à départager » : il faudrait le score exact d'une rencontre ou les manches. Réserve : selon les descentes de N3 en PN, "
+           "la ligue peut maintenir des 7es de R3 (si 3 descentes au plus) ou faire descendre des 6es (si 5 ou plus) : connu en fin de phase.")
+    return [(_enregistrer(r.image(), dossier, "r3_montee_d1.png"), titre)]
+
+
+# ---------------------------------------------------------------------------
 # Doubles (12/12/2026) : meilleures paires, meilleurs joueurs de double, bilan de chaque équipe (doubles.py)
 # ---------------------------------------------------------------------------
 

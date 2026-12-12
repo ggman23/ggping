@@ -13,7 +13,7 @@ on:
       pages:
         description: "Pages à mettre à jour (publication : rien n'est relu, le site est republié avec les documents ajoutés à l'espace club)"
         type: choice
-        options: [tout, resultats, effectif, virtuel, adversaires, indivs, departement, publication]
+        options: [tout, resultats, effectif, virtuel, adversaires, indivs, departement, r3, publication]
         default: tout
       joueurs_77:
         description: "Clubs du 77 : joueurs dont les points virtuels sont relus (les autres gardent leur dernière lecture)"
@@ -111,7 +111,8 @@ jobs:
         run: |
           case "$CHOIX" in
             tout) ARGS="--resultats --effectif --virtuel --adversaires --indivs --departement" ;;
-            resultats|effectif|virtuel|adversaires|indivs|departement) ARGS="--$CHOIX" ;;
+            # r3 : poules de R3 avec un club du 77 et de D2 seulement (descentes du 77, montée de Vaires 4 en D1)
+            resultats|effectif|virtuel|adversaires|indivs|departement|r3) ARGS="--$CHOIX" ;;
             *) echo "::error::Choix inconnu : $CHOIX"; exit 1 ;;
           esac
           # pingpocket.fr refuse les serveurs de GitHub : on utilise ses pages envoyées par le PC
