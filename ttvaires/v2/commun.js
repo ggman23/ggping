@@ -223,7 +223,7 @@ const V2 = (() => {
              ["tournois", "Tournois", "tournois/"]],
     equipes: [["vaires", "Équipes de Vaires", "equipes/"], ["clubs", "Clubs du 77", "77/"], ["prereg", "Pré-régionale", "77/#preregionale"],
               ["montees", "Montées", "77/#montees"]],
-    joueurs: [["vaires", "Joueurs de Vaires", "joueurs/"], ["doubles", "Doubles", "doubles/"], ["77", "Tous les joueurs du 77", "77/#joueurs"]],
+    joueurs: [["vaires", "Joueurs de Vaires", "joueurs/"], ["doubles", "Doubles et points", "doubles/"], ["77", "Tous les joueurs du 77", "77/#joueurs"]],
   };
   const sousNav = (rubrique, actif) => `<nav class="segments sous" aria-label="Sous-rubriques">${SOUS[rubrique].map(([c, n, l]) =>
     `<a href="${RACINE}${l}" class="${c === actif ? "actif" : ""}"${c === actif ? ' aria-current="page"' : ""}>${esc(n)}</a>`).join("")}</nav>`;

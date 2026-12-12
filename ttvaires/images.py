@@ -1690,6 +1690,24 @@ def images_doubles(donnees, dossier):
                f"{MIN_JOUEUR}. Part. : partenaires différents. Meilleur partenaire : celui avec qui il a gagné le plus de doubles.")
         sorties.append((_enregistrer(r.image(), dossier, "doubles_joueurs.png"), "Doubles · meilleurs joueurs"))
 
+    # Points pour le club (12/12/2026) : victoires en simple + victoires en double ; égalité : pourcentage de victoires
+    pts = st.get("points") or []
+    if pts:
+        r = Rendu()
+        nb_s = len(donnees.get("simples") or [])
+        r.titre("Points pour le club", f"Saison {donnees['saison']} · {champs} · un point par partie gagnée, simple ou double · "
+                                       f"{nb_s} simples et {t['j']} doubles · {_genere(donnees)}")
+        cols = colonnes_egales([Col("#", 50), Col("Joueur", None, "g"), Col("Équipe", 120), Col("Points", 96), Col("Simples", 104),
+                                Col("Doubles", 104), Col("Matchs", 90), Col("%V", 96)], LARGEUR - 2 * MARGE)
+        lignes = [[C(x["rang"]), C(noms.get(x["licence"], "?"), gras=True, align="g"), C(", ".join(court(c) for c in x["equipes"][:2])),
+                   C(x["points"], gras=True), C(f"{x['simples'][0]}-{x['simples'][1]}"), C(f"{x['doubles'][0]}-{x['doubles'][1]}"),
+                   C(x["j"]), _pct_cellule(x["pct"])] for x in pts]
+        r.tableau(cols, lignes)
+        r.pied("Points : victoires en simple + victoires en double (V-D : victoires-défaites). À égalité de points, le "
+               "pourcentage de victoires (victoires ÷ matchs joués) départage ; même rang si les deux sont égaux. Une victoire "
+               "contre un adversaire absent compte : le point est pour le club.")
+        sorties.append((_enregistrer(r.image(), dossier, "doubles_points_club.png"), "Points pour le club"))
+
     # Équipes
     r = Rendu()
     r.titre("Doubles · bilan de chaque équipe", sous)

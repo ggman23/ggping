@@ -23,8 +23,15 @@ Statistiques (les mêmes dans la page, qui les refait selon les filtres choisis,
 - perf : double gagné contre une paire qui a plus de points (somme des points des deux joueurs, ceux de la feuille) ;
   belle : double joué en 5 manches.
 Un double gagné ou perdu par forfait (ou incomplet) est dans la liste mais pas dans les statistiques.
+
+Points pour le club (12/12/2026) : « un classement de points gagnés par un joueur pour le club, en additionnant toutes
+les victoires en simple et en double (par exemple 21 victoires en simple + 7 en double = 28 points) ; pour départager
+les égalités, le pourcentage de victoires selon le nombre de matchs joués ». Un point par partie gagnée, simple ou double
+(une victoire contre un adversaire absent compte : le point est pour le club) ; à égalité de points, le pourcentage de
+victoires (victoires ÷ matchs joués) ; à égalité des deux, même rang.
 """
 
+import math
 import re
 from collections import Counter, defaultdict
 from datetime import date, datetime
@@ -54,11 +61,24 @@ def _phase(jour):
     return fftt.phase_et_saison(date.fromisoformat(jour))[0]
 
 
+def _retenir(joueurs, j, jour):
+    connu = joueurs.get(j["licence"])
+    if not connu or jour >= connu["date"]:
+        joueurs[j["licence"]] = {"nom": j.get("nom") or "", "prenom": j.get("prenom") or "", "points": j.get("points"), "date": jour}
+
+
 def extraire(donnees, championnat):
-    """(doubles, joueurs) des feuilles de match d'un championnat (resultats.recuperer_rencontres). Joueurs de Vaires :
-    {licence: {nom, prenom, points}} (les points de leur feuille la plus récente)."""
-    doubles, joueurs = [], {}
+    """(doubles, joueurs, simples) des feuilles de match d'un championnat (resultats.recuperer_rencontres). Joueurs de
+    Vaires : {licence: {nom, prenom, points}} (les points de leur feuille la plus récente). Simples : une ligne par
+    partie de simple d'un joueur de Vaires au résultat connu (points pour le club)."""
+    doubles, joueurs, simples = [], {}, []
     for r in (donnees or {}).get("rencontres") or []:
+        for i, p in enumerate(r.get("parties") or []):
+            if p.get("double") or len(p.get("nous") or []) != 1 or not p["nous"][0].get("licence") or p.get("gagne") is None:
+                continue
+            _retenir(joueurs, p["nous"][0], r["date"])
+            simples.append({"ch": championnat, "phase": _phase(r["date"]), "date": r["date"], "cle": f"{championnat}:{r['equipe']}",
+                            "feminine": bool(r.get("feminine")), "i": i, "lic": p["nous"][0]["licence"], "gagne": bool(p["gagne"])})
         ds = [p for p in r.get("parties") or [] if p.get("double")]
         if not ds:
             continue
@@ -66,10 +86,7 @@ def extraire(donnees, championnat):
         for n, p in enumerate(ds, 1):
             nous = sorted((j for j in p.get("nous") or [] if j.get("licence")), key=lambda j: (-(j.get("points") or 0), j["licence"]))
             for j in nous:
-                connu = joueurs.get(j["licence"])
-                if not connu or r["date"] >= connu["date"]:
-                    joueurs[j["licence"]] = {"nom": j.get("nom") or "", "prenom": j.get("prenom") or "", "points": j.get("points"),
-                                             "date": r["date"]}
+                _retenir(joueurs, j, r["date"])
             doubles.append({
                 "ch": championnat, "phase": _phase(r["date"]), "date": r["date"], "journee": r.get("journee"),
                 "equipe": r["equipe"], "cle": f"{championnat}:{r['equipe']}", "feminine": bool(r.get("feminine")),
@@ -81,7 +98,7 @@ def extraire(donnees, championnat):
                 "forfait": bool(p.get("forfait")) or len(nous) != 2 or len(p.get("eux") or []) != 2,
                 "rencontre": r.get("score"), "bilan": bilan,
             })
-    return doubles, joueurs
+    return doubles, joueurs, simples
 
 
 def joue(d):
@@ -92,6 +109,11 @@ def joue(d):
 def manches(d):
     sets = d.get("sets") or []
     return sum(a > b for a, b in sets), sum(b > a for a, b in sets)
+
+
+def arrondi(x):
+    """Arrondi habituel (12,5 → 13), comme Math.round de la page ; round() de Python arrondit au pair (12,5 → 12)."""
+    return math.floor(x + 0.5)
 
 
 def _cumul():
@@ -116,8 +138,8 @@ def _ajouter(s, d):
 
 def _fin(s):
     s["d"] = s["j"] - s["v"]
-    s["pct"] = round(100 * s["v"] / s["j"]) if s["j"] else None
-    s["adv"] = round(s["adv"] / s["j"]) if s["j"] else None
+    s["pct"] = arrondi(100 * s["v"] / s["j"]) if s["j"] else None
+    s["adv"] = arrondi(s["adv"] / s["j"]) if s["j"] else None
     return s
 
 
@@ -126,8 +148,39 @@ def _ordre(minimum):
                       -(s["manches"][0] - s["manches"][1]), -(s["points"][0] - s["points"][1]), -s["j"])
 
 
-def statistiques(doubles):
-    """Paires, joueurs et équipes (voir plus haut) pour ces doubles."""
+def points_club(doubles, simples):
+    """Classement des points pour le club (voir plus haut) : [{licence, rang, points, simples [v, d], doubles [v, d],
+    j, pct, equipes}], du premier au dernier. Doubles : tous ceux au résultat connu (un double gagné contre une paire
+    incomplète rapporte aussi le point)."""
+    res = {}
+    def ligne(lic):
+        return res.setdefault(lic, {"licence": lic, "simples": [0, 0], "doubles": [0, 0], "equipes": Counter()})
+    for s in simples:
+        x = ligne(s["lic"])
+        x["simples"][0 if s["gagne"] else 1] += 1
+        x["equipes"][s["cle"]] += 1
+    for d in doubles:
+        if d.get("gagne") is None:
+            continue
+        for lic in d["nous"]:
+            x = ligne(lic)
+            x["doubles"][0 if d["gagne"] else 1] += 1
+            x["equipes"][d["cle"]] += 1
+    for x in res.values():
+        x["points"] = x["simples"][0] + x["doubles"][0]
+        x["j"] = sum(x["simples"]) + sum(x["doubles"])
+        x["pct"] = arrondi(100 * x["points"] / x["j"]) if x["j"] else None
+        x["equipes"] = [c for c, _ in x["equipes"].most_common()]
+    liste = sorted(res.values(), key=lambda x: (-x["points"], -(x["points"] / x["j"] if x["j"] else 0), -x["j"], x["licence"]))
+    for i, x in enumerate(liste):
+        avant = liste[i - 1] if i else None
+        egal = avant and avant["points"] == x["points"] and avant["points"] * x["j"] == x["points"] * avant["j"]
+        x["rang"] = avant["rang"] if egal else i + 1
+    return liste
+
+
+def statistiques(doubles, simples=()):
+    """Paires, joueurs et équipes (voir plus haut) pour ces doubles ; points pour le club avec les simples."""
     jouees = [d for d in doubles if joue(d)]
     paires, joueurs, equipes = {}, {}, {}
     partenaires = defaultdict(Counter)        # licence -> {partenaire: doubles}
@@ -178,7 +231,8 @@ def statistiques(doubles):
     for d in jouees:
         _ajouter(total, d)
     return {"total": _fin(total), "paires": liste_paires,
-            "joueurs": sorted(joueurs.values(), key=_ordre(MIN_JOUEUR)), "equipes": ordre_eq}
+            "joueurs": sorted(joueurs.values(), key=_ordre(MIN_JOUEUR)), "equipes": ordre_eq,
+            "points": points_club(doubles, simples)}
 
 
 def donnees_doubles(sources, aujourdhui=None):
@@ -186,10 +240,11 @@ def donnees_doubles(sources, aujourdhui=None):
     de la saison, jeunes). Doubles triés par date, joueurs de Vaires, statistiques de toute la saison."""
     aujourdhui = aujourdhui or date.today()
     phase, saison = fftt.phase_et_saison(aujourdhui)
-    doubles, joueurs = [], {}
+    doubles, joueurs, simples = [], {}, []
     for ch, d in sources:
-        ds, js = extraire(d, ch)
+        ds, js, ss = extraire(d, ch)
         doubles += ds
+        simples += ss
         for lic, j in js.items():
             if lic not in joueurs or j["date"] >= joueurs[lic]["date"]:
                 joueurs[lic] = j
@@ -200,12 +255,13 @@ def donnees_doubles(sources, aujourdhui=None):
         if k not in vus:
             vus.add(k)
             uniques.append(d)
+    simples_uniques = list({(s["date"], s["cle"], s["i"]): s for s in sorted(simples, key=lambda s: (s["date"], s["cle"], s["i"]))}.values())
     return {"genere_le": datetime.now().isoformat(timespec="minutes"), "saison": saison, "phase": phase,
             "championnats": [ch for ch in CHAMPIONNATS if any(d["ch"] == ch for d in uniques)],
             "min_paire": MIN_PAIRE, "min_joueur": MIN_JOUEUR,
             "libelles": {d["cle"]: [libelle(d["cle"], d["division"]), libelle(d["cle"], d["division"], True)] for d in uniques},
             "joueurs": {lic: {k: v for k, v in j.items() if k != "date"} for lic, j in joueurs.items()},
-            "doubles": uniques, "stats": statistiques(uniques)}
+            "doubles": uniques, "simples": simples_uniques, "stats": statistiques(uniques, simples_uniques)}
 
 
 def resume(donnees):

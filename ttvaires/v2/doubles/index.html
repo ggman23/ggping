@@ -39,7 +39,7 @@ button.lien-d { all: unset; cursor: pointer; text-decoration: underline dotted; 
 const { $, esc } = V2;
 /* Doubles (12/12/2026, miroir de la page « Doubles » du site actuel) : tous les doubles des équipes de Vaires au
    championnat de France (hommes, dames) et des jeunes ; mêmes calculs que doubles.statistiques (Python). */
-let D = null, vue = "paires", ch = "tous", phase = 0, eq = "", ouvert = null;
+let D = null, vue = "points", ch = "tous", phase = 0, eq = "", ouvert = null;
 const nom = (lic) => D.joueurs[lic] ? `${D.joueurs[lic].prenom} ${D.joueurs[lic].nom}`.trim() : "?";
 const court = (c) => (D.libelles[c] || [c, c])[1], long = (c) => (D.libelles[c] || [c, c])[0];
 const dateFr = (d) => d ? `${d.slice(8, 10)}/${d.slice(5, 7)}` : "";
@@ -97,7 +97,7 @@ function stats(ds) {
   return { total: fin(total), paires: Object.values(paires).sort(ordre(D.min_paire)), joueurs: Object.values(joueurs).sort(ordre(D.min_joueur)),
            equipes: Object.values(equipes).sort((a, b) => (a.ch !== "france") - (b.ch !== "france") || a.feminine - b.feminine || num(a) - num(b)) };
 }
-const choisis = () => D.doubles.filter((d) => (ch === "tous" || (ch === "hommes" ? d.ch === "france" && !d.feminine : ch === "dames" ? d.ch === "france" && d.feminine : d.ch === "jeunes"))
+const choisis = (liste = D.doubles) => liste.filter((d) => (ch === "tous" || (ch === "hommes" ? d.ch === "france" && !d.feminine : ch === "dames" ? d.ch === "france" && d.feminine : d.ch === "jeunes"))
   && (!phase || d.phase === phase) && (!eq || d.cle === eq));
 const paireNoms = (ls) => ls.map((l) => (l === V2.moi() ? "★ " : "") + nom(l)).map(esc).join(" / ");
 const paireLignes = (ls) => ls.map((l) => `<span style="display:block">${esc((l === V2.moi() ? "★ " : "") + nom(l))}</span>`).join("");
@@ -150,9 +150,34 @@ function vueEquipes(s) {
       </tbody></table></div>${bil ? `<details style="margin-top:6px"><summary class="petit">Les rencontres selon les doubles</summary><table class="tableau"><tbody>${bil}</tbody></table></details>` : ""}</div>`;
   }).join("") + "</div>";
 }
+/* Points pour le club (12/12/2026) : victoires en simple + victoires en double ; même calcul que doubles.points_club */
+function pointsClub(ds, ss) {
+  const res = {};
+  const ligne = (lic) => res[lic] || (res[lic] = { licence: lic, simples: [0, 0], doubles: [0, 0], equipes: {} });
+  for (const s of ss) { const x = ligne(s.lic); x.simples[s.gagne ? 0 : 1]++; x.equipes[s.cle] = (x.equipes[s.cle] || 0) + 1; }
+  for (const d of ds) {
+    if (d.gagne === null || d.gagne === undefined) continue;
+    for (const lic of d.nous) { const x = ligne(lic); x.doubles[d.gagne ? 0 : 1]++; x.equipes[d.cle] = (x.equipes[d.cle] || 0) + 1; }
+  }
+  const l = Object.values(res).map((x) => { x.points = x.simples[0] + x.doubles[0]; x.j = x.simples[0] + x.simples[1] + x.doubles[0] + x.doubles[1];
+    x.pct = x.j ? Math.round(100 * x.points / x.j) : null; x.equipes = Object.entries(x.equipes).sort((a, b) => b[1] - a[1]).map(([c]) => c); return x; });
+  l.sort((a, b) => b.points - a.points || (b.j ? b.points / b.j : 0) - (a.j ? a.points / a.j : 0) || b.j - a.j || (a.licence < b.licence ? -1 : 1));
+  l.forEach((x, i) => { const p = l[i - 1]; x.rang = p && p.points === x.points && p.points * x.j === x.points * p.j ? p.rang : i + 1; });
+  return l;
+}
+function vuePoints(ds, ss) {
+  const l = pointsClub(ds, ss);
+  if (!l.length) return '<p class="vide">Aucune partie pour ce choix.</p>';
+  return `<div class="carte defile" style="padding:6px 4px"><table class="tableau"><thead><tr><th>#</th><th class="g">Joueur</th><th class="tel-cache">Éq.</th>
+    <th class="n">Pts</th><th class="n">Simples</th><th class="n">Doubles</th><th class="n">%V</th></tr></thead><tbody>${l.map((x) => `<tr class="${x.licence === V2.moi() ? "moi" : ""}">
+      <td>${x.rang}</td><td class="g nom">${esc((x.licence === V2.moi() ? "★ " : "") + nom(x.licence))}<div class="petit">${esc(x.equipes.map(court).join(", "))} · ${x.j} matchs</div></td>
+      <td class="tel-cache">${esc(x.equipes.map(court).join(", "))}</td><td class="n"><b>${x.points}</b></td><td class="n">${x.simples[0]}-${x.simples[1]}</td>
+      <td class="n">${x.doubles[0]}-${x.doubles[1]}</td><td class="n">${pctHtml(x.pct)}</td></tr>`).join("")}</tbody></table></div>
+    <p class="petit">Un point par partie gagnée, simple ou double (victoires-défaites). À égalité de points, le pourcentage de victoires départage ; même rang si les deux sont égaux.</p>`;
+}
 function rendre() {
   const m = $("#contenu"), ds = choisis(), s = stats(ds);
-  V2.titre("Doubles", `Saison ${D.saison} · France${D.championnats.includes("jeunes") ? " et jeunes" : ""}`);
+  V2.titre("Doubles et points", `Saison ${D.saison} · France${D.championnats.includes("jeunes") ? " et jeunes" : ""}`);
   const seg = (n, v) => `<button type="button" data-vue="${v}" class="${v === vue ? "actif" : ""}">${n}</button>`;
   const opt = (v, n, actuel, off) => `<option value="${esc(v)}"${String(v) === String(actuel) ? " selected" : ""}${off ? " disabled" : ""}>${esc(n)}</option>`;
   const cles = [...new Set(D.doubles.map((d) => d.cle))];
@@ -160,8 +185,8 @@ function rendre() {
     <select class="champ" id="f-ch">${opt("tous", "Tous", ch)}${opt("hommes", "France · hommes", ch)}${opt("dames", "France · dames", ch, !D.doubles.some((d) => d.ch === "france" && d.feminine))}${opt("jeunes", "Jeunes", ch, !D.doubles.some((d) => d.ch === "jeunes"))}</select>
     <select class="champ" id="f-ph">${opt(0, "Saison", phase)}${opt(1, "Phase 1", phase)}${opt(2, "Phase 2", phase, !D.doubles.some((d) => d.phase === 2))}</select>
     <select class="champ" id="f-eq">${opt("", "Toutes", eq)}${cles.map((c) => opt(c, long(c) + (c.startsWith("jeunes") ? " · jeunes" : ""), eq)).join("")}</select></div>
-    <div class="segments">${seg("Paires", "paires")}${seg("Joueurs", "joueurs")}${seg("Équipes", "equipes")}${seg("Tous", "liste")}</div>`
-    + (vue === "paires" ? vuePaires(s) : vue === "joueurs" ? vueJoueurs(s) : vue === "equipes" ? vueEquipes(s)
+    <div class="segments">${seg("Points", "points")}${seg("Paires", "paires")}${seg("Joueurs", "joueurs")}${seg("Équipes", "equipes")}${seg("Tous", "liste")}</div>`
+    + (vue === "points" ? vuePoints(ds, choisis(D.simples || [])) : vue === "paires" ? vuePaires(s) : vue === "joueurs" ? vueJoueurs(s) : vue === "equipes" ? vueEquipes(s)
       : ds.length ? `<div class="carte" style="padding:6px 4px">${tableDoubles(ds)}</div>` : '<p class="vide">Aucun double pour ce choix.</p>')
     + `<p class="petit" style="margin-top:12px">Les doubles des feuilles de match. Un double gagné par forfait ou incomplet ne compte pas.
        <a href="../club/#doc/doubles_vaires.html">Page complète (site actuel)</a></p>`;

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Doubles Vaires</title>
+<title>Doubles et points pour le club · Vaires</title>
 <style>
 :root { color-scheme: dark; --fond: #0d0e11; --carte: #16171c; --alt: #1c1d23; --bord: #34363e; --ligne: #22232a;
   --texte: #f1f3f5; --doux: #c4c8ce; --gris: #969ca6; --rouge: #cc1028; --rouge-fonce: #960a1c; --rouge-vif: #ff2e40;
@@ -73,7 +73,7 @@ tr.separateur td { background: #101116; color: var(--gris); font-size: 12.5px; t
 </head>
 <body>
 <header>
-  <h1>Doubles</h1>
+  <h1>Doubles et points</h1>
   <p class="sous-titre" id="sous-titre"></p>
   <p class="quand" id="quand"></p>
 </header>
@@ -84,7 +84,7 @@ tr.separateur td { background: #101116; color: var(--gris); font-size: 12.5px; t
   <label>Équipe <select id="f-eq"><option value="">Toutes</option></select></label>
 </div>
 <nav class="onglets" aria-label="Vues">
-  <button type="button" data-vue="paires">Paires</button><button type="button" data-vue="joueurs">Joueurs</button>
+  <button type="button" data-vue="points">Points pour le club</button><button type="button" data-vue="paires">Paires</button><button type="button" data-vue="joueurs">Joueurs</button>
   <button type="button" data-vue="equipes">Équipes</button><button type="button" data-vue="liste">Tous les doubles</button>
 </nav>
 <main id="contenu"></main>
@@ -94,7 +94,9 @@ tr.separateur td { background: #101116; color: var(--gris); font-size: 12.5px; t
   à la différence de manches et à celle des points. Belle : double joué en 5 manches (gagnées / jouées). Perf : double gagné contre une
   paire qui a plus de points (somme des points des deux joueurs, ceux de la feuille de match). Adv. : points moyens de la paire adverse.
   Double 1 et double 2 : l'ordre de la feuille (les dames et les jeunes n'en jouent qu'un). Un double gagné par forfait ou incomplet
-  est dans la liste mais ne compte pas.</p>
+  est dans la liste mais ne compte pas. Points pour le club : un point par partie gagnée, simple ou double (une victoire contre un
+  adversaire absent compte : le point est pour le club) ; à égalité de points, le pourcentage de victoires (victoires ÷ matchs
+  joués) départage ; même rang si les deux sont égaux.</p>
 <script id="donnees" type="application/json">__DONNEES_JSON__</script>
 <script>
 "use strict";
@@ -172,7 +174,7 @@ function stats(ds) {
 }
 
 // ---------- Filtres ----------
-let vue = "paires", ouvert = null;
+let vue = "points", ouvert = null;
 const ORDRE_EQ = [...new Set(D.doubles.map((d) => d.cle))].sort((a, b) => (a.startsWith("jeunes") - b.startsWith("jeunes")) || (/ F$/.test(a) - / F$/.test(b))
   || Number((a.match(/\d+/) || [0])[0]) - Number((b.match(/\d+/) || [0])[0]));
 $("f-eq").insertAdjacentHTML("beforeend", ORDRE_EQ.map((c) => `<option value="${esc(c)}">${esc(long(c))}${c.startsWith("jeunes") ? " · jeunes" : ""}</option>`).join(""));
@@ -187,10 +189,40 @@ function appliquerSeule() {
 appliquerSeule();
 addEventListener("hashchange", () => { appliquerSeule(); rendre(); });
 
-function choisis() {
+function choisis(liste = D.doubles) {
   const ch = $("f-ch").value, ph = Number($("f-phase").value), eq = $("f-eq").value;
-  return D.doubles.filter((d) => (ch === "tous" || (ch === "hommes" ? d.ch === "france" && !d.feminine : ch === "dames" ? d.ch === "france" && d.feminine : d.ch === "jeunes"))
+  return liste.filter((d) => (ch === "tous" || (ch === "hommes" ? d.ch === "france" && !d.feminine : ch === "dames" ? d.ch === "france" && d.feminine : d.ch === "jeunes"))
     && (!ph || d.phase === ph) && (!eq || d.cle === eq));
+}
+
+// ---------- Points pour le club : le même calcul que doubles.points_club (Python) ----------
+function pointsClub(ds, ss) {
+  const res = {};
+  const ligne = (lic) => res[lic] || (res[lic] = { licence: lic, simples: [0, 0], doubles: [0, 0], equipes: {} });
+  for (const s of ss) { const x = ligne(s.lic); x.simples[s.gagne ? 0 : 1]++; x.equipes[s.cle] = (x.equipes[s.cle] || 0) + 1; }
+  for (const d of ds) {
+    if (d.gagne === null || d.gagne === undefined) continue;
+    for (const lic of d.nous) { const x = ligne(lic); x.doubles[d.gagne ? 0 : 1]++; x.equipes[d.cle] = (x.equipes[d.cle] || 0) + 1; }
+  }
+  const l = Object.values(res).map((x) => { x.points = x.simples[0] + x.doubles[0]; x.j = x.simples[0] + x.simples[1] + x.doubles[0] + x.doubles[1];
+    x.pct = x.j ? Math.round(100 * x.points / x.j) : null; x.equipes = Object.entries(x.equipes).sort((a, b) => b[1] - a[1]).map(([c]) => c); return x; });
+  l.sort((a, b) => b.points - a.points || (b.j ? b.points / b.j : 0) - (a.j ? a.points / a.j : 0) || b.j - a.j || (a.licence < b.licence ? -1 : 1));
+  l.forEach((x, i) => { const p = l[i - 1]; x.rang = p && p.points === x.points && p.points * x.j === x.points * p.j ? p.rang : i + 1; });
+  return l;
+}
+function vuePoints(ds, ss) {
+  const l = pointsClub(ds, ss);
+  if (!l.length) return '<p class="vide">Aucune partie pour ce choix.</p>';
+  const v = l.reduce((n, x) => n + x.points, 0), j = l.reduce((n, x) => n + x.j, 0);
+  return `<div class="chiffres"><div class="chiffre"><b>${ss.length}</b><span>simples</span></div><div class="chiffre"><b>${ds.filter((d) => d.gagne != null).length}</b><span>doubles</span></div>
+    <div class="chiffre"><b>${l.length}</b><span>joueurs</span></div></div>
+    <section class="carte"><div class="tete"><h2>Points pour le club</h2><p>victoires en simple + en double</p></div>
+    <div class="defile"><table><thead><tr><th>#</th><th class="g">Joueur</th><th class="masque-tel">Équipe</th><th>Points</th><th>Simples</th><th>Doubles</th>
+    <th class="masque-tel">Matchs</th><th>%V</th></tr></thead><tbody>${l.map((x) => `<tr class="${x.rang === 1 ? "r1" : ""}"><td>${x.rang}</td>
+      <td class="g nom">${esc(nom(x.licence))}<span class="petit tel-seul">${esc(x.equipes.map(court).join(", "))} · ${x.j} matchs</span></td>
+      <td class="masque-tel">${esc(x.equipes.map(court).join(", "))}</td><td><b style="color:var(--texte)">${x.points}</b></td>
+      <td>${x.simples[0]}-${x.simples[1]}</td><td>${x.doubles[0]}-${x.doubles[1]}</td><td class="masque-tel">${x.j}</td><td>${pctHtml(x.pct)}</td></tr>`).join("")}
+    </tbody></table></div></section><p class="petit">Simples et doubles : victoires-défaites. À égalité de points, le pourcentage de victoires départage.</p>`;
 }
 
 // ---------- Vues ----------
@@ -278,7 +310,7 @@ function rendre() {
   document.querySelectorAll("nav.onglets button").forEach((b) => b.toggleAttribute("aria-current", b.dataset.vue === vue));
   const ds = choisis(), s = stats(ds), eq = $("f-eq").value;
   const bandeau = eq ? `<div class="bandeau-seule">Vue de <b>${esc(long(eq))}</b> seulement · <a href="#toutes" id="toutes">Voir toutes les équipes</a></div>` : "";
-  $("contenu").innerHTML = bandeau + (vue === "paires" ? vuePaires(s) : vue === "joueurs" ? vueJoueurs(s) : vue === "equipes" ? vueEquipes(s) : vueListe(ds));
+  $("contenu").innerHTML = bandeau + (vue === "points" ? vuePoints(ds, choisis(D.simples || [])) : vue === "paires" ? vuePaires(s) : vue === "joueurs" ? vueJoueurs(s) : vue === "equipes" ? vueEquipes(s) : vueListe(ds));
 }
 document.querySelector("nav.onglets").addEventListener("click", (e) => { const b = e.target.closest("button[data-vue]"); if (b) { vue = b.dataset.vue; ouvert = null; rendre(); } });
 for (const id of ["f-ch", "f-phase", "f-eq"]) $(id).addEventListener("change", () => { ouvert = null; rendre(); });

@@ -1428,8 +1428,16 @@ meilleurs par équipe etc. »
   `doubles_equipes.png` (toute la saison, prénoms distingués comme dans le récapitulatif). Depuis le 12/12/2026
   (« tous les doubles n'apparaissent pas ») : **toutes** les paires et tous les joueurs ; ceux d'un seul double suivent
   le classement, dans une partie à part, sans rang.
-- **v2** : `/v2/doubles/` (Joueurs → Doubles), mêmes filtres et mêmes calculs, ma ligne surlignée (« C'est moi »),
-  données `doubles.json.chiffre` ; onglet Doubles dans la vue d'une équipe.
+- **v2** : `/v2/doubles/` (Joueurs → Doubles et points), mêmes filtres et mêmes calculs, ma ligne surlignée (« C'est
+  moi »), données `doubles.json.chiffre` ; onglet Doubles dans la vue d'une équipe.
+- **Points pour le club** (12/12/2026, premier onglet de la page, renommée « Doubles et points pour le club ») : « un
+  classement de points gagnés par un joueur pour le club, en additionnant toutes les victoires en simple et en double
+  (21 victoires en simple + 7 en double = 28 points) ; pour départager les égalités, le pourcentage de victoires selon
+  le nombre de matchs joués ». `doubles.points_club` : un point par partie gagnée, simple ou double (les simples des
+  feuilles de match sont dans les données de la page : `simples`) ; une victoire contre un adversaire absent compte ; à
+  égalité de points, le pourcentage de victoires (victoires ÷ matchs joués), même rang si les deux sont égaux. Mêmes
+  filtres (championnat, période, équipe). Image `doubles_points_club.png` (« Points pour le club », groupe doubles).
+  Pourcentages arrondis comme dans la page (12,5 → 13 : `doubles.arrondi`).
 
 ## Sécurité
 

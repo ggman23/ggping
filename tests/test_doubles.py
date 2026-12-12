@@ -93,6 +93,7 @@ def test_images_des_doubles(tmp_path):
     r = images.images_doubles(_donnees(), tmp_path)
     assert [(c.name, t) for c, t in r] == [("doubles_paires.png", "Doubles · meilleures paires"),
                                            ("doubles_joueurs.png", "Doubles · meilleurs joueurs"),
+                                           ("doubles_points_club.png", "Points pour le club"),
                                            ("doubles_equipes.png", "Doubles · bilan de chaque équipe")]
     assert images.images_doubles({"stats": {"total": {"j": 0}}}, tmp_path) == []
 
@@ -109,7 +110,7 @@ def test_page_et_branchements():
     club = (RACINE / "gabarit_club.html").read_text(encoding="utf-8")
     assert '"rencontres", "doubles", "résultats"' in club and '["doubles_vaires.html", "Doubles"' in club
     commun = (RACINE / "v2" / "commun.js").read_text(encoding="utf-8")
-    assert '["doubles", "Doubles", "doubles/"]' in commun and '["doubles", "doubles_vaires.html", "Doubles"]' in commun
+    assert '["doubles", "Doubles et points", "doubles/"]' in commun and '["doubles", "doubles_vaires.html", "Doubles"]' in commun
     assert '"doubles/"' in (RACINE / "v2" / "sw.js").read_text(encoding="utf-8")
     v2page = (RACINE / "v2" / "doubles" / "index.html").read_text(encoding="utf-8")
     assert 'V2.facultatif("doubles")' in v2page and 'V2.sousNav("joueurs", "doubles")' in v2page and "function stats(ds)" in v2page
@@ -123,3 +124,30 @@ def test_page_generee(tmp_path):
     html = Path(chemin).read_text(encoding="utf-8")
     donnees = json.loads(html.split('<script id="donnees" type="application/json">')[1].split("</script>")[0])
     assert len(donnees["doubles"]) == 8 and "__DONNEES_JSON__" not in html
+
+
+def test_points_pour_le_club():
+    """12/12/2026 : victoires en simple + victoires en double ; égalité : pourcentage de victoires ; même rang sinon."""
+    from ttvaires.doubles import points_club
+    def s(lic, g, cle="france:VAIRES 1"):
+        return {"lic": lic, "gagne": g, "cle": cle}
+    def d(nous, g):
+        return {"nous": nous, "gagne": g, "cle": "france:VAIRES 1"}
+    simples = [s("A", True)] * 21 + [s("B", True)] * 3 + [s("B", False)] + [s("C", True)] * 3 + [s("D", True), s("D", False)] * 2
+    doubles_ = [d(["A", "B"], True)] * 7 + [d(["C", "D"], False), d(["C", "D"], None)]
+    l = {x["licence"]: x for x in points_club(doubles_, simples)}
+    assert (l["A"]["points"], l["A"]["simples"], l["A"]["doubles"], l["A"]["j"], l["A"]["pct"], l["A"]["rang"]) == (28, [21, 0], [7, 0], 28, 100, 1)
+    assert (l["B"]["points"], l["B"]["j"], l["B"]["rang"]) == (10, 11, 2)
+    # C : 3 points en 4 matchs (75 %) devant D : 2 points... et à égalité de points, le meilleur pourcentage d'abord
+    assert (l["C"]["points"], l["C"]["j"], l["D"]["points"], l["D"]["j"]) == (3, 4, 2, 5)
+    egaux = points_club([], [s("E", True), s("F", True), s("G", True), s("G", False)])
+    assert [(x["licence"], x["rang"]) for x in egaux] == [("E", 1), ("F", 1), ("G", 3)]
+    st = _donnees()["stats"]["points"]
+    assert st[0]["licence"] == "1" and len(_donnees()["simples"]) == 5
+
+
+def test_arrondi_comme_la_page():
+    """12/12/2026 : 1 victoire sur 8 = 12,5 % → 13 % (comme Math.round dans la page), pas 12."""
+    from ttvaires.doubles import arrondi, points_club
+    assert (arrondi(12.5), arrondi(12.4), arrondi(87.5)) == (13, 12, 88)
+    assert points_club([], [{"lic": "A", "gagne": True, "cle": "c"}] + [{"lic": "A", "gagne": False, "cle": "c"}] * 7)[0]["pct"] == 13
