@@ -1425,7 +1425,9 @@ meilleurs par équipe etc. »
   dames, jeunes), Période (saison, phase 1, phase 2), Équipe ; onglets Paires, Joueurs, Équipes, Tous les doubles ;
   toucher une paire ou un joueur affiche ses doubles.
 - **Images** (`images.images_doubles`, groupe « doubles ») : `doubles_paires.png`, `doubles_joueurs.png`,
-  `doubles_equipes.png` (toute la saison, prénoms distingués comme dans le récapitulatif).
+  `doubles_equipes.png` (toute la saison, prénoms distingués comme dans le récapitulatif). Depuis le 12/12/2026
+  (« tous les doubles n'apparaissent pas ») : **toutes** les paires et tous les joueurs ; ceux d'un seul double suivent
+  le classement, dans une partie à part, sans rang.
 - **v2** : `/v2/doubles/` (Joueurs → Doubles), mêmes filtres et mêmes calculs, ma ligne surlignée (« C'est moi »),
   données `doubles.json.chiffre` ; onglet Doubles dans la vue d'une équipe.
 

@@ -1646,37 +1646,48 @@ def images_doubles(donnees, dossier):
     sous = f"Saison {donnees['saison']} · {champs} · {t['j']} doubles, {t['v']} gagnés ({t['pct']} %) · {_genere(donnees)}"
     sorties = []
 
-    # Paires
-    paires = [p for p in st["paires"] if p["j"] >= MIN_PAIRE]
-    if paires:
+    # Paires : toutes (12/12/2026 : « tous les doubles n'apparaissent pas ») ; classées celles d'au moins MIN_PAIRE doubles
+    # ensemble, les autres à la suite, sans rang
+    if st["paires"]:
         r = Rendu()
         r.titre("Doubles · meilleures paires", sous)
         cols = colonnes_egales([Col("#", 50), Col("Paire", None, "g"), Col("Équipe", 120), Col("J", 56), Col("V-D", 82),
                                 Col("%V", 96), Col("Manches", 120)], LARGEUR - 2 * MARGE)
-        lignes = []
-        for i, p in enumerate(paires, 1):
+        def ligne_paire(p, rang):
             a, b = (noms.get(x, "?") for x in p["joueurs"])
-            lignes.append([C(i), C(f"{a} / {b}", gras=True, align="g"), C(", ".join(court(c) for c in p["equipes"][:2])), C(p["j"]),
-                           C(f"{p['v']}-{p['d']}"), _pct_cellule(p["pct"]), C(f"{p['manches'][0]}-{p['manches'][1]}")])
-        r.tableau(cols, lignes)
-        autres = len(st["paires"]) - len(paires)
-        r.pied(f"Paires qui ont joué au moins {MIN_PAIRE} doubles ensemble, classées au pourcentage de victoires, puis aux "
-               f"victoires et à la différence de manches." + (f" {autres} autres paires n'ont joué qu'un double." if autres else ""))
+            return [C(rang), C(f"{a} / {b}", gras=rang != "", align="g"), C(", ".join(court(c) for c in p["equipes"][:2])), C(p["j"]),
+                    C(f"{p['v']}-{p['d']}"), _pct_cellule(p["pct"]), C(f"{p['manches'][0]}-{p['manches'][1]}")]
+        classees = [p for p in st["paires"] if p["j"] >= MIN_PAIRE]
+        autres = [p for p in st["paires"] if p["j"] < MIN_PAIRE]
+        if classees:
+            r.tableau(cols, [ligne_paire(p, i) for i, p in enumerate(classees, 1)])
+        if autres:
+            r.espace(8)
+            r.section("Un seul double ensemble" if MIN_PAIRE == 2 else f"Moins de {MIN_PAIRE} doubles ensemble", f"{len(autres)} paires")
+            r.tableau(cols, [ligne_paire(p, "") for p in autres])
+        r.pied(f"Toutes les paires de la saison. Classement : celles qui ont joué au moins {MIN_PAIRE} doubles ensemble, au "
+               "pourcentage de victoires, puis aux victoires et à la différence de manches ; les autres à la suite, dans le même ordre.")
         sorties.append((_enregistrer(r.image(), dossier, "doubles_paires.png"), "Doubles · meilleures paires"))
 
-    # Joueurs
-    js = [j for j in st["joueurs"] if j["j"] >= MIN_JOUEUR]
-    if js:
+    # Joueurs : tous ; classés ceux d'au moins MIN_JOUEUR doubles, les autres à la suite
+    if st["joueurs"]:
         r = Rendu()
         r.titre("Doubles · meilleurs joueurs", sous)
         cols = colonnes_egales([Col("#", 50), Col("Joueur", None, "g"), Col("Équipe", 120), Col("J", 56), Col("V-D", 82),
                                 Col("%V", 96), Col("Part.", 74), Col("Meilleur partenaire", 230, "g")], LARGEUR - 2 * MARGE)
-        lignes = [[C(i), C(noms.get(j["licence"], "?"), gras=True, align="g"), C(", ".join(court(c) for c in j["equipes"][:2])),
-                   C(j["j"]), C(f"{j['v']}-{j['d']}"), _pct_cellule(j["pct"]), C(j["partenaires"]),
-                   C(noms.get(j["meilleur_partenaire"], "—"), align="g")] for i, j in enumerate(js, 1)]
-        r.tableau(cols, lignes)
-        r.pied(f"Tous les doubles de chaque joueur, quel que soit son partenaire (au moins {MIN_JOUEUR}). Part. : partenaires "
-               "différents. Meilleur partenaire : celui avec qui il a gagné le plus de doubles.")
+        ligne_joueur = lambda j, rang: [C(rang), C(noms.get(j["licence"], "?"), gras=rang != "", align="g"),
+                                        C(", ".join(court(c) for c in j["equipes"][:2])), C(j["j"]), C(f"{j['v']}-{j['d']}"),
+                                        _pct_cellule(j["pct"]), C(j["partenaires"]), C(noms.get(j["meilleur_partenaire"], "—"), align="g")]
+        classes = [j for j in st["joueurs"] if j["j"] >= MIN_JOUEUR]
+        autres = [j for j in st["joueurs"] if j["j"] < MIN_JOUEUR]
+        if classes:
+            r.tableau(cols, [ligne_joueur(j, i) for i, j in enumerate(classes, 1)])
+        if autres:
+            r.espace(8)
+            r.section("Un seul double" if MIN_JOUEUR == 2 else f"Moins de {MIN_JOUEUR} doubles", f"{len(autres)} joueurs")
+            r.tableau(cols, [ligne_joueur(j, "") for j in autres])
+        r.pied(f"Tous les joueurs qui ont joué un double, quel que soit leur partenaire ; classés ceux qui en ont joué au moins "
+               f"{MIN_JOUEUR}. Part. : partenaires différents. Meilleur partenaire : celui avec qui il a gagné le plus de doubles.")
         sorties.append((_enregistrer(r.image(), dossier, "doubles_joueurs.png"), "Doubles · meilleurs joueurs"))
 
     # Équipes
