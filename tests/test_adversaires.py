@@ -259,3 +259,14 @@ def test_forme_des_joueurs_des_clubs_encore_a_rencontrer():
     assert (f["2"]["v"], f["2"]["d"]) == (1, 0) and f["2"]["points"] > 0 and f["1"]["v"] + f["1"]["d"] == 0
     assert f["3"] is None and "forme" not in deja_joue["joueurs"][0]
     assert donnees["sources"]["forme"]["joueurs"] == 2
+
+
+def test_score_de_vaires_d_abord():
+    """13/12/2026 : « 12 – 18 » en vert pour une victoire 18-12 à l'extérieur prêtait à confusion : le score des tableaux
+    (récapitulatif, calendrier de chaque équipe) donne celui de Vaires d'abord, à domicile comme à l'extérieur."""
+    from pathlib import Path
+    racine = Path(__file__).resolve().parent.parent / "ttvaires"
+    for gabarit in ("gabarit.html", "gabarit_championnat.html"):
+        source = (racine / gabarit).read_text(encoding="utf-8")
+        assert "const nous = r.vaires_domicile ? a : b, eux = r.vaires_domicile ? b : a;" in source
+        assert '<span class="badge ${cls}" title="Vaires d\'abord">${nous} – ${eux}</span>' in source

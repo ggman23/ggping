@@ -248,10 +248,12 @@ function lieu(r, equipe) {
 function scoreTxt(r) {
   if (!r.adversaire) return "";
   if (!r.score) return dateRenc(r) && dateRenc(r) < AUJOURDHUI ? '<span class="petit">non saisi</span>' : "";
+  // Score de Vaires d'abord, à domicile comme à l'extérieur (13/12/2026 : « 12 – 18 » en vert pour une victoire 18-12
+  // à Chelles prêtait à confusion : la feuille donne l'équipe qui reçoit d'abord) ; la couleur suit le résultat de Vaires
   const [a, b] = r.score;
   const nous = r.vaires_domicile ? a : b, eux = r.vaires_domicile ? b : a;
   const cls = nous > eux ? "okb" : nous < eux ? "brule" : "neutre";
-  return `<span class="badge ${cls}">${a} – ${b}</span>`;
+  return `<span class="badge ${cls}" title="Vaires d'abord">${nous} – ${eux}</span>`;
 }
 function libelleAdv(r) { return r.adversaire ? esc(r.adversaire.libelle) : '<span class="petit">exempt</span>'; }
 function heure(r) { return r.heure ? " " + esc(r.heure) : ""; }
