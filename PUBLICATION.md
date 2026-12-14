@@ -665,6 +665,13 @@ chaque semaine par Claude au lieu de ChatGPT. /lundi/ reste tel quel (rien n'y e
   seulement, prochaines dates), contrôle les totaux et les doublons, scelle la nouvelle page et renvoie le
   fichier HTML à garder (la copie de travail : Claude ne peut pas rouvrir la page scellée). Une
   **« Publication seule »** la met en ligne.
+- **Fin de période** (14/12/2026, fin de la période 1) : le club qualifie les 2 premiers du classement officiel de la
+  période (notés dans l'onglet du classement officiel estimé et le bandeau) ; le **classement officiel repart de 0** à
+  la période suivante, mais **pas le classement personnel** (onglet Classement), qui cumule tous les lundis de
+  l'année. À la **première soirée d'une nouvelle période** (04/01/2027 pour la période 2) : l'officiel de fin de période
+  passe dans `officialHistory`, puis base 0 et présences 0 pour tous (`officialDate` : le dernier lundi de la période
+  finie), et l'officiel estimé = les soirées de la nouvelle période ; un PDF du club publié ensuite redevient la base.
+  L'onglet Projection vise la fin de la période en cours, en partant de 0 (rythmes des lundis déjà suivis).
 - **Onglet « 📱 Images »** (premier onglet, depuis le 01/12/2026) : trois images pour le téléphone, à
   télécharger (« Télécharger » sous chacune, ou « Tout télécharger ») : **classement** (Rang, Joueur,
   Points, Moy = points par présence avec chaque soirée bonus ramenée au barème normal, Matchs, Moy M =
