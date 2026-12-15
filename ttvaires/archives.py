@@ -1,5 +1,7 @@
 """Archives des journées passées : les pages, l'Excel et les images telles qu'elles étaient la veille
-de la journée suivante. La J3 passe en archive dès que la J4 a commencé.
+de la journée suivante. La J3 passe en archive dès que la J4 a commencé. La dernière journée de la phase (pas de
+journée suivante) passe en archive FIN_DE_PHASE jours après son début, telle qu'à cette date (15/12/2026 : la J7 de la
+phase 1 n'était jamais archivée, et les pages passent à la phase 2 en janvier).
 
 Une archive est refaite avec la date de ce jour-là (résultats, feuilles de match, classement
 virtuel, brûlages, prochaine journée : tout s'arrête à cette date), puis publiée une fois pour
@@ -41,15 +43,23 @@ def journees_de_la_phase(client, numero_club, aujourdhui):
     return sorted(premieres.items())
 
 
+FIN_DE_PHASE = 3   # jours après le début de la dernière journée : ses résultats sont saisis (le lundi pour un vendredi)
+
+
 def a_archiver(journees, aujourdhui):
     """[(journée, date de l'archive)] : chaque journée avant la dernière commencée (la J3 quand la J4
-    a commencé), datée de la veille de la journée suivante."""
+    a commencé), datée de la veille de la journée suivante ; la dernière journée de la phase, datée de
+    FIN_DE_PHASE jours après son début, une fois cette date passée."""
     commencees = [j for j, d in journees if d <= aujourdhui.isoformat()]
     if not commencees:
         return []
     derniere = max(commencees)
-    return [(j, date.fromisoformat(min(d for jj, d in journees if jj > j)) - timedelta(days=1))
-            for j, _ in journees if j < derniere]
+    res = [(j, date.fromisoformat(min(d for jj, d in journees if jj > j)) - timedelta(days=1))
+           for j, _ in journees if j < derniere]
+    fin = date.fromisoformat(dict(journees)[derniere]) + timedelta(days=FIN_DE_PHASE)
+    if derniere == max(j for j, _ in journees) and aujourdhui >= fin:
+        res.append((derniere, fin))
+    return res
 
 
 # À augmenter quand la présentation des pages ou images archivées change : les archives déjà
@@ -77,13 +87,17 @@ def construire_manquantes(client, site, mot_de_passe, numero_club=programme.CLUB
     archives = etat.setdefault("archives", {})
     phase, saison = fftt.phase_et_saison(aujourdhui)
     nouvelles = []
-    for j, veille in a_archiver(journees_de_la_phase(client, numero_club, aujourdhui), aujourdhui):
+    journees = journees_de_la_phase(client, numero_club, aujourdhui)
+    derniere = max((j for j, _ in journees), default=None)
+    for j, veille in a_archiver(journees, aujourdhui):
         cle = f"{saison}-P{phase}-J{j}"
+        fin = j == derniere
         empreinte = signature(mot_de_passe, j)
         deja = archives.get(cle)
         if deja and deja.get("signature") == empreinte and all((site / f).exists() for f in deja.get("fichiers", [])):
             continue  # déjà publiée (si un fichier manque, elle est refaite)
-        print(f"\n=== Archive de la J{j} : pages et images telles qu'au {veille:%d/%m/%Y} (veille de la J{j + 1})"
+        print(f"\n=== Archive de la J{j} : pages et images telles qu'au {veille:%d/%m/%Y} "
+              + ("(fin de la phase)" if fin else f"(veille de la J{j + 1})")
               + (" - refaite : présentation, surnoms, photo ou logos changés" if deja and deja.get("signature") != empreinte else ""), flush=True)
         sortie = travail / cle
         if sortie.exists():
@@ -91,8 +105,8 @@ def construire_manquantes(client, site, mot_de_passe, numero_club=programme.CLUB
         ctx = programme.Contexte(sortie, veille)
         debut = time.time()
         dossier = site / "archives" / cle
-        infos = {"titre": f"Journée {j}", "journee": j, "phase": phase, "saison": saison,
-                 "date_reference": veille.isoformat()}
+        infos = {"titre": f"Journée {j}" + (" (fin de phase)" if fin else ""), "journee": j, "phase": phase, "saison": saison,
+                 "date_reference": veille.isoformat(), "fin_de_phase": fin}
         try:
             _, bilans = programme.generer_pages(client, numero_club, ctx, programme.TOUTES_LES_PAGES)
             if any(resume.startswith("PAGE NON GÉNÉRÉE") for _, resume, _ in bilans):

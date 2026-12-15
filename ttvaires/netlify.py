@@ -214,7 +214,7 @@ def espace_club(site, club, cle_site, cle_club):
             continue
         etat_archive = json.loads((dossier / "etat.json").read_text(encoding="utf-8"))
         archives.append({"cle": cle_archive, "titre": a["titre"], "journee": a.get("journee"), "phase": a.get("phase"),
-                         "saison": a.get("saison"), "date_reference": a.get("date_reference"),
+                         "saison": a.get("saison"), "date_reference": a.get("date_reference"), "fin_de_phase": bool(a.get("fin_de_phase")),
                          "documents": _documents_club(dossier, etat_archive, club / "archives" / cle_archive / "fichiers",
                                                       f"archives/{cle_archive}/fichiers/", cle_site, cle_club)})
     (club / "fichiers" / "verif.chiffre").write_bytes(chiffrer_stable(VERIF_CLUB, cle_club))

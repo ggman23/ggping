@@ -427,7 +427,7 @@ function afficherArchives() {
     document.getElementById("bloc-archives").hidden = false;
     document.getElementById("archives").innerHTML = liste.map((a) => `<a class="carte" href="${esc(a.dossier)}">
       <b>${esc(a.titre)}</b><span class="date">phase ${esc(a.phase)} ${esc(a.saison)}</span>
-      <span class="desc">Pages, Excel et images telles qu'au ${esc(jour(a.date_reference))} (veille de la journée suivante)</span></a>`).join("");
+      <span class="desc">Pages, Excel et images telles qu'au ${esc(jour(a.date_reference))} (${a.fin_de_phase ? "fin de la phase" : "veille de la journée suivante"})</span></a>`).join("");
   }
   if (E.archive) {
     const b = document.getElementById("bandeau-archive");

@@ -224,6 +224,11 @@ def test_journees_a_archiver():
     # la J4 a commencé : la J3 passe en archive, datée de la veille de la J4
     assert a_archiver(journees, date(2026, 11, 6))[-1] == (3, date(2026, 11, 5))
     assert a_archiver(journees, date(2026, 9, 1)) == []
+    # 15/12/2026 : la dernière journée de la phase (pas de suivante) est archivée 3 jours après son début
+    phase = journees + [(5, "2026-11-20"), (6, "2026-11-27"), (7, "2026-12-11")]
+    assert a_archiver(phase, date(2026, 12, 13))[-1] == (6, date(2026, 12, 10))
+    assert a_archiver(phase, date(2026, 12, 14))[-1] == (7, date(2026, 12, 14))
+    assert len(a_archiver(phase, date(2026, 12, 20))) == 7
 
 
 def test_archive_refaite_si_presentation_surnoms_photo_ou_logos_changent(tmp_path, monkeypatch):

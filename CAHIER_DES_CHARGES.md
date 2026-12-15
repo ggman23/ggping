@@ -16,6 +16,9 @@ adversaires des 7 équipes du **CVTT Vaires** (club FFTT n° **08770250**) et g�
 
 ## À faire (noté le 03/12/2026)
 
+- **Mi-février 2027 : recopier la sauvegarde de la phase 1 figée** dans `sauvegardes/` (copie de secours du 15/12/2026 :
+  67 poules, 1 815 feuilles ; 7 rencontres du 77 n'étaient pas encore saisies, la sauvegarde en ligne les ajoutera seule
+  jusqu'au 13/02/2027). Vérifier aussi que l'archive « Journée 7 (fin de phase) » de la phase 1 est en ligne.
 - **Début de la phase 2 : composition probable des adversaires dès la J1** (demande du 06/12 : « à la fin de phase,
   récupérer toutes les feuilles de match du 77, ainsi en phase 2 on aura déjà une idée de ce que vont mettre nos futurs
   adversaires lors de la 1re journée »). Les feuilles de match de toutes les poules où joue un club du 77 sont lues
@@ -292,7 +295,8 @@ adversaires des 7 équipes du **CVTT Vaires** (club FFTT n° **08770250**) et g�
   fichiers re-chiffrés avec la clé du club sous leur nom d'origine, clé mémorisée à part de /gg/. Envoi par l'API Netlify (archive zip) depuis le
   workflow, secret NETLIFY_AUTH_TOKEN ; sans jeton, rien n'est fait ; un échec n'empêche pas la
   publication GitHub.
-- Archives des journées passées : la journée N est archivée dès que la N+1 a commencé, refaite à
+- Archives des journées passées (15/12/2026 : la dernière journée d'une phase aussi, 3 jours après son début,
+  « Journée 7 (fin de phase) ») : la journée N est archivée dès que la N+1 a commencé, refaite à
   la date de la veille de la N+1 (option date de référence du programme : résultats, feuilles de
   match, classement virtuel s'arrêtent à cette date ; la page adversaires se place à cette date),
   publiée une fois pour toutes dans le site (archives/<saison>-P<phase>-J<n>/, petit site chiffré

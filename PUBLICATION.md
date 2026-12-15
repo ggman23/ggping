@@ -395,6 +395,13 @@ prochaine journée de ce jour-là) : elle est refaite à cette date, puis publi�
 J2 à la mise en place, sont reconstruites de la même façon. Une archive est aussi refaite quand son
 récapitulatif changerait : surnoms modifiés, photo de la journée ou logos ajoutés après coup.
 
+**Dernière journée de la phase** (15/12/2026) : sans journée suivante, elle n'était jamais archivée (la J7 de la phase 1,
+et les pages passent à la phase 2 en janvier). Elle passe en archive **3 jours après son début** (le lundi pour une
+journée du vendredi : ses résultats sont saisis), telle qu'à cette date, sous le titre « Journée 7 (fin de phase) »
+(« fin de la phase » au lieu de « veille de la journée suivante » dans les listes). Elle se fait à la mise à jour
+suivante (n'importe quel choix sauf « Publication seule »), tant que la phase n'est pas finie au calendrier (avant le
+1er janvier pour la phase 1 : ensuite, la mise à jour ne regarde plus que les journées de la phase 2).
+
 - Site GitHub et /gg/ : section « Archives des journées passées » en bas de l'accueil ; chaque
   archive est un petit site (même mot de passe), avec un lien « ← Journée en cours ».
 - /club/ : rubrique « Archives » dans le menu (et en tuiles sur l'accueil) ; chaque journée
@@ -1465,6 +1472,8 @@ et reprise à chaque mise à jour comme les archives des journées : elle reste 
 d'une phase (60 jours), la sauvegarde de la phase précédente est refaite aussi (poules relues à ses dates), pour qu'elle
 contienne bien la dernière journée ; ensuite elle ne change plus. Sur le PC : `python -m ttvaires.sauvegarde lire
 <fichier .chiffre>` (mot de passe du site dans `MOT_DE_PASSE_SITE`) écrit le JSON lisible à côté.
+**Copie de secours dans le dépôt** (15/12/2026) : dossier `sauvegardes/` (fichier chiffré tel que publié, voir
+`sauvegardes/LISEZ-MOI.md`), à recopier une fois la sauvegarde figée (60 jours après la fin de la phase).
 
 ### Doubles (12/12/2026)
 

@@ -558,7 +558,7 @@ function vueArchive(a) {
   const imgs = imagesDe(a.docs);
   return `<div class="accueil"><h1>${esc(a.titre)} du championnat de France <span class="etiquette">archive</span></h1>
     <p>Phase ${esc(a.phase)} ${esc(a.saison)} : les pages, l'Excel et les images telles qu'au ${esc(jour(a.date_reference))}
-      (veille de la journée suivante).</p>
+      (${a.fin_de_phase ? "fin de la phase" : "veille de la journée suivante"}).</p>
     <div class="tuiles">${[...imgs.filter((d) => A_LA_UNE.includes(d.groupe)), ...pagesDe(a.docs)].map(tuile).join("")}</div>
     ${imgs.length ? `<h2 class="titre-section">Images</h2><div class="liste-images">${listeImages(imgs)}</div>` : ""}
     <div class="ligne-bas"><button class="second" id="tout-archive">Tout télécharger (${a.docs.length} fichiers)</button></div>
